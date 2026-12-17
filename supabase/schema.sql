@@ -21,3 +21,24 @@ create policy "own row delete" on public.zarvex_state for delete to authenticate
 -- the public (anon) key can never read or write this table; only a logged-in user can touch their own row
 revoke all on public.zarvex_state from anon;
 grant select, insert, update, delete on public.zarvex_state to authenticated;
+
+
+-- ---------------------------------------------------------------
+-- Profiles: name / mobile / email of each registered user (private)
+-- ---------------------------------------------------------------
+create table if not exists public.zarvex_profiles (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  name text check (char_length(name) <= 80),
+  mobile text check (mobile is null or mobile ~ '^[0-9]{10}$'),
+  email text,
+  referral text check (char_length(referral) <= 24),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.zarvex_profiles enable row level security;
+revoke all on public.zarvex_profiles from anon;
+grant select, insert, update, delete on public.zarvex_profiles to authenticated;
+create policy "zp_select_own" on public.zarvex_profiles for select to authenticated using ((select auth.uid()) = user_id);
+create policy "zp_insert_own" on public.zarvex_profiles for insert to authenticated with check ((select auth.uid()) = user_id);
+create policy "zp_update_own" on public.zarvex_profiles for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+create policy "zp_delete_own" on public.zarvex_profiles for delete to authenticated using ((select auth.uid()) = user_id);

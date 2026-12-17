@@ -7,3 +7,6 @@ Zarvex Core: paper-trading dashboard with live Binance charts, AI signal engine,
 - Paper trading only. No real orders. Not financial advice.
 
 Live site: https://dollar33800-beep.github.io/trading-operating-system/
+
+## Accounts
+The site opens with a Login / Register page. Every user gets a private account (Supabase Auth). Name, mobile and email go to `zarvex_profiles`; the paper account, positions, trades and Auto Trader records go to `zarvex_state`. Row level security means a user can only ever read or write their own rows. Signing out clears the data from that device.

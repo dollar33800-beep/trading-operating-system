@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex,nofollow">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("zarvex_theme")==="light"?"light":"dark";}catch(e){document.documentElement.dataset.theme="dark";}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Zarvex Core</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -183,13 +184,162 @@ table.corr td{border-radius:4px;transition:.4s}table.corr th{color:var(--mut);fo
 @media(min-width:1380px){.shell{grid-template-columns:172px minmax(0,1fr)}.side{display:grid;align-content:start;gap:2px;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:8px;position:sticky;top:70px;height:max-content}.side button{display:flex;gap:10px;align-items:center;padding:9px 11px;border-radius:9px;color:var(--mut);text-align:left;transition:.2s}.side button:hover{color:var(--tx);background:rgba(46,230,255,.07)}.side button.on{color:#fff;background:linear-gradient(90deg,rgba(60,100,255,.5),transparent);border:1px solid rgba(110,150,255,.5)}}
 @media(max-width:700px){.top{flex-wrap:wrap;gap:6px}.brand small{display:none}.top-r{margin-left:auto}#clock{display:none}.px{font-size:22px}.chartcard{height:600px}.zoom{right:70px}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important}}
+/* ===== neumorphic theme (dark + light) ===== */
+html[data-theme=dark]{--bg:#2b2f3b;--bg2:#21242d;--surf1:#323746;--surf2:#292d39;--sh-d:rgba(12,14,20,.78);--sh-l:rgba(66,73,92,.62);--panel:#2d313e;--panel2:#2d313e;--line:rgba(140,152,180,.14);--line2:rgba(140,152,180,.28);--tx:#e8ecf7;--mut:#97a1bb;--dim:#707b98;--cyan:#7b95ff;--link:#8da2ff;--icon:#8d97b3;--ok:#4ad08f;--err:#ff7580;--card-d:rgba(10,12,18,.7);color-scheme:dark}
+html[data-theme=light]{--bg:#e6eaf3;--bg2:#d8deec;--surf1:#eaeef7;--surf2:#dfe5f0;--sh-d:rgba(163,177,205,.75);--sh-l:rgba(255,255,255,.95);--panel:#e4e9f3;--panel2:#e4e9f3;--line:rgba(110,125,160,.2);--line2:rgba(110,125,160,.35);--tx:#1f2a44;--mut:#6b7794;--dim:#8c97b3;--cyan:#3b4fd8;--link:#3b4fd8;--icon:#7d89a6;--up:#12a36b;--dn:#e2562a;--gold:#b87b00;--vio:#7a55e6;--ok:#1f9d63;--err:#d64550;--card-d:rgba(150,165,198,.55);color-scheme:light}
+html[data-theme] body{background:linear-gradient(160deg,var(--bg),var(--bg2)) fixed;color:var(--tx)}
+html[data-theme] .top{background:linear-gradient(var(--bg) 70%,transparent)}
+html[data-theme] .card{border:0;border-radius:26px;background:linear-gradient(145deg,var(--surf1),var(--surf2));box-shadow:10px 12px 24px var(--sh-d),-8px -8px 20px var(--sh-l);backdrop-filter:none}
+html[data-theme] .card::after{display:none}
+html[data-theme] .ticker,html[data-theme] .stat,html[data-theme] .user,html[data-theme] .side{border:0;background:linear-gradient(145deg,var(--surf1),var(--surf2));box-shadow:5px 6px 12px var(--sh-d),-4px -4px 10px var(--sh-l)}
+html[data-theme] .ticker{border-radius:18px}
+html[data-theme] .side{border-radius:22px}
+html[data-theme] .tabs{padding:4px 2px 10px 2px}
+html[data-theme] .tabs button{border:0;border-radius:14px;color:var(--mut)}
+html[data-theme] .tabs button:hover{color:var(--tx);background:linear-gradient(145deg,var(--surf1),var(--surf2));box-shadow:4px 5px 10px var(--sh-d),-3px -3px 8px var(--sh-l)}
+html[data-theme] .tabs button.on{color:var(--link);background:linear-gradient(145deg,var(--surf2),var(--surf1));box-shadow:inset 4px 4px 8px var(--sh-d),inset -3px -3px 7px var(--sh-l)}
+html[data-theme] .btn,html[data-theme] .zoom button{border:0;border-radius:14px;color:var(--tx);background:linear-gradient(145deg,var(--surf1),var(--surf2));box-shadow:5px 6px 12px var(--sh-d),-4px -4px 10px var(--sh-l)}
+html[data-theme] .btn:hover{transform:translateY(-1px);box-shadow:6px 8px 14px var(--sh-d),-4px -4px 10px var(--sh-l)}
+html[data-theme] .btn:active,html[data-theme] .zoom button:active{transform:none;box-shadow:inset 4px 4px 8px var(--sh-d),inset -3px -3px 7px var(--sh-l)}
+html[data-theme] .btn.pri{color:var(--link);background:linear-gradient(145deg,var(--surf1),var(--surf2))}
+html[data-theme] .btn.buy{color:#03150e;background:linear-gradient(145deg,#38dba0,#13a375)}
+html[data-theme] .btn.sell{color:#1c0802;background:linear-gradient(145deg,#ffa456,#e0511f)}
+html[data-theme] .btn.stop{color:#1c0505;background:linear-gradient(145deg,#ff7a7a,#d63a3a)}
+html[data-theme] .mbox input,html[data-theme] .botform input,html[data-theme] .botform select,html[data-theme] .f2 input,html[data-theme] .chead select{border:0;border-radius:14px;color:var(--tx);background:linear-gradient(145deg,var(--surf2),var(--surf1));box-shadow:inset 4px 4px 8px var(--sh-d),inset -3px -3px 7px var(--sh-l)}
+html[data-theme] .mbox input:focus,html[data-theme] .botform input:focus,html[data-theme] .botform select:focus,html[data-theme] .f2 input:focus{box-shadow:inset 4px 4px 8px var(--sh-d),inset -3px -3px 7px var(--sh-l),0 0 0 2px var(--cyan)}
+html[data-theme] .bstats div,html[data-theme] .sighead{border:0;border-radius:16px;background:transparent;box-shadow:inset 3px 3px 7px var(--sh-d),inset -3px -3px 7px var(--sh-l)}
+html[data-theme] .seg button{border:0;border-radius:11px}
+html[data-theme] .seg button.on,html[data-theme] .tab3 button.on{color:var(--link);background:linear-gradient(145deg,var(--surf2),var(--surf1));border-color:transparent;box-shadow:inset 3px 3px 6px var(--sh-d),inset -2px -2px 5px var(--sh-l)}
+html[data-theme] .tab3 button{border-color:transparent;border-radius:12px}
+html[data-theme] .mbox,html[data-theme] .toast{border:0;border-radius:26px;background:linear-gradient(145deg,var(--surf1),var(--surf2));color:var(--tx);box-shadow:14px 16px 32px var(--sh-d),-8px -8px 20px var(--sh-l)}
+html[data-theme] .toast{border-radius:18px;border-left:4px solid var(--cyan)}
+html[data-theme] .modal{background:rgba(10,12,18,.55);backdrop-filter:blur(3px)}
+html[data-theme] .loadov{background:color-mix(in srgb,var(--bg) 70%,transparent);color:var(--link)}
+html[data-theme] #ohlc,html[data-theme] .heatw span{text-shadow:none}
+.user{cursor:pointer}.user b{font-weight:500}
+.gtheme{width:42px;height:42px;border-radius:50%;border:0;display:grid;place-items:center;color:var(--tx);background:linear-gradient(145deg,var(--surf1),var(--surf2));box-shadow:5px 6px 12px var(--sh-d),-4px -4px 10px var(--sh-l);transition:.2s;flex:none}
+.gtheme:active{box-shadow:inset 4px 4px 8px var(--sh-d),inset -4px -4px 8px var(--sh-l)}
+.gtheme svg{width:21px;height:21px}.gtheme .moon{display:none}
+html[data-theme=dark] .gtheme .sun{display:none}html[data-theme=dark] .gtheme .moon{display:block}
+body.locked>header,body.locked>.ticker,body.locked>.shell{display:none}
+/* ===== login / register gate ===== */
+.gate{position:fixed;inset:0;z-index:70;overflow:auto;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(160deg,var(--bg),var(--bg2));color:var(--tx)}
+.gate[hidden]{display:none}
+.gate .gtheme{position:fixed;top:16px;right:16px;width:50px;height:50px;z-index:2}
+.gcard{width:100%;max-width:430px;margin:auto;padding:34px 30px 30px;border-radius:42px;text-align:center;background:linear-gradient(145deg,var(--surf1),var(--surf2));box-shadow:18px 22px 40px var(--card-d),-12px -12px 30px var(--sh-l);position:relative}
+.gcard.glow::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:2px;pointer-events:none;background:linear-gradient(135deg,#6b7cff 0%,rgba(107,124,255,0) 30%,rgba(94,200,255,0) 65%,#5ec8ff 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:glowMove 4s ease-in-out infinite alternate}
+@keyframes glowMove{from{filter:hue-rotate(0deg);opacity:.75}to{filter:hue-rotate(40deg);opacity:1}}
+.gavatar{width:92px;height:92px;margin:0 auto 14px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,var(--surf1),var(--surf2));box-shadow:inset 5px 5px 10px var(--sh-d),inset -5px -5px 10px var(--sh-l)}
+.gavatar svg{width:50px;height:50px}
+.gcard h1{font:700 2rem var(--font);letter-spacing:.01em}
+.gsub{margin:6px 0 20px;color:var(--mut);font-size:.98rem;line-height:1.5}
+.gtabs{display:flex;padding:6px;margin-bottom:22px;border-radius:20px;box-shadow:inset 4px 4px 8px var(--sh-d),inset -4px -4px 8px var(--sh-l)}
+.gtabs button{flex:1;height:44px;border:0;background:transparent;cursor:pointer;border-radius:15px;font:600 1rem var(--font);color:var(--mut);transition:.2s}
+.gtabs button.active{color:var(--tx);background:linear-gradient(145deg,var(--surf1),var(--surf2));box-shadow:4px 4px 9px var(--sh-d),-3px -3px 8px var(--sh-l)}
+.gv{display:none;animation:gfade .3s}.gv.show{display:block}
+@keyframes gfade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.gf{position:relative;margin-bottom:16px;text-align:left}
+.gf>svg.ico{position:absolute;left:18px;top:29px;transform:translateY(-50%);width:21px;height:21px;fill:var(--icon);pointer-events:none}
+.gf input{width:100%;height:58px;padding:0 52px 0 54px;border:0;outline:0;border-radius:20px;font:1.05rem var(--font);color:var(--tx);background:linear-gradient(145deg,var(--surf1),var(--surf2));box-shadow:5px 6px 12px var(--sh-d),-4px -4px 10px var(--sh-l);transition:box-shadow .25s}
+.gf input::placeholder{color:var(--mut);opacity:.85}
+.gf input:focus{box-shadow:inset 5px 5px 10px var(--sh-d),inset -5px -5px 10px var(--sh-l)}
+.gf.bad input{box-shadow:inset 5px 5px 10px var(--sh-d),inset -5px -5px 10px var(--sh-l),0 0 0 2px var(--err)}
+.gf .msg{display:none;color:var(--err);font-size:.82rem;margin:6px 0 0 14px}.gf.bad .msg{display:block}
+.gf .prefix{position:absolute;left:50px;top:29px;transform:translateY(-50%);font-size:1.05rem;color:var(--tx);pointer-events:none}
+.gf.mobile input{padding-left:92px}
+.geye{position:absolute;right:14px;top:29px;transform:translateY(-50%);width:34px;height:34px;border:0;background:none;cursor:pointer;color:var(--icon);display:flex;align-items:center;justify-content:center}
+.geye svg{width:22px;height:22px;fill:currentColor}
+.grow{display:flex;align-items:center;justify-content:space-between;margin:4px 2px 22px;font-size:.96rem}
+.gremember{display:flex;align-items:center;gap:11px;cursor:pointer;user-select:none}
+.gremember input{display:none}
+.gbox{width:25px;height:25px;border-radius:7px;display:flex;align-items:center;justify-content:center;box-shadow:inset 2px 2px 4px var(--sh-d),inset -2px -2px 4px var(--sh-l);border:1.5px solid rgba(140,152,180,.5)}
+.gbox svg{width:15px;height:15px;stroke:var(--link);stroke-width:3;fill:none;opacity:0;transition:.15s}
+.gremember input:checked+.gbox svg{opacity:1}
+.glnk{color:var(--link);font:500 inherit var(--font);font-size:inherit;background:none;border:0;cursor:pointer;text-decoration:none}
+.glnk:hover{text-decoration:underline}
+.gbtn{width:100%;height:60px;border:0;cursor:pointer;border-radius:22px;font:700 1.15rem var(--font);color:var(--tx);background:linear-gradient(145deg,var(--surf1),var(--surf2));box-shadow:6px 8px 16px var(--sh-d),-5px -5px 12px var(--sh-l);transition:.2s}
+.gbtn:hover{transform:translateY(-1px)}
+.gbtn:active{transform:none;box-shadow:inset 5px 5px 10px var(--sh-d),inset -5px -5px 10px var(--sh-l)}
+.gbtn:disabled{opacity:.55;cursor:not-allowed;transform:none}
+.gbtn.go{color:var(--link)}
+.gerr{min-height:20px;margin:0 0 12px;font-size:.9rem;color:var(--err);line-height:1.4}
+.gerr.ok{color:var(--ok)}
+.glock{width:86px;height:86px;margin:0 auto 16px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:2.2rem;background:linear-gradient(145deg,var(--surf1),var(--surf2));box-shadow:6px 8px 16px var(--sh-d),-6px -6px 14px var(--sh-l);animation:gfloat 3s ease-in-out infinite}
+@keyframes gfloat{50%{transform:translateY(-5px)}}
+.gdesc{color:var(--mut);font-size:.98rem;line-height:1.6;margin:8px 0 22px}.gdesc b{color:var(--tx)}
+.gotp{display:flex;justify-content:center;gap:10px;margin:6px 0 20px}
+.gotp input{width:48px;height:58px;text-align:center;font:700 1.5rem var(--font);color:var(--tx);border:2px solid transparent;outline:0;border-radius:16px;caret-color:var(--link);background:linear-gradient(145deg,var(--surf1),var(--surf2));box-shadow:5px 6px 12px var(--sh-d),-4px -4px 10px var(--sh-l);transition:.2s}
+.gotp input:focus{border-color:#5aa9ff;box-shadow:0 0 14px rgba(90,169,255,.55),5px 6px 12px var(--sh-d),-4px -4px 10px var(--sh-l);transform:translateY(-2px)}
+.gotp.bad input{border-color:var(--err);animation:gshake .35s}
+@keyframes gshake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.gresend{margin:20px 0 4px;color:var(--mut);font-size:.95rem}.gresend b{color:var(--link)}
+.gwait{display:none;text-align:center;padding:30px 0;color:var(--mut)}
+.gcard.busy .gwait{display:block}.gcard.busy .gv{display:none!important}
+.gspin{width:34px;height:34px;margin:0 auto 12px;border-radius:50%;border:3px solid rgba(140,152,180,.3);border-top-color:var(--link);animation:gspin .8s linear infinite}
+@keyframes gspin{to{transform:rotate(360deg)}}
+.gnote{margin-top:18px;font-size:.78rem;color:var(--dim);line-height:1.5}
+@media(max-width:430px){.gcard{padding:28px 18px 24px;border-radius:34px}.gcard h1{font-size:1.7rem}.gotp{gap:6px}.gotp input{width:41px;height:54px}.grow{font-size:.88rem}}
 </style>
 </head>
-<body>
+<body class="locked">
+<div class="gate" id="gate" hidden>
+<button class="gtheme" type="button" data-theme-toggle aria-label="Toggle theme"><svg class="sun" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="4.5"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></g></svg><svg class="moon" viewBox="0 0 24 24" fill="currentColor"><path d="M21 14.5A9 9 0 0 1 9.5 3a9 9 0 1 0 11.5 11.5z"/></svg></button>
+<main class="gcard" id="gcard">
+ <div class="gavatar"><svg viewBox="0 0 34 34"><defs><linearGradient id="glg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#7b95ff"/><stop offset="1" stop-color="#ff8a2a"/></linearGradient></defs><path d="M3 5h28L14 20h17L3 29l9-12z" fill="url(#glg)"/></svg></div>
+ <div class="gwait" id="gWait"><div class="gspin"></div><div id="gWaitTx">Loading your account…</div></div>
+
+ <section class="gv show" id="vAuth">
+  <h1 id="gTitle">Login</h1>
+  <p class="gsub" id="gSub">Welcome back! Sign in to your trading desk</p>
+  <div class="gtabs"><button type="button" id="tabLogin" class="active">Login</button><button type="button" id="tabReg">Register</button></div>
+
+  <form id="loginForm" novalidate>
+   <div class="gf" id="fLid"><svg class="ico" viewBox="0 0 24 24"><path d="M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm9 7.5L4.5 7v.1L12 13l7.5-5.9V7L12 12.5z"/></svg><input id="lid" type="email" placeholder="Email address" autocomplete="username" autocapitalize="off"><div class="msg"></div></div>
+   <div class="gf" id="fLpw"><svg class="ico" viewBox="0 0 24 24"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 1 1 6 0v3H9z"/></svg><input id="lpw" type="password" placeholder="Password" autocomplete="current-password"><button type="button" class="geye" data-eye="lpw" aria-label="Show password"><svg viewBox="0 0 24 24"><path d="M12 5C6.5 5 2.5 9 1 12c1.5 3 5.5 7 11 7s9.5-4 11-7c-1.5-3-5.5-7-11-7zm0 11.5A4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg></button><div class="msg"></div></div>
+   <div class="grow"><label class="gremember"><input type="checkbox" id="remember" checked><span class="gbox"><svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg></span>Remember me</label><button type="button" class="glnk" id="forgot">Forgot Password?</button></div>
+   <div class="gerr" id="lErr"></div>
+   <button class="gbtn" type="submit" id="lBtn">Sign In</button>
+  </form>
+
+  <form id="regForm" novalidate style="display:none">
+   <div class="gf" id="fName"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.2"/><path d="M4 20c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5c0 .6-.4 1-1 1H5c-.6 0-1-.4-1-1z"/></svg><input id="rname" type="text" placeholder="Full name" autocomplete="name" maxlength="80"><div class="msg"></div></div>
+   <div class="gf mobile" id="fMob"><svg class="ico" viewBox="0 0 24 24"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm5 17.5a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4zM7.5 5v11h9V5h-9z"/></svg><span class="prefix">+91</span><input id="rmob" type="tel" inputmode="numeric" maxlength="10" placeholder="Mobile number" autocomplete="tel-national"><div class="msg"></div></div>
+   <div class="gf" id="fMail"><svg class="ico" viewBox="0 0 24 24"><path d="M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm9 7.5L4.5 7v.1L12 13l7.5-5.9V7L12 12.5z"/></svg><input id="rmail" type="email" placeholder="Email address" autocomplete="email" autocapitalize="off"><div class="msg"></div></div>
+   <div class="gf" id="fRpw"><svg class="ico" viewBox="0 0 24 24"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 1 1 6 0v3H9z"/></svg><input id="rpw" type="password" placeholder="Password (min 6 characters)" autocomplete="new-password"><button type="button" class="geye" data-eye="rpw" aria-label="Show password"><svg viewBox="0 0 24 24"><path d="M12 5C6.5 5 2.5 9 1 12c1.5 3 5.5 7 11 7s9.5-4 11-7c-1.5-3-5.5-7-11-7zm0 11.5A4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg></button><div class="msg"></div></div>
+   <div class="gf" id="fRef"><svg class="ico" viewBox="0 0 24 24"><path d="M20 7h-2.2A3 3 0 0 0 12 4.2 3 3 0 0 0 6.2 7H4a1 1 0 0 0-1 1v3h18V8a1 1 0 0 0-1-1zM9 7a1 1 0 1 1 1-1v1H9zm6 0h-1V6a1 1 0 1 1 1 1zM4 13v6a1 1 0 0 0 1 1h6v-7H4zm9 0v7h6a1 1 0 0 0 1-1v-6h-7z"/></svg><input id="rref" type="text" placeholder="Referral code (optional)" maxlength="24" style="text-transform:uppercase"><div class="msg"></div></div>
+   <div class="gerr" id="rErr"></div>
+   <button class="gbtn" type="submit" id="rBtn">Create Account</button>
+  </form>
+  <p class="gnote">Your paper account, positions and Auto Trader records are saved to your own private account. Nobody else can see them.</p>
+ </section>
+
+ <section class="gv" id="vOtp">
+  <div class="glock">🔐</div>
+  <h1 style="font-size:1.8rem">Verify Your Email</h1>
+  <p class="gdesc">We've sent a 6-digit verification code to<br><b id="otpTo">you@email.com</b><br><span style="font-size:.85rem">Enter the code, or tap the link in that email.</span></p>
+  <div class="gotp" id="otpBox"><input type="text" inputmode="numeric" maxlength="1" autocomplete="one-time-code" aria-label="digit 1"><input type="text" inputmode="numeric" maxlength="1" aria-label="digit 2"><input type="text" inputmode="numeric" maxlength="1" aria-label="digit 3"><input type="text" inputmode="numeric" maxlength="1" aria-label="digit 4"><input type="text" inputmode="numeric" maxlength="1" aria-label="digit 5"><input type="text" inputmode="numeric" maxlength="1" aria-label="digit 6"></div>
+  <div class="gerr" id="oErr"></div>
+  <button class="gbtn go" id="verifyBtn" type="button">VERIFY</button>
+  <p class="gresend" id="resendWrap">Resend code in <b id="otpTimer">30</b> seconds</p>
+  <button type="button" class="glnk" id="otpBack">&larr; Change details</button>
+ </section>
+
+ <section class="gv" id="vReset">
+  <div class="glock">🔑</div>
+  <h1 style="font-size:1.8rem">New Password</h1>
+  <p class="gdesc">Choose a new password for your account.</p>
+  <form id="resetForm" novalidate>
+   <div class="gf" id="fNp"><svg class="ico" viewBox="0 0 24 24"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 1 1 6 0v3H9z"/></svg><input id="np" type="password" placeholder="New password (min 6 characters)" autocomplete="new-password"><div class="msg"></div></div>
+   <div class="gerr" id="pErr"></div>
+   <button class="gbtn go" type="submit" id="pBtn">Save Password</button>
+  </form>
+ </section>
+</main>
+</div>
 <header class="top">
  <div class="brand"><svg width="34" height="34" viewBox="0 0 34 34"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#2ee6ff"/><stop offset="1" stop-color="#ff8a2a"/></linearGradient></defs><path d="M3 5h28L14 20h17L3 29l9-12z" fill="none" stroke="url(#lg)" stroke-width="2.4" stroke-linejoin="round"/></svg><div><b>ZARVEX<sup>CORE™</sup></b><small>TRADING OPERATING SYSTEM</small></div></div>
  <nav class="tabs" id="tabs"></nav>
- <div class="top-r"><span class="mono mut" id="clock"></span><button class="stat" id="cloudBtn" hidden title="Save your data to the cloud (Supabase)">☁ <span id="cloudTx">Cloud</span></button><span class="stat" id="status"><i></i><span id="statusTx">Connecting</span></span><div class="user"><span>C</span>Captain<em>PRO</em></div></div>
+ <div class="top-r"><span class="mono mut" id="clock"></span><button class="stat" id="cloudBtn" hidden title="Save your data to the cloud (Supabase)">☁ <span id="cloudTx">Cloud</span></button><span class="stat" id="status"><i></i><span id="statusTx">Connecting</span></span><button class="gtheme" type="button" data-theme-toggle aria-label="Toggle theme" title="Light / dark"><svg class="sun" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="4.5"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></g></svg><svg class="moon" viewBox="0 0 24 24" fill="currentColor"><path d="M21 14.5A9 9 0 0 1 9.5 3a9 9 0 1 0 11.5 11.5z"/></svg></button><div class="user" id="userChip" title="My account"><span id="uIni">C</span><b id="uName">Captain</b><em>PAPER</em></div></div>
 </header>
 <div class="ticker"><div class="track" id="track"></div></div>
 <div class="shell">
@@ -273,7 +423,7 @@ const compact=n=>{const a=Math.abs(n);return a>=1e9?(n/1e9).toFixed(2)+'B':a>=1e
 const pct=x=>(x>=0?'+':'')+x.toFixed(2)+'%';
 const flash=(el,d)=>{if(!el)return;el.classList.remove('fu','fd');void el.offsetWidth;el.classList.add(d>0?'fu':'fd');};
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;$('#toasts').appendChild(t);setTimeout(()=>t.classList.add('out'),3400);setTimeout(()=>t.remove(),3900);}
-const UP='#25e8a8',DN='#ff7b3a';
+const UP='#25e8a8',DN='#ff7b3a';const CROSS=()=>document.documentElement.dataset.theme==='light'?'rgba(40,55,100,.55)':'rgba(190,225,255,.5)';
 const nice=(range,target)=>{const raw=range/target,m=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/m;return(f<1.5?1:f<3?2:f<7?5:10)*m;};
 const TZ=-new Date().getTimezoneOffset()*60000;
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -410,7 +560,7 @@ class Chart{
         w.moveTo(cx,yP(k.h));w.lineTo(cx,yP(k.l));if(rr&&hasRR&&h>rr*2)b.roundRect(xs,top,bw,h,rr);else b.rect(xs,top,bw,h);}
       ctx.lineWidth=1;ctx.strokeStyle=UP;ctx.stroke(wu);ctx.strokeStyle=DN;ctx.stroke(wd);
       const gu=ctx.createLinearGradient(0,padT,0,cB),gd=ctx.createLinearGradient(0,padT,0,cB);gu.addColorStop(0,'#4dffc6');gu.addColorStop(1,'#12b585');gd.addColorStop(0,'#ffa05c');gd.addColorStop(1,'#e8531f');
-      if(this.mode==='hollow'){ctx.fillStyle='#07111f';ctx.fill(bu);ctx.lineWidth=1.3;ctx.strokeStyle=UP;ctx.stroke(bu);}else{ctx.fillStyle=gu;ctx.fill(bu);}
+      if(this.mode==='hollow'){ctx.fillStyle=document.documentElement.dataset.theme==='light'?'#eaeef7':'#272b36';ctx.fill(bu);ctx.lineWidth=1.3;ctx.strokeStyle=UP;ctx.stroke(bu);}else{ctx.fillStyle=gu;ctx.fill(bu);}
       ctx.fillStyle=gd;ctx.fill(bd);
       // glow on live candle
       const lx=xOf(n-1),u=lastK.c>=lastK.o,lt=yP(Math.max(lastK.o,lastK.c)),lh=Math.max(2,Math.abs(yP(lastK.o)-yP(lastK.c)));
@@ -435,7 +585,7 @@ class Chart{
     // crosshair
     let hv=-1;
     if(this.cross&&this.mx>=0&&this.mx<pw){hv=clamp(Math.round(this.right-(pw-this.mx-sp/2)/sp),0,n-1);const x=Math.round(xOf(hv))+.5,y=this.my;
-      ctx.strokeStyle='rgba(190,225,255,.5)';ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,cH);if(y<cH){ctx.moveTo(0,y);ctx.lineTo(pw,y);}ctx.stroke();ctx.setLineDash([]);
+      ctx.strokeStyle=CROSS();ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,cH);if(y<cH){ctx.moveTo(0,y);ctx.lineTo(pw,y);}ctx.stroke();ctx.setLineDash([]);
       ctx.fillStyle='#1b3358';if(y>0&&y<pH){const p=pmax-(y-padT)/(cB-padT)*(pmax-pmin);ctx.fillRect(pw+2,y-10,this.axisW-4,20);ctx.fillStyle='#e8f1ff';ctx.fillText(fmt(p),pw+6,y);}
       const tt=this.c[hv].t,s=dm(tt)+' '+hm(tt),tw=ctx.measureText(s).width+14;ctx.fillStyle='#1b3358';ctx.fillRect(clamp(x-tw/2,0,pw-tw),cH+2,tw,20);ctx.fillStyle='#e8f1ff';ctx.textAlign='center';ctx.fillText(s,clamp(x,tw/2,pw-tw/2),cH+12);ctx.textAlign='left';}
     this.hover=hv;this.legend(hv>=0?hv:n-1);
@@ -624,7 +774,7 @@ function drawDepth(){
   const lo=b[b.length-1][0],hi=a[a.length-1][0],mid=(b[0][0]+a[0][0])/2;let cb=0,ca=0;const B=b.map(r=>[r[0],cb+=r[1]]),A=a.map(r=>[r[0],ca+=r[1]]),mx=Math.max(cb,ca)||1;
   const X=p=>(p-lo)/(hi-lo)*(w),Y=v=>h-18-v/mx*(h-34);
   const area=(arr,col)=>{x.beginPath();x.moveTo(X(arr[0][0]),h-18);arr.forEach((r,i)=>{x.lineTo(X(r[0]),Y(i?arr[i-1][1]:0));x.lineTo(X(r[0]),Y(r[1]));});x.lineTo(X(arr[arr.length-1][0]),h-18);x.closePath();const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,col+'aa');g.addColorStop(1,col+'11');x.fillStyle=g;x.fill();x.strokeStyle=col;x.lineWidth=1.5;x.stroke();};
-  area(B,'#25e8a8');area(A,'#ff7b3a');x.strokeStyle='rgba(190,225,255,.5)';x.setLineDash([4,4]);x.beginPath();x.moveTo(X(mid),0);x.lineTo(X(mid),h-18);x.stroke();x.setLineDash([]);
+  area(B,'#25e8a8');area(A,'#ff7b3a');x.strokeStyle=CROSS();x.setLineDash([4,4]);x.beginPath();x.moveTo(X(mid),0);x.lineTo(X(mid),h-18);x.stroke();x.setLineDash([]);
   x.fillStyle='#8196b8';x.font='10px "JetBrains Mono",monospace';x.textAlign='left';x.fillText(fmt(lo),0,h-4);x.textAlign='center';x.fillText(fmt(mid),X(mid),h-4);x.textAlign='right';x.fillText(fmt(hi),w,h-4);
 }
 let liqMax=1,liqLast=0;
@@ -882,7 +1032,8 @@ const Local=(()=>{
     loadTickers();loadFunding();loadCorr();await gapCheck().catch(()=>{});wake();}
   const hasData=()=>DB.acct.fills.length>0||DB.acct.pos.length>0||DB.bots.length>0||DB.acct.realized!==0;
   function importDB(d){if(!d||!d.acct||!Array.isArray(d.acct.pos))throw err('Cloud data is not valid');DB=d;DB.nid=DB.nid||1;DB.bots=DB.bots||[];DB.sigs=DB.sigs||[];statCache.clear();botCool.clear();lastSig.clear();try{localStorage.setItem(KEY,JSON.stringify(DB));}catch(e){}if(active())wake();}
-  return{start,sub,api,klines,hasData,importDB,exportDB:()=>{DB.lastSeen=Date.now();return JSON.parse(JSON.stringify(DB));},onSave:f=>{hook=f;},gap:()=>gapCheck().catch(()=>{}),hasOpen:()=>DB.acct.pos.length>0||!!active()};
+  function resetDB(){DB={acct:{cash:CASH0,realized:0,hold:{...HOLD0},pos:[],fills:[]},bots:[],nid:1,sigs:[],lastSeen:Date.now()};statCache.clear();botCool.clear();lastSig.clear();try{localStorage.setItem(KEY,JSON.stringify(DB));}catch(e){}}
+  return{start,sub,api,klines,hasData,importDB,reset:resetDB,exportDB:()=>{DB.lastSeen=Date.now();return JSON.parse(JSON.stringify(DB));},onSave:f=>{hook=f;},gap:()=>gapCheck().catch(()=>{}),hasOpen:()=>DB.acct.pos.length>0||!!active()};
 })();
 
 /* ---------- AI auto trader UI ---------- */
@@ -923,88 +1074,196 @@ const Local=(()=>{
 })();
 
 
-/* ---------- cloud sync (Supabase): your data follows you to every device, protected by login + row level security ---------- */
-const SUPABASE_URL='https://cstjossqfapqituscmcz.supabase.co',SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNzdGpvc3NxZmFwcWl0dXNjbWN6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwODg2NjgsImV4cCI6MjExMjY2NDY2OH0.0OZTLH93uVBFLh3ydmOJSJ-k865rxK7527dflYZkQH4';     // public anon key: safe to ship, the data is protected by login + row level security     // optional: paste your project URL and anon (public) key here instead of using the Cloud button
+function toggleTheme(){const d=document.documentElement,n=d.dataset.theme==='light'?'dark':'light';d.dataset.theme=n;try{localStorage.setItem('zarvex_theme',n);}catch(e){}chart.dirty=true;}
+/* ---------- accounts + cloud (Supabase): every user has a private account; data is protected by login + row level security ---------- */
+const SUPABASE_URL='https://cstjossqfapqituscmcz.supabase.co',SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNzdGpvc3NxZmFwcWl0dXNjbWN6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwODg2NjgsImV4cCI6MjExMjY2NDY2OH0.0OZTLH93uVBFLh3ydmOJSJ-k865rxK7527dflYZkQH4';
 const Cloud=(()=>{
-  const LS='zarvex_cloud_cfg',SYNC='zarvex_cloud_sync';
-  let cfg=(CFG.supabase&&CFG.supabase.url)?CFG.supabase:(SUPABASE_URL&&SUPABASE_ANON_KEY?{url:SUPABASE_URL,key:SUPABASE_ANON_KEY}:null);
-  try{const c=JSON.parse(localStorage.getItem(LS));if(c&&c.url&&c.key)cfg=c;}catch(e){}
+  const SYNC='zarvex_cloud_sync';
+  const cfg=(CFG.supabase&&CFG.supabase.url)?CFG.supabase:(SUPABASE_URL&&SUPABASE_ANON_KEY?{url:SUPABASE_URL,key:SUPABASE_ANON_KEY}:null);
   const DEVICE=(()=>{try{let d=localStorage.getItem('zarvex_device');if(!d){d='d'+Math.random().toString(36).slice(2,10);localStorage.setItem('zarvex_device',d);}return d;}catch(e){return 'd0';}})();
-  let sb=null,user=null,state=cfg?'init':'off',msg='',lastSync=0,dirty=false,pushing=false,busy=false;
-  const $b=$('#cloudBtn'),$m=$('#cloudModal'),$x=$('#cloudBox');
+  let sb=null,user=null,state='init',msg='',lastSync=0,dirty=false,pushing=false,entered=false,recovery=false,resolveReady=null,pendingMail='',tmr=null;
+  const $b=$('#cloudBtn'),$m=$('#cloudModal'),$x=$('#cloudBox'),$g=$('#gate'),$card=$('#gcard');
   const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const hms=t=>{const d=new Date(t);return two(d.getHours())+':'+two(d.getMinutes())+':'+two(d.getSeconds());};
+  const redirect=()=>location.origin+location.pathname;
+  const EMAIL=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  /* ----- gate UI ----- */
+  const view=id=>{['vAuth','vOtp','vReset'].forEach(v=>$('#'+v).classList.toggle('show',v===id));$card.classList.toggle('glow',id==='vOtp');};
+  const busy=(on,t)=>{$card.classList.toggle('busy',!!on);if(t)$('#gWaitTx').textContent=t;};
+  const setErr=(id,t,ok)=>{const e=$('#'+id);e.textContent=t||'';e.classList.toggle('ok',!!ok);};
+  const bad=(id,t)=>{const f=$('#'+id);f.classList.add('bad');f.querySelector('.msg').textContent=t;};
+  const clearBad=form=>$$('#'+form+' .gf').forEach(f=>f.classList.remove('bad'));
+  function tab(reg){
+    $('#tabLogin').classList.toggle('active',!reg);$('#tabReg').classList.toggle('active',reg);
+    $('#loginForm').style.display=reg?'none':'';$('#regForm').style.display=reg?'':'none';
+    $('#gTitle').textContent=reg?'Register':'Login';
+    $('#gSub').textContent=reg?'Create your own trading account':'Welcome back! Sign in to your trading desk';
+    setErr('lErr','');setErr('rErr','');
+  }
+  function friendly(e){
+    const m=(e&&e.message)||String(e);
+    if(/invalid login/i.test(m))return 'Wrong email or password.';
+    if(/not confirmed/i.test(m))return 'Email not verified yet. Open the verification email we sent you.';
+    if(/already registered|already been registered/i.test(m))return 'This email is already registered. Please log in.';
+    if(/rate limit|too many|seconds/i.test(m))return 'Too many tries. Please wait a minute and try again.';
+    if(/password/i.test(m)&&/(least|short|weak)/i.test(m))return 'Password is too weak. Use at least 6 characters.';
+    if(/failed to fetch|network/i.test(m))return 'No connection. Check your internet and try again.';
+    return m;
+  }
+  function showGate(){$g.hidden=false;busy(false);}
+  function startTimer(){
+    clearInterval(tmr);let s=30;const w=$('#resendWrap');
+    const draw=()=>{w.innerHTML=s>0?'Resend code in <b id="otpTimer">'+s+'</b> seconds':'<button type="button" class="glnk" id="resend">Resend code</button>';const r=$('#resend');if(r)r.onclick=resend;};
+    draw();tmr=setInterval(()=>{s--;draw();if(s<=0)clearInterval(tmr);},1000);
+  }
+  async function resend(){
+    try{const r=await sb.auth.resend({type:'signup',email:pendingMail,options:{emailRedirectTo:redirect()}});if(r.error)throw r.error;setErr('oErr','A new code was sent.',true);startTimer();}
+    catch(e){setErr('oErr',friendly(e));}
+  }
+  const otpIn=()=>[...$$('#otpBox input')];
+  function wireGate(){
+    $('#tabLogin').onclick=()=>tab(false);$('#tabReg').onclick=()=>tab(true);
+    $$('[data-eye]').forEach(b=>b.onclick=()=>{const i=$('#'+b.dataset.eye);i.type=i.type==='password'?'text':'password';});
+    $('#rmob').oninput=e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,10);};
+    $$('.gf input').forEach(i=>i.addEventListener('input',()=>i.closest('.gf').classList.remove('bad')));
+    $('#loginForm').onsubmit=async ev=>{ev.preventDefault();clearBad('loginForm');setErr('lErr','');
+      const email=$('#lid').value.trim().toLowerCase(),pw=$('#lpw').value;let ok=true;
+      if(!EMAIL.test(email)){bad('fLid','Enter a valid email address');ok=false;}
+      if(!pw){bad('fLpw','Enter your password');ok=false;}
+      if(!ok)return;
+      const b=$('#lBtn');b.disabled=true;b.textContent='Signing in…';
+      try{const r=await sb.auth.signInWithPassword({email,password:pw});if(r.error){
+          if(/not confirmed/i.test(r.error.message)){pendingMail=email;openOtp(email);setErr('oErr','Verify your email to continue.');}
+          else throw r.error;}
+        else if(!entered)await enter(r.data.session);}
+      catch(e){setErr('lErr',friendly(e));}
+      finally{b.disabled=false;b.textContent='Sign In';}};
+    $('#forgot').onclick=async()=>{const email=$('#lid').value.trim().toLowerCase();
+      if(!EMAIL.test(email)){bad('fLid','Type your email here first');return;}
+      try{const r=await sb.auth.resetPasswordForEmail(email,{redirectTo:redirect()});if(r.error)throw r.error;setErr('lErr','If this email has an account, a reset link is on its way.',true);}
+      catch(e){setErr('lErr',friendly(e));}};
+    $('#regForm').onsubmit=async ev=>{ev.preventDefault();clearBad('regForm');setErr('rErr','');
+      const name=$('#rname').value.trim().replace(/\s+/g,' '),mob=$('#rmob').value.trim(),email=$('#rmail').value.trim().toLowerCase(),pw=$('#rpw').value,ref=$('#rref').value.trim().toUpperCase();let ok=true;
+      if(name.length<2){bad('fName','Enter your full name');ok=false;}
+      if(!/^[6-9]\d{9}$/.test(mob)){bad('fMob','Enter a valid 10-digit mobile number');ok=false;}
+      if(!EMAIL.test(email)){bad('fMail','Enter a valid email address');ok=false;}
+      if(pw.length<6){bad('fRpw','Password must be at least 6 characters');ok=false;}
+      if(ref&&!/^[A-Z0-9]{3,24}$/.test(ref)){bad('fRef','Letters and numbers only');ok=false;}
+      if(!ok)return;
+      const b=$('#rBtn');b.disabled=true;b.textContent='Creating…';
+      try{const r=await sb.auth.signUp({email,password:pw,options:{data:{name,mobile:mob,referral:ref||null},emailRedirectTo:redirect()}});
+        if(r.error)throw r.error;
+        if(r.data.user&&Array.isArray(r.data.user.identities)&&r.data.user.identities.length===0){bad('fMail','Already registered. Please log in.');return;}
+        if(r.data.session){if(!entered)await enter(r.data.session);}
+        else{pendingMail=email;openOtp(email);}}
+      catch(e){setErr('rErr',friendly(e));}
+      finally{b.disabled=false;b.textContent='Create Account';}};
+    $('#otpBack').onclick=()=>{clearInterval(tmr);view('vAuth');tab(true);};
+    const ins=otpIn();
+    ins.forEach((i,k)=>{
+      i.addEventListener('input',()=>{i.value=i.value.replace(/\D/g,'').slice(-1);$('#otpBox').classList.remove('bad');if(i.value&&k<5)ins[k+1].focus();if(ins.every(x=>x.value))verify();});
+      i.addEventListener('keydown',e=>{if(e.key==='Backspace'&&!i.value&&k>0){ins[k-1].focus();ins[k-1].value='';}});
+      i.addEventListener('paste',e=>{const t=(e.clipboardData.getData('text')||'').replace(/\D/g,'').slice(0,6);if(!t)return;e.preventDefault();[...t].forEach((c,j)=>{ins[j].value=c;});ins[Math.min(t.length,5)].focus();if(t.length===6)verify();});
+    });
+    $('#verifyBtn').onclick=verify;
+    $('#resetForm').onsubmit=async ev=>{ev.preventDefault();clearBad('resetForm');const pw=$('#np').value;
+      if(pw.length<6){bad('fNp','Password must be at least 6 characters');return;}
+      const b=$('#pBtn');b.disabled=true;
+      try{const r=await sb.auth.updateUser({password:pw});if(r.error)throw r.error;recovery=false;const s=await sb.auth.getSession();history.replaceState(null,'',redirect());if(s.data.session)await enter(s.data.session);}
+      catch(e){setErr('pErr',friendly(e));}finally{b.disabled=false;}};
+    $$('[data-theme-toggle]').forEach(b=>b.onclick=toggleTheme);
+  }
+  function openOtp(email){
+    $('#otpTo').textContent=email;otpIn().forEach(i=>{i.value='';});setErr('oErr','');view('vOtp');startTimer();otpIn()[0].focus();
+  }
+  async function verify(){
+    const code=otpIn().map(i=>i.value).join('');if(code.length<6){setErr('oErr','Enter all 6 digits.');return;}
+    const b=$('#verifyBtn');b.disabled=true;setErr('oErr','');
+    try{const r=await sb.auth.verifyOtp({email:pendingMail,token:code,type:'signup'});if(r.error)throw r.error;if(!entered&&r.data.session)await enter(r.data.session);}
+    catch(e){$('#otpBox').classList.add('bad');setErr('oErr',/expired|invalid/i.test(e.message||'')?'That code is wrong or expired. Try again or resend.':friendly(e));}
+    finally{b.disabled=false;}
+  }
+  /* ----- data sync ----- */
+  const setSync=at=>{try{localStorage.setItem(SYNC,JSON.stringify({uid:user.id,at}));}catch(e){}};
+  const getSync=()=>{try{return JSON.parse(localStorage.getItem(SYNC));}catch(e){return null;}};
   function paint(){
-    $('#cloudTx').textContent=!cfg?'Cloud: off':!user?(state==='init'?'Cloud…':'Sign in'):state==='error'?'Sync error':state==='syncing'?'Syncing…':'Synced';
-    $b.style.borderColor=state==='error'?'var(--dn)':user&&state==='ok'?'var(--up)':'';
+    const t=!user?'Sign in':state==='error'?'Sync error':state==='syncing'?'Syncing…':'Synced';$('#cloudTx').textContent=t;
+    $b.style.borderColor=state==='error'?'var(--dn)':'';
     if($m.hidden)return;
-    let h='<h3>Cloud storage (Supabase)</h3>';
-    if(!cfg){h+=`<p>Save your paper account, positions and Auto Trader records in your own Supabase project so they are safe and available on every device. Only you can read your data: it is protected by login and row level security.</p>
-      <p>1) Create a free project at supabase.com. 2) Run <b>supabase/schema.sql</b> in its SQL editor. 3) Paste the Project URL and the <b>anon public</b> key below (never the service_role key).</p>
-      <label>Project URL</label><input id="cUrl" placeholder="https://xxxx.supabase.co" autocapitalize="off"><label>Anon public key</label><input id="cKey" placeholder="eyJ..." autocapitalize="off">
-      <div class="btnrow"><button class="btn pri" id="cSave">Save</button><button class="btn" id="cClose">Close</button></div>`;}
-    else if(!user){h+=`<p>Sign in to sync. New here? Create an account with an email and a password (min 6 characters).</p>
-      <label>Email</label><input id="cMail" type="email" autocomplete="email" autocapitalize="off"><label>Password</label><input id="cPass" type="password" autocomplete="current-password">
-      ${msg?`<p class="err">${esc(msg)}</p>`:''}<div class="btnrow"><button class="btn pri" id="cIn">Sign in</button><button class="btn" id="cUp">Create account</button><button class="btn" id="cClose">Close</button></div>
-      <p><a href="#" id="cReset" style="color:var(--mut)">Use a different Supabase project</a></p>`;}
-    else{h+=`<p>Signed in as <b>${esc(user.email||user.id)}</b>.</p><p class="${state==='error'?'err':'okc'}">${state==='error'?esc(msg):state==='syncing'?'Syncing…':'Saved to the cloud'+(lastSync?' at '+hms(lastSync):'')}</p>
-      <p>Your data is saved automatically a few seconds after every change. Use one device at a time: the newest save wins.</p>
-      <div class="btnrow"><button class="btn pri" id="cNow">Sync now</button><button class="btn" id="cOut">Sign out</button><button class="btn" id="cClose">Close</button></div>`;}
-    $x.innerHTML=h;wire();
+    const md=(user&&user.user_metadata)||{};
+    $x.innerHTML=user?`<h3>My account</h3>
+      <p><b>${esc(md.name||'Trader')}</b><br>${esc(user.email||'')}${md.mobile?'<br>+91 '+esc(md.mobile):''}</p>
+      <p class="${state==='error'?'err':'okc'}">${state==='error'?esc(msg):state==='syncing'?'Syncing…':'Saved to your account'+(lastSync?' · '+hms(lastSync):'')}</p>
+      <p>Your paper account, positions and Auto Trader records are saved automatically a few seconds after every change. Use one device at a time: the newest save wins.</p>
+      <div class="btnrow"><button class="btn pri" id="cNow">Sync now</button><button class="btn" id="cOut">Sign out</button><button class="btn" id="cClose">Close</button></div>`
+      :'<h3>Not signed in</h3><div class="btnrow"><button class="btn" id="cClose">Close</button></div>';
+    const on=(id,f)=>{const e=$('#'+id);if(e)e.onclick=ev=>{ev.preventDefault();f();};};
+    on('cClose',()=>{$m.hidden=true;});on('cNow',()=>{dirty=true;push(true);});on('cOut',signOut);
   }
-  const on=(id,f)=>{const e=$('#'+id);if(e)e.onclick=ev=>{ev.preventDefault();f();};};
-  function wire(){
-    on('cClose',()=>{$m.hidden=true;});
-    on('cSave',()=>{const url=$('#cUrl').value.trim().replace(/\/+$/,''),key=$('#cKey').value.trim();if(!/^https:\/\/.+/.test(url)||key.length<20){toast('Enter the project URL and the anon key.');return;}
-      if(/service_role/.test(atob((key.split('.')[1]||'').replace(/-/g,'+').replace(/_/g,'/')||'e30='))){toast('That is the secret service_role key. Use the anon public key.');return;}
-      cfg={url,key};try{localStorage.setItem(LS,JSON.stringify(cfg));}catch(e){}state='init';init();});
-    on('cReset',()=>{try{localStorage.removeItem(LS);}catch(e){}cfg=null;sb=null;user=null;state='off';paint();});
-    on('cIn',()=>auth(false));on('cUp',()=>auth(true));
-    on('cNow',()=>{dirty=true;push(true);});
-    on('cOut',async()=>{try{await sb.auth.signOut();}catch(e){}user=null;state='signedout';msg='';paint();});
+  async function signOut(){
+    $x.innerHTML='<h3>Signing out…</h3><p>Saving your data first.</p>';
+    try{dirty=true;await push();}catch(e){}
+    try{await sb.auth.signOut();}catch(e){}
+    try{Local.reset();localStorage.removeItem(SYNC);}catch(e){}
+    location.replace(redirect());
   }
-  async function auth(create){if(busy)return;const email=$('#cMail').value.trim(),password=$('#cPass').value;if(!email||password.length<6){msg='Enter your email and a password of at least 6 characters.';paint();return;}
-    busy=true;msg='';try{
-      const r=create?await sb.auth.signUp({email,password}):await sb.auth.signInWithPassword({email,password});
-      if(r.error)throw r.error;
-      if(!r.data.session){msg='Account created. Open the confirmation email, then come back and sign in.';state='signedout';}
-      else{user=r.data.session.user;await pull();}
-    }catch(e){msg=e.message||String(e);state='signedout';}finally{busy=false;paint();}}
-  const loadLib=()=>window.supabase?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';s.onload=res;s.onerror=()=>rej(new Error('Could not load the Supabase library (check your internet).'));document.head.appendChild(s);});
   async function pull(){
     state='syncing';paint();
-    const{data,error}=await sb.from('zarvex_state').select('data,updated_at,device').eq('user_id',user.id).maybeSingle();
+    const{data,error}=await sb.from('zarvex_state').select('data,updated_at').eq('user_id',user.id).maybeSingle();
     if(error)throw error;
-    let sync=null;try{sync=JSON.parse(localStorage.getItem(SYNC));}catch(e){}
+    const sync=getSync(),mine=!!(sync&&sync.uid===user.id);
     if(data&&data.data&&data.data.acct){
-      const inSync=sync&&sync.uid===user.id&&sync.at===data.updated_at;
-      if(!inSync){
-        let useCloud=true;
-        if(Local.hasData()&&!confirm('Your cloud account already has saved data (last saved '+new Date(data.updated_at).toLocaleString()+').\n\nOK = load the cloud data on this device.\nCancel = keep the data on this device and overwrite the cloud.'))useCloud=false;
-        if(useCloud){Local.importDB(data.data);localStorage.setItem(SYNC,JSON.stringify({uid:user.id,at:data.updated_at}));await Local.gap();dirty=true;await push();return;}
-        dirty=true;await push();return;
-      }
-      state='ok';lastSync=Date.now();return;
+      if(mine&&sync.at===data.updated_at){state='ok';lastSync=Date.now();return;}
+      if(mine&&Date.parse(sync.at)>Date.parse(data.updated_at)){dirty=true;await push();return;}
+      Local.importDB(data.data);setSync(data.updated_at);await Local.gap();dirty=true;await push();return;
     }
-    dirty=true;await push();               // first time: upload what this device has
+    if(sync&&!mine)Local.reset();          // another person used this device: this account starts clean
+    dirty=true;await push();
   }
   async function push(manual){
     if(!sb||!user||pushing)return;pushing=true;state='syncing';if(manual)paint();
     try{const at=new Date().toISOString();const{error}=await sb.from('zarvex_state').upsert({user_id:user.id,data:Local.exportDB(),device:DEVICE,updated_at:at});if(error)throw error;
-      localStorage.setItem(SYNC,JSON.stringify({uid:user.id,at}));lastSync=Date.now();dirty=false;state='ok';msg='';}
+      setSync(at);lastSync=Date.now();dirty=false;state='ok';msg='';}
     catch(e){state='error';msg=e.message||String(e);}finally{pushing=false;paint();}}
+  async function saveProfile(){
+    const md=user.user_metadata||{};if(!md.name&&!md.mobile)return;
+    try{await sb.from('zarvex_profiles').upsert({user_id:user.id,name:md.name||null,mobile:md.mobile||null,email:user.email||null,referral:md.referral||null,updated_at:new Date().toISOString()});}catch(e){}
+  }
+  async function enter(session){
+    if(entered||recovery||!session)return;entered=true;user=session.user;
+    showGate();busy(true,'Loading your account…');
+    try{await pull();}
+    catch(e){entered=false;user=null;state='error';busy(false);view('vAuth');setErr('lErr','Could not load your account data: '+friendly(e));try{await sb.auth.signOut();}catch(_){}return;}
+    saveProfile();
+    const md=user.user_metadata||{},nm=md.name||(user.email||'T').split('@')[0];
+    const ini=$('#uIni'),un=$('#uName');if(ini)ini.textContent=nm[0].toUpperCase();if(un)un.textContent=nm.split(' ')[0];
+    $g.hidden=true;$b.hidden=false;paint();
+    if(resolveReady){resolveReady();resolveReady=null;}
+  }
   async function init(){
-    if(!cfg){state='off';paint();return;}
-    try{await loadLib();sb=window.supabase.createClient(cfg.url,cfg.key,{auth:{persistSession:true,autoRefreshToken:true}});
-      const{data}=await sb.auth.getSession();user=data&&data.session?data.session.user:null;
-      if(user)await pull();else state='signedout';}
-    catch(e){state='error';msg=e.message||String(e);}
-    paint();}
+    wireGate();
+    try{
+      if(!window.supabase)await new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';s.onload=res;s.onerror=()=>rej(new Error('Could not load the sign-in library. Check your internet connection and reload.'));document.head.appendChild(s);});
+      recovery=/type=recovery/.test(location.hash);
+      sb=window.supabase.createClient(cfg.url,cfg.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+      sb.auth.onAuthStateChange((ev,session)=>{
+        if(ev==='PASSWORD_RECOVERY'){recovery=true;showGate();view('vReset');}
+        else if(ev==='SIGNED_IN'&&session&&!recovery)setTimeout(()=>enter(session),0);
+        else if(ev==='SIGNED_OUT'&&entered){location.replace(redirect());}
+      });
+      const{data}=await sb.auth.getSession();
+      if(recovery){showGate();view('vReset');}
+      else if(data&&data.session)await enter(data.session);
+      else{showGate();view('vAuth');}
+    }catch(e){showGate();view('vAuth');setErr('lErr',friendly(e));}
+  }
   $b.onclick=()=>{$m.hidden=false;paint();};
+  const chip=$('#userChip');if(chip)chip.onclick=()=>{if(user){$m.hidden=false;paint();}};
   $m.addEventListener('click',e=>{if(e.target===$m)$m.hidden=true;});
   Local.onSave(()=>{dirty=true;});
   setInterval(()=>{if(user&&!pushing&&(dirty||(Local.hasOpen()&&Date.now()-lastSync>60000)))push();},5000);
-  return{init,show(){$b.hidden=false;paint();}};
+  addEventListener('pagehide',()=>{if(user&&dirty){try{push();}catch(e){}}});
+  return{enabled:!!cfg,ready(){return new Promise(r=>{resolveReady=r;init();});}};
 })();
 
 /* ---------- loops & boot ---------- */
@@ -1023,8 +1282,9 @@ setInterval(()=>{const d=new Date(),o=-d.getTimezoneOffset(),sg=o>=0?'+':'−',a
   $('#botWhere').textContent=MODE==='local'
     ?'It runs inside this page, so keep the page open (the screen is kept awake while it runs). Everything is saved on this device; if you close the page and open it later it resumes, and checks whether any stop loss or take profit would have been hit meanwhile.'
     :'It runs on the server, so it keeps trading even if you close this page.';
+  if(MODE==='local'&&Cloud.enabled){await Cloud.ready();}
+  document.body.classList.remove('locked');$('#gate').hidden=true;
   status();Link.open();renderTickers();
-  if(MODE==='local'){Cloud.show();Cloud.init();}
 })();
 })();
 </script>
