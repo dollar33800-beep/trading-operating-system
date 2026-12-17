@@ -1116,8 +1116,7 @@ const Cloud=(()=>{
   function friendly(e){
     const m=(e&&e.message)||String(e);
     if(/invalid login/i.test(m))return 'Wrong email or password.';
-    if(/not confirmed/i.test(m))return 'Email not verified yet. Open the verification email we sent you.';
-    if(/already registered|already been registered/i.test(m))return 'This email is already registered. Please log in.';
+        if(/already registered|already been registered/i.test(m))return 'This email is already registered. Please log in.';
     if(/rate limit|too many|seconds/i.test(m))return 'Too many tries. Please wait a minute and try again.';
     if(/password/i.test(m)&&/(least|short|weak)/i.test(m))return 'Password is too weak. Use at least 6 characters.';
     if(/failed to fetch|network/i.test(m))return 'No connection. Check your internet and try again.';
@@ -1146,7 +1145,7 @@ const Cloud=(()=>{
       if(!ok)return;
       const b=$('#lBtn');b.disabled=true;b.textContent='Signing in…';
       try{const r=await sb.auth.signInWithPassword({email,password:pw});if(r.error){
-          if(/not confirmed/i.test(r.error.message)){pendingMail=email;openOtp(email);setErr('oErr','Verify your email to continue.');}
+          if(/not confirmed/i.test(r.error.message))throw new Error('Email verification is switched ON in Supabase. Switch off Confirm email (Authentication > Providers > Email).');
           else throw r.error;}
         else if(!entered)await enter(r.data.session);}
       catch(e){setErr('lErr',friendly(e));}
@@ -1167,8 +1166,12 @@ const Cloud=(()=>{
       try{const r=await sb.auth.signUp({email,password:pw,options:{data:{name,mobile:mob,referral:ref||null},emailRedirectTo:redirect()}});
         if(r.error)throw r.error;
         if(r.data.user&&Array.isArray(r.data.user.identities)&&r.data.user.identities.length===0){bad('fMail','Already registered. Please log in.');return;}
-        if(r.data.session){if(!entered)await enter(r.data.session);}
-        else{pendingMail=email;openOtp(email);}}
+        let ses=r.data.session;
+        if(!ses){const r2=await sb.auth.signInWithPassword({email,password:pw});if(r2.error){
+            if(/not confirmed/i.test(r2.error.message))throw new Error('Email verification is still switched ON in Supabase (Authentication > Providers > Email > Confirm email). Switch it off and register again.');
+            throw r2.error;}
+          ses=r2.data.session;}
+        if(ses&&!entered)await enter(ses);}
       catch(e){setErr('rErr',friendly(e));}
       finally{b.disabled=false;b.textContent='Create Account';}};
     $('#otpBack').onclick=()=>{clearInterval(tmr);view('vAuth');tab(true);};
