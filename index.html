@@ -278,6 +278,13 @@ body.locked>header,body.locked>.ticker,body.locked>.shell{display:none}
 .gspin{width:34px;height:34px;margin:0 auto 12px;border-radius:50%;border:3px solid rgba(140,152,180,.3);border-top-color:var(--link);animation:gspin .8s linear infinite}
 @keyframes gspin{to{transform:rotate(360deg)}}
 .gnote{margin-top:18px;font-size:.78rem;color:var(--dim);line-height:1.5}
+.gdiv{display:flex;align-items:center;gap:16px;margin:24px 6px 18px;color:var(--mut);font-size:.98rem}
+.gdiv::before,.gdiv::after{content:"";flex:1;height:1.5px;background:rgba(140,152,180,.45)}
+.gsocial{display:flex;justify-content:center;gap:26px}
+.gsocial button{width:60px;height:60px;border-radius:50%;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,var(--surf1),var(--surf2));box-shadow:5px 6px 12px var(--sh-d),-4px -4px 10px var(--sh-l);transition:.2s}
+.gsocial button:hover{transform:translateY(-2px)}
+.gsocial button:active{transform:none;box-shadow:inset 4px 4px 8px var(--sh-d),inset -4px -4px 8px var(--sh-l)}
+.gsocial svg{width:28px;height:28px}.gsocial .apple{fill:var(--tx)}
 @media(max-width:430px){.gcard{padding:28px 18px 24px;border-radius:34px}.gcard h1{font-size:1.7rem}.gotp{gap:6px}.gotp input{width:41px;height:54px}.grow{font-size:.88rem}}
 </style>
 </head>
@@ -310,6 +317,12 @@ body.locked>header,body.locked>.ticker,body.locked>.shell{display:none}
    <div class="gerr" id="rErr"></div>
    <button class="gbtn" type="submit" id="rBtn">Create Account</button>
   </form>
+  <div class="gdiv">or continue with</div>
+  <div class="gsocial">
+   <button type="button" data-social="google" aria-label="Google"><svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.5-4.1 7-10.2 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 0 1 0-9.4l-7.9-6.1a24 24 0 0 0 0 21.6l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg></button>
+   <button type="button" data-social="apple" aria-label="Apple"><svg class="apple" viewBox="0 0 24 24"><path d="M16.4 12.6c0-2.4 2-3.5 2.1-3.6-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.1 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8s1.8.8 3.1.8c1.3 0 2.1-1.2 2.9-2.3.9-1.3 1.3-2.6 1.3-2.7 0 0-2.5-1-2.6-4.2zM14 5.5c.7-.8 1.100-1.900 1-3-.9 0-2.100.6-2.800 1.400-.6.700-1.100 1.800-1 2.900 1.100.1 2.100-.5 2.800-1.300z"/></svg></button>
+   <button type="button" data-social="facebook" aria-label="Facebook"><svg viewBox="0 0 24 24" fill="#1877F2"><path d="M14 8V6.5c0-.7.5-1 1-1h2V2h-3c-3 0-4.5 2-4.5 4.5V8H7v3.5h2.5V22H14V11.5h2.8L17.300 8H14z"/></svg></button>
+  </div>
   <p class="gnote">Your paper account, positions and Auto Trader records are saved to your own private account. Nobody else can see them.</p>
  </section>
 
@@ -1171,6 +1184,11 @@ const Cloud=(()=>{
       const b=$('#pBtn');b.disabled=true;
       try{const r=await sb.auth.updateUser({password:pw});if(r.error)throw r.error;recovery=false;const s=await sb.auth.getSession();history.replaceState(null,'',redirect());if(s.data.session)await enter(s.data.session);}
       catch(e){setErr('pErr',friendly(e));}finally{b.disabled=false;}};
+    $$('[data-social]').forEach(b=>b.onclick=async()=>{
+      if(b.dataset.social!=='google'){toast('Not supported on your phone');return;}
+      try{const r=await fetch(cfg.url+'/auth/v1/settings',{headers:{apikey:cfg.key}});if(r.ok){const j=await r.json();if(j&&j.external&&j.external.google===false){toast('Google login is not switched on in Supabase yet');return;}}}catch(e){}
+      try{const r=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:redirect()}});if(r.error)throw r.error;}
+      catch(e){toast(friendly(e));}});
     $$('[data-theme-toggle]').forEach(b=>b.onclick=toggleTheme);
   }
   function openOtp(email){
@@ -1192,7 +1210,7 @@ const Cloud=(()=>{
     if($m.hidden)return;
     const md=(user&&user.user_metadata)||{};
     $x.innerHTML=user?`<h3>My account</h3>
-      <p><b>${esc(md.name||'Trader')}</b><br>${esc(user.email||'')}${md.mobile?'<br>+91 '+esc(md.mobile):''}</p>
+      <p><b>${esc(md.name||md.full_name||'Trader')}</b><br>${esc(user.email||'')}${md.mobile?'<br>+91 '+esc(md.mobile):''}</p>
       <p class="${state==='error'?'err':'okc'}">${state==='error'?esc(msg):state==='syncing'?'Syncing…':'Saved to your account'+(lastSync?' · '+hms(lastSync):'')}</p>
       <p>Your paper account, positions and Auto Trader records are saved automatically a few seconds after every change. Use one device at a time: the newest save wins.</p>
       <div class="btnrow"><button class="btn pri" id="cNow">Sync now</button><button class="btn" id="cOut">Sign out</button><button class="btn" id="cClose">Close</button></div>`
@@ -1226,8 +1244,8 @@ const Cloud=(()=>{
       setSync(at);lastSync=Date.now();dirty=false;state='ok';msg='';}
     catch(e){state='error';msg=e.message||String(e);}finally{pushing=false;paint();}}
   async function saveProfile(){
-    const md=user.user_metadata||{};if(!md.name&&!md.mobile)return;
-    try{await sb.from('zarvex_profiles').upsert({user_id:user.id,name:md.name||null,mobile:md.mobile||null,email:user.email||null,referral:md.referral||null,updated_at:new Date().toISOString()});}catch(e){}
+    const md=user.user_metadata||{};if(!md.name&&!md.full_name&&!md.mobile)return;
+    try{await sb.from('zarvex_profiles').upsert({user_id:user.id,name:(md.name||md.full_name||null),mobile:md.mobile||null,email:user.email||null,referral:md.referral||null,updated_at:new Date().toISOString()});}catch(e){}
   }
   async function enter(session){
     if(entered||recovery||!session)return;entered=true;user=session.user;
@@ -1235,7 +1253,7 @@ const Cloud=(()=>{
     try{await pull();}
     catch(e){entered=false;user=null;state='error';busy(false);view('vAuth');setErr('lErr','Could not load your account data: '+friendly(e));try{await sb.auth.signOut();}catch(_){}return;}
     saveProfile();
-    const md=user.user_metadata||{},nm=md.name||(user.email||'T').split('@')[0];
+    const md=user.user_metadata||{},nm=md.name||md.full_name||(user.email||'T').split('@')[0];
     const ini=$('#uIni'),un=$('#uName');if(ini)ini.textContent=nm[0].toUpperCase();if(un)un.textContent=nm.split(' ')[0];
     $g.hidden=true;$b.hidden=false;paint();
     if(resolveReady){resolveReady();resolveReady=null;}
