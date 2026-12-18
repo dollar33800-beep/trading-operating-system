@@ -1164,11 +1164,11 @@ const Cloud=(()=>{
       if(ref&&!/^[A-Z0-9]{3,24}$/.test(ref)){bad('fRef','Letters and numbers only');ok=false;}
       if(!ok)return;
       const b=$('#rBtn');b.disabled=true;b.textContent='Creating…';
-      try{const r=await sb.auth.signUp({email,password:pw,options:{data:{name,mobile:mob,referral:ref||null},emailRedirectTo:redirect()}});
-        if(r.error)throw r.error;
-        if(r.data.user&&Array.isArray(r.data.user.identities)&&r.data.user.identities.length===0){bad('fMail','Already registered. Please log in.');return;}
-        if(r.data.session){if(!entered)await enter(r.data.session);}
-        else{pendingMail=email;openOtp(email);}}
+      try{const res=await fetch(cfg.url+'/functions/v1/zarvex-signup',{method:'POST',headers:{'content-type':'application/json',apikey:cfg.key,authorization:'Bearer '+cfg.key},body:JSON.stringify({name,mobile:mob,email,password:pw,referral:ref})});
+        const j=await res.json().catch(()=>({}));
+        if(!res.ok){if(j.code==='exists'){bad('fMail','Already registered. Please log in.');return;}throw new Error(j.error||'Could not create the account. Try again.');}
+        const r2=await sb.auth.signInWithPassword({email,password:pw});if(r2.error)throw r2.error;
+        if(!entered)await enter(r2.data.session);}
       catch(e){setErr('rErr',friendly(e));}
       finally{b.disabled=false;b.textContent='Create Account';}};
     $('#otpBack').onclick=()=>{clearInterval(tmr);view('vAuth');tab(true);};
