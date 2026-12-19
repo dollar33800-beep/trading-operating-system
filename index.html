@@ -490,6 +490,11 @@ body.pub #hmLogin{display:inline-flex}
 body.pub #gBack{display:inline-flex}
 .hm-login{align-items:center;gap:6px;border:0;cursor:pointer;font:700 13px/1 inherit;padding:10px 16px;border-radius:12px;color:#06121a;background:linear-gradient(135deg,#22d3ee,#6366f1);box-shadow:0 6px 18px rgba(34,211,238,.35)}
 #gBack{position:fixed;top:16px;left:16px;z-index:3;border:0;cursor:pointer;padding:12px 16px;border-radius:14px;background:var(--panel,#e6e9f4);color:var(--tx);font-weight:700;box-shadow:4px 4px 10px rgba(0,0,0,.15),-4px -4px 10px rgba(255,255,255,.5)}
+
+.g3{display:none;width:100%;height:min(78vh,700px);min-height:460px;position:relative;filter:drop-shadow(0 0 28px rgba(123,149,255,.35))}
+.hm-girlwrap.has3d .g3{display:block}
+.hm-girlwrap.has3d svg.girl{display:none}
+@media(max-width:900px){.g3{height:auto;aspect-ratio:.8;min-height:0;max-height:520px}}
 </style>
 </head>
 <body class="locked">
@@ -1964,7 +1969,7 @@ setInterval(()=>{const d=new Date(),o=-d.getTimezoneOffset(),sg=o>=0?'+':'−',a
   /* ---------- layout ---------- */
   root.innerHTML=`<div class="home"><div class="hm-top"><h2>AI Trading Floor</h2><span class="pill live" id="hmPill">LIVE · shared paper account</span><button type="button" class="hm-login" id="hmLogin">Login / Register</button></div>
    <div class="hm-stage" id="hmStage"><div class="hm-bg" id="hmBg"></div><div class="hm-floor"></div><div class="hm-conf" id="hmConf"></div>
-    <div class="hm-girlwrap"><div class="hm-bubble" id="hmBubble"></div>${girlSVG()}</div>
+    <div class="hm-girlwrap" id="hmGW"><div class="hm-bubble" id="hmBubble"></div><div class="g3" id="g3"></div>${girlSVG()}</div>
     <div class="hm-mon"><div class="bar"><b>Nova</b><span>AI Trader · always on</span><span class="live" id="hmLive">LIVE</span></div>
      <div class="hm-kpis"><div><small>Total balance</small><b id="hmBal">—</b></div><div><small>Today P&amp;L</small><b id="hmDay">—</b></div><div><small>Open P&amp;L</small><b id="hmOpen">—</b></div><div><small>Win rate</small><b id="hmWin">—</b></div></div>
      <div class="hm-body"><div class="hm-list" id="hmList"></div><div class="hm-ch"><span class="cap" id="hmCap">BTCUSDT</span><canvas id="hmC1"></canvas></div></div></div>
@@ -2095,6 +2100,30 @@ setInterval(()=>{const d=new Date(),o=-d.getTimezoneOffset(),sg=o>=0?'+':'−',a
   setInterval(()=>{if(!document.hidden&&H.S){render();}},1000);
   candles('BTCUSDT');
   window.__home=H;
+  /* ---- real 3D girl (three.js + VRM); the SVG girl stays as fallback ---- */
+  (function(){
+    const gw=$('#hmGW'),g3=$('#g3');if(!gw||!g3)return;
+    let started=false;
+    function start(){
+      if(started)return;started=true;
+      const sc=document.createElement('script');sc.src='assets/girl3d.js?v=1';
+      sc.onerror=()=>{};
+      sc.onload=()=>{
+        if(!window.TosGirl3D)return;
+        try{
+          window.TosGirl3D.create(g3,{url:'assets/girl.vrm?v=1'}).then(c=>{
+            gw.classList.add('has3d');window.__girl3d=c;
+            c.setMood($g.dataset.mood||'focus');
+            new MutationObserver(()=>c.setMood($g.dataset.mood||'focus')).observe($g,{attributes:true,attributeFilter:['data-mood']});
+            $st.addEventListener('mousemove',e=>{const r=$st.getBoundingClientRect();c.look(((e.clientX-r.left)/r.width-.3)*2,((e.clientY-r.top)/r.height-.4)*2);});
+            $st.addEventListener('mouseleave',()=>c.look(0,0));
+          }).catch(()=>{});
+        }catch(e){}
+      };
+      document.head.appendChild(sc);
+    }
+    if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>{if(es[0].isIntersecting){start();io.disconnect();}});io.observe(gw);}else start();
+  })();
 })();
 
 })();
