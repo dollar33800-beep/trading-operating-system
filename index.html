@@ -854,6 +854,70 @@ html.tm-lock,html.tm-lock body{overflow:hidden}
 #term .tm-msg{background:var(--surf1);color:var(--tx);border-color:var(--line)}
 #term .tm-ohlc{text-shadow:none;color:var(--tx)}
 html[data-theme=light] #term .tm-pg .tc2 i,html[data-theme=light] #term .st{color:var(--mut)}
+/* ---- GLOBAL MARKETS NEWS ---- */
+body:not([data-page=news]) #pgNews{display:none}
+body[data-page=news] .grid,body[data-page=news] .mkbar{position:absolute!important;left:-12000px!important;top:0;width:calc(100vw - 24px);visibility:hidden;pointer-events:none}
+body[data-page=news] #pgHome{display:none}
+#pgNews{max-width:1000px;margin:0 auto;padding:2px 2px 40px}
+.nw{display:flex;flex-direction:column;gap:11px;color:var(--tx);font-family:var(--font,system-ui)}
+.nw-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 2px}
+.nw-h h2{margin:0;font:900 clamp(17px,4.6vw,23px)/1.1 var(--font,system-ui);letter-spacing:.07em}
+.nw-h p{margin:4px 0 0;color:var(--mut);font:600 11.5px/1.3 var(--font,system-ui)}
+.nw-ic{flex:none;width:40px;height:40px;border:0;border-radius:13px;cursor:pointer;color:var(--tx);font-size:19px;background:linear-gradient(145deg,var(--surf1),var(--surf2));box-shadow:4px 5px 10px var(--sh-d),-3px -3px 8px var(--sh-l)}
+.nw-ic.spin{animation:nwspin 1s linear infinite}@keyframes nwspin{to{transform:rotate(360deg)}}
+.nw-tabs{display:flex;gap:6px;padding:4px;border-radius:15px;background:var(--bg2);box-shadow:inset 2px 2px 5px var(--sh-d),inset -2px -2px 5px var(--sh-l)}
+.nw-tabs button{flex:1;border:0;cursor:pointer;padding:10px 4px;border-radius:11px;background:none;color:var(--mut);font:800 12.5px/1 var(--font,system-ui)}
+.nw-tabs button.on{color:var(--tx);background:linear-gradient(145deg,var(--surf1),var(--surf2));box-shadow:3px 4px 8px var(--sh-d),-2px -2px 6px var(--sh-l)}
+.nw-next{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border-radius:14px;background:var(--surf1);box-shadow:3px 4px 9px var(--sh-d),-2px -2px 7px var(--sh-l);font:600 12.5px/1.3 var(--font,system-ui)}
+.nw-next[hidden],.nw [hidden]{display:none!important}.nw-next em{margin-left:auto;font-style:normal;color:var(--mut)}
+.nw-bar{display:flex;gap:8px}
+#nwQ{flex:1;min-width:0;border:0;border-radius:13px;padding:12px 14px;color:var(--tx);font:600 14px/1 var(--font,system-ui);background:var(--bg2);box-shadow:inset 2px 2px 5px var(--sh-d),inset -2px -2px 5px var(--sh-l);outline:none}
+#nwMore{flex:none;border:0;border-radius:13px;padding:0 14px;cursor:pointer;color:var(--tx);font:800 12.5px/1 var(--font,system-ui);background:linear-gradient(145deg,var(--surf1),var(--surf2));box-shadow:3px 4px 8px var(--sh-d),-2px -2px 6px var(--sh-l)}
+#nwMore.on{color:var(--cyan)}#nwMore i,.nw-c i,.nw-a i{font-style:normal;margin-left:5px;font-size:10.5px;background:rgba(120,135,180,.22);border-radius:8px;padding:1px 6px}
+.nw-chips,.nw-row,.nw-trend{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;padding:2px 1px 4px}.nw-chips::-webkit-scrollbar,.nw-trend::-webkit-scrollbar{display:none}
+.nw-row{flex-wrap:wrap;overflow:visible}
+.nw-c,.nw-a{flex:none;border:0;cursor:pointer;padding:8px 12px;border-radius:12px;color:var(--mut);font:700 12px/1 var(--font,system-ui);background:linear-gradient(145deg,var(--surf1),var(--surf2));box-shadow:3px 4px 8px var(--sh-d),-2px -2px 6px var(--sh-l);white-space:nowrap}
+.nw-c.on,.nw-a.on{color:var(--tx);box-shadow:inset 2px 2px 5px var(--sh-d),inset -2px -2px 5px var(--sh-l);outline:1.5px solid var(--cyan);outline-offset:-1.5px}
+.nw-c .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:#6b7794}
+.imp-high .dot{background:#e5484d}.imp-med .dot{background:#f5a524}
+.nw-c.src.bad{opacity:.45;text-decoration:line-through}.nw-c.src:not(.on){opacity:.4}
+.nw-panel{padding:12px;border-radius:16px;background:var(--surf1);box-shadow:3px 4px 10px var(--sh-d),-2px -2px 8px var(--sh-l)}
+.nw-pg h5{margin:8px 0 6px;font:800 11px/1 var(--font,system-ui);letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}.nw-mut{color:var(--mut);font:500 11px/1.4 var(--font,system-ui);text-transform:none;letter-spacing:0}
+.nw-reset{margin-top:12px;border:0;border-radius:11px;padding:10px 14px;cursor:pointer;background:var(--surf2);color:var(--tx);font:800 12px/1 var(--font,system-ui)}
+.nw-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.nw-st{padding:10px;border-radius:14px;background:var(--surf1);box-shadow:3px 4px 9px var(--sh-d),-2px -2px 7px var(--sh-l);display:flex;flex-direction:column;gap:3px}.nw-st small{color:var(--mut);font:700 10px/1.2 var(--font,system-ui)}.nw-st b{font:900 19px/1 var(--font,system-ui)}
+.nw-st.wide{grid-column:1/-1}.nw-mood{height:8px;border-radius:5px;background:var(--dn,#e2562a);overflow:hidden}.nw-mood i{display:block;height:100%;background:var(--up,#22c58b)}.nw-ml{display:flex;justify-content:space-between;color:var(--mut);font:600 10.5px/1 var(--font,system-ui)}
+.nw-tl{flex:none;align-self:center;color:var(--mut);font:800 11px/1 var(--font,system-ui);text-transform:uppercase;letter-spacing:.06em;padding-right:2px}
+.nw-card{position:relative;padding:13px 14px 12px 17px;border-radius:17px;background:var(--surf1);box-shadow:4px 5px 12px var(--sh-d),-3px -3px 9px var(--sh-l);overflow:hidden;margin-bottom:11px}
+.nw-card:before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:#6b7794}.nw-card.high:before{background:#e5484d}.nw-card.med:before{background:#f5a524}
+.nw-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font:700 11px/1.2 var(--font,system-ui);color:var(--mut)}
+.nw-cat{padding:3px 8px;border-radius:8px;background:rgba(120,135,180,.18);color:var(--tx)}.nw-src{max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nw-tm{margin-left:auto}
+.nw-imp{padding:3px 8px;border-radius:8px;font:900 10px/1.2 var(--font,system-ui);letter-spacing:.05em;color:#fff;background:#6b7794;white-space:nowrap}.nw-imp b{font-weight:900;margin-left:3px;opacity:.9}.nw-imp.high{background:#e5484d}.nw-imp.med{background:#d98a0b}
+.nw-card h3{margin:9px 0 5px;font:800 15.5px/1.35 var(--font,system-ui)}.nw-card h3 a{color:var(--tx);text-decoration:none}.nw-card h3 a:hover{text-decoration:underline}
+.nw-sum{margin:0 0 8px;color:var(--mut);font:500 12.5px/1.5 var(--font,system-ui);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.nw-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.nw-tone{padding:3px 8px;border-radius:8px;font:800 10.5px/1.2 var(--font,system-ui);background:rgba(120,135,180,.18);color:var(--mut)}.nw-tone.up,.up{color:var(--up,#22c58b)}.nw-tone.dn,.dn{color:var(--dn,#e2562a)}
+.nw-tone.up{background:rgba(34,197,139,.15)}.nw-tone.dn{background:rgba(240,84,91,.15)}
+.nw-drv{padding:3px 8px;border-radius:8px;font:700 10.5px/1.2 var(--font,system-ui);background:rgba(123,149,255,.14);color:var(--cyan)}
+.nw-af{padding:3px 8px;border-radius:8px;font:800 10.5px/1.2 var(--font,system-ui);background:var(--bg2);color:var(--tx);border:1px solid var(--line)}.nw-af.up{color:var(--up,#22c58b)}.nw-af.dn{color:var(--dn,#e2562a)}
+.nw-x{margin-left:auto;border:0;background:none;color:var(--cyan);font:800 11.5px/1 var(--font,system-ui);cursor:pointer;padding:6px 2px}
+.nw-det{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line2);font:500 12.5px/1.55 var(--font,system-ui)}.nw-det p{margin:6px 0}.nw-det ul{margin:6px 0;padding-left:18px}.nw-det li{margin:3px 0}.muted{color:var(--mut)}
+.nw-bar2{height:7px;border-radius:5px;background:rgba(120,135,180,.2);overflow:hidden}.nw-bar2 i{display:block;height:100%;border-radius:5px}
+.nw-open{display:inline-block;margin-top:4px;color:var(--cyan);font:800 12px/1 var(--font,system-ui);text-decoration:none}
+.nw-more,#nwMoreBtn{width:100%;border:0;cursor:pointer;color:var(--tx);border-radius:14px;padding:13px;font:800 13px/1 var(--font,system-ui);background:linear-gradient(145deg,var(--surf1),var(--surf2));box-shadow:4px 5px 10px var(--sh-d),-3px -3px 8px var(--sh-l)}
+.nw-empty{padding:30px 10px;text-align:center;color:var(--mut);font:600 13px/1.6 var(--font,system-ui)}.nw-warn{padding:8px 12px;border-radius:11px;background:rgba(245,165,36,.15);color:var(--tx);font:600 12px/1.4 var(--font,system-ui);margin-bottom:10px}
+.nw-sk{height:110px;border-radius:17px;margin-bottom:11px;background:linear-gradient(100deg,var(--surf1) 30%,var(--surf2) 50%,var(--surf1) 70%);background-size:300% 100%;animation:nwsk 1.3s infinite}@keyframes nwsk{to{background-position:-100% 0}}
+.nw-rows{display:flex;flex-direction:column;gap:9px}
+.nw-rr{display:grid;grid-template-columns:1.1fr 1.6fr auto;gap:10px;align-items:center;text-align:left;border:0;cursor:pointer;color:var(--tx);padding:12px;border-radius:15px;background:var(--surf1);box-shadow:3px 4px 9px var(--sh-d),-2px -2px 7px var(--sh-l);font-family:var(--font,system-ui)}
+.nw-rn{display:flex;flex-direction:column;gap:2px;min-width:0}.nw-rn b{font:800 14px/1.2 var(--font,system-ui)}.nw-rn small,.nw-rb small{color:var(--mut);font:600 10.5px/1.3 var(--font,system-ui)}.nw-rb{display:flex;flex-direction:column;gap:5px}.nw-rt{display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+.nw-day{margin:12px 2px 2px;font:800 12px/1 var(--font,system-ui);color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+.nw-ev{padding:11px 13px 11px 16px;border-radius:15px;background:var(--surf1);box-shadow:3px 4px 9px var(--sh-d),-2px -2px 7px var(--sh-l);margin-top:9px;position:relative;overflow:hidden}.nw-ev:before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:#6b7794}.nw-ev.high:before{background:#e5484d}.nw-ev.med:before{background:#f5a524}.nw-ev.past{opacity:.6}
+.nw-et{display:flex;align-items:center;gap:8px}.nw-et b{font:900 14px/1 var(--font,system-ui)}.nw-cu{padding:3px 8px;border-radius:8px;background:rgba(123,149,255,.16);color:var(--cyan);font:900 11px/1.2 var(--font,system-ui)}.nw-et .nw-imp{margin-left:auto}
+.nw-en{margin:7px 0;font:700 14px/1.35 var(--font,system-ui)}.nw-ed{display:flex;gap:14px;flex-wrap:wrap;color:var(--mut);font:600 11.5px/1.3 var(--font,system-ui)}.nw-ed b{color:var(--tx)}.nw-ed b.up{color:var(--up,#22c58b)}.nw-ed b.dn{color:var(--dn,#e2562a)}
+.nw-ea{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;color:var(--mut);font:700 11px/1 var(--font,system-ui)}
+.nw-note{padding:6px 6px 16px;color:var(--mut);font:500 11.5px/1.55 var(--font,system-ui)}
+@media(min-width:760px){.nw-stats{grid-template-columns:repeat(4,1fr) 2fr}.nw-st.wide{grid-column:auto}}
+@media(max-width:420px){.nw-rr{grid-template-columns:1fr 1fr}.nw-rt{grid-column:1/-1;flex-direction:row;justify-content:space-between}}
 </style>
 </head>
 <body class="locked">
@@ -926,6 +990,21 @@ html[data-theme=light] #term .tm-pg .tc2 i,html[data-theme=light] #term .st{colo
 <div class="shell">
 <aside class="side" id="side"></aside>
 <main id="pgHome"><section class="card a-home" id="home"></section></main>
+<main id="pgNews"><section class="nw" id="nw">
+ <div class="nw-h"><div><h2>GLOBAL MARKETS NEWS</h2><p id="nwSub">Loading…</p></div><button class="nw-ic" id="nwRef" aria-label="Refresh news">⟳</button></div>
+ <div class="nw-tabs" id="nwTabs"><button data-t="feed" class="on">News</button><button data-t="radar">Impact radar</button><button data-t="cal">Calendar</button></div>
+ <div class="nw-next" id="nwNext" hidden></div>
+ <div id="nwFeed" style="display:flex;flex-direction:column;gap:11px">
+  <div class="nw-bar"><input id="nwQ" type="search" placeholder="Search news, coin, pair, index, stock…" autocomplete="off"><button id="nwMore">Filters</button></div>
+  <div class="nw-chips" id="nwMk"></div><div class="nw-chips" id="nwImp"></div>
+  <div class="nw-panel" id="nwPanel" hidden></div>
+  <div class="nw-stats" id="nwStats"></div><div class="nw-trend" id="nwTrend"></div>
+  <div id="nwList"></div><button id="nwMoreBtn" hidden>Load more</button>
+ </div>
+ <div id="nwRadar" hidden></div><div id="nwCal" hidden></div>
+ <p class="nw-note">News comes from public RSS feeds (crypto, forex, US/global, India, commodities, Reddit communities) and a public economic calendar. Impact level, tone and affected assets are an automatic keyword-based estimate of what a headline may move. They are not trading advice or a guarantee of price movement.</p>
+</section></main>
+
 <nav class="mkbar" id="mkbar"></nav>
 <main class="grid">
  <section class="card a-acct" id="portfolio"><div class="ch"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18"/></svg>Paper portfolio<span class="pill">Demo holdings</span></div><div class="body">
@@ -1292,11 +1371,11 @@ function status(){const el=$('#status');
 /* ---------- UI ---------- */
 const MK=[['Chart','chart'],['Trade','tick'],['Trade book','tradebook'],['Analytics','heatmap'],['AI Engine','signals'],['Portfolio','portfolio'],['Research','corr'],['Auto Trader','autobot'],['Tools','liquidity']];
 const goto=id=>{const el=id==='tick'?$('.a-tick'):document.getElementById(id);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});};
-function setPage(p,quiet){if(document.body.classList.contains('pub'))p='home';document.body.dataset.page=p;$$('#tabs button,#side button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));try{sessionStorage.setItem('tosPage',p);}catch(e){}if(!quiet)window.scrollTo(0,0);try{history.replaceState(null,'','#'+p);}catch(e){}[60,400].forEach(ms=>setTimeout(()=>window.dispatchEvent(new Event('resize')),ms));}
+function setPage(p,quiet){if(document.body.classList.contains('pub'))p='home';document.body.dataset.page=p;if(p==='news'&&window.__newsOpen)setTimeout(window.__newsOpen,0);$$('#tabs button,#side button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));try{sessionStorage.setItem('tosPage',p);}catch(e){}if(!quiet)window.scrollTo(0,0);try{history.replaceState(null,'','#'+p);}catch(e){}[60,400].forEach(ms=>setTimeout(()=>window.dispatchEvent(new Event('resize')),ms));}
 window.__setPage=setPage;
-[['Home','home'],['Market','market']].forEach(([n,p])=>{['#tabs','#side'].forEach(sl=>{const b=document.createElement('button');b.textContent=n;b.dataset.p=p;b.onclick=()=>setPage(p);$(sl).appendChild(b);});});
+[['Home','home'],['Market','market'],['News','news']].forEach(([n,p])=>{['#tabs','#side'].forEach(sl=>{const b=document.createElement('button');b.textContent=n;b.dataset.p=p;b.onclick=()=>setPage(p);$(sl).appendChild(b);});});
 MK.forEach(([n,id])=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>goto(id);$('#mkbar').appendChild(b);});
-(()=>{let p=location.hash==='#market'?'market':location.hash==='#home'?'home':'home';if(!location.hash){try{p=sessionStorage.getItem('tosPage')||'home';}catch(e){}}setPage(p,true);})();
+(()=>{let p=location.hash==='#market'?'market':location.hash==='#news'?'news':'home';if(!location.hash){try{p=sessionStorage.getItem('tosPage')||'home';}catch(e){}}setPage(p,true);})();
 
 const sel=$('#symSel');SYMS.forEach(([s,n,nm])=>sel.add(new Option(n+'/USDT · '+nm,s)));
 sel.onchange=()=>{S.sym=sel.value;$('#sgSym').textContent=$('#tkSym').textContent=$('#obSym').textContent=S.sym;$('#slIn').value=$('#tpIn').value='';slDirty=false;load();};
@@ -2633,7 +2712,244 @@ setInterval(()=>{const d=new Date(),o=-d.getTimezoneOffset(),sg=o>=0?'+':'−',a
      <div class="hv-m wide"><small>AI decision</small><b style="font-size:13px">${dec}</b></div>`;}
 })();
 
-/* ---------- Chart terminal (MT5 style): full-screen chart with trading, drawings, 28 indicators, draggable SL/TP ---------- */
+/* ===== GLOBAL MARKETS NEWS: aggregator client + impact engine ===== */
+(function(){
+  const NEWS_URL=SUPABASE_URL+'/functions/v1/tos-news',LSK='tos_news_v2',FK='tos_news_filters_v1';
+  const E=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const root=document.getElementById('pgNews');if(!root)return;
+  const g=id=>root.querySelector('#'+id);
+  /* ---------- knowledge base ---------- */
+  // id, label, type, regex, display, inv(quote=USD base so pair moves opposite to currency strength)
+  const ENT=[
+   ['BTC','Bitcoin','crypto',/\b(bitcoin|btc)\b/,'BTC/USDT'],['ETH','Ethereum','crypto',/\b(ethereum|ether|eth)\b/,'ETH/USDT'],['SOL','Solana','crypto',/\bsolana\b/,'SOL/USDT'],
+   ['XRP','XRP','crypto',/\b(xrp|ripple)\b/,'XRP/USDT'],['BNB','BNB','crypto',/\b(bnb|binance coin)\b/,'BNB/USDT'],['DOGE','Dogecoin','crypto',/\b(doge|dogecoin)\b/,'DOGE/USDT'],
+   ['ADA','Cardano','crypto',/\bcardano\b/,'ADA/USDT'],['AVAX','Avalanche','crypto',/\bavalanche\b/,'AVAX/USDT'],['LINK','Chainlink','crypto',/\bchainlink\b/,'LINK/USDT'],['DOT','Polkadot','crypto',/\bpolkadot\b/,'DOT/USDT'],
+   ['LTC','Litecoin','crypto',/\blitecoin\b/,'LTC/USDT'],['TRX','Tron','crypto',/\b(tron|trx)\b/,'TRX/USDT'],['SHIB','Shiba Inu','crypto',/\bshib(a)?\b/,'SHIB/USDT'],['TON','Toncoin','crypto',/\btoncoin\b/,'TON/USDT'],['SUI','Sui','crypto',/\bsui\b/,'SUI/USDT'],['USDT','Tether','crypto',/\b(tether|usdt|stablecoin)s?\b/,'USDT'],
+   ['USD','US Dollar','forex',/\b(us dollar|dollar index|dxy|greenback|usd)\b/,'DXY'],['EUR','Euro','forex',/\b(euro|eur\/usd|eurusd)\b/,'EUR/USD'],['GBP','Pound','forex',/\b(pound|sterling|gbp)\b/,'GBP/USD'],
+   ['JPY','Yen','forex',/\b(yen|jpy)\b/,'USD/JPY',1],['INR','Rupee','forex',/\b(rupee|inr)\b/,'USD/INR',1],['AUD','Aussie','forex',/\b(aussie|australian dollar|aud)\b/,'AUD/USD'],
+   ['CAD','Loonie','forex',/\b(loonie|canadian dollar|cad)\b/,'USD/CAD',1],['CHF','Swiss Franc','forex',/\b(swiss franc|chf)\b/,'USD/CHF',1],['NZD','Kiwi','forex',/\b(kiwi|nzd|new zealand dollar)\b/,'NZD/USD'],
+   ['XAU','Gold','commodity',/\b(gold|xau|bullion)\b/,'XAU/USD'],['XAG','Silver','commodity',/\bsilver\b/,'XAG/USD'],['OIL','Crude Oil','commodity',/\b(crude|brent|wti|oil prices?|opec)\b/,'WTI / Brent'],['NG','Natural Gas','commodity',/\b(natural gas|lng)\b/,'Nat Gas'],
+   ['SPX','S&P 500','index',/\b(s&p 500|s&p|sp500|wall street)\b/,'S&P 500'],['NDX','Nasdaq','index',/\bnasdaq\b/,'Nasdaq 100'],['DJI','Dow Jones','index',/\b(dow jones|the dow)\b/,'Dow Jones'],
+   ['NIFTY','Nifty 50','index',/\bnifty( ?50)?\b/,'Nifty 50'],['SENSEX','Sensex','index',/\bsensex\b/,'Sensex'],['BANKNIFTY','Bank Nifty','index',/\b(bank ?nifty|nifty bank)\b/,'Bank Nifty'],
+   ['FTSE','FTSE 100','index',/\bftse\b/,'FTSE 100'],['DAX','DAX','index',/\bdax\b/,'DAX 40'],['NIKKEI','Nikkei','index',/\bnikkei\b/,'Nikkei 225'],['HSI','Hang Seng','index',/\bhang seng\b/,'Hang Seng'],['VIX','VIX','index',/\bvix\b/,'VIX'],
+   ['RELIANCE','Reliance','stock',/\breliance\b/,'Reliance'],['TCS','TCS','stock',/\btcs\b|tata consultancy/,'TCS'],['HDFCBANK','HDFC Bank','stock',/\bhdfc bank\b/,'HDFC Bank'],['ICICIBANK','ICICI Bank','stock',/\bicici bank\b/,'ICICI Bank'],
+   ['INFY','Infosys','stock',/\binfosys\b/,'Infosys'],['SBIN','SBI','stock',/\b(sbi|state bank of india)\b/,'SBI'],['ADANI','Adani','stock',/\badani\b/,'Adani Group'],['TATAMOTORS','Tata Motors','stock',/\btata motors\b/,'Tata Motors'],
+   ['BHARTI','Bharti Airtel','stock',/\b(airtel|bharti)\b/,'Bharti Airtel'],['LT','L&T','stock',/\b(l&t|larsen)\b/,'L&T'],['ITC','ITC','stock',/\bitc\b/,'ITC'],['WIPRO','Wipro','stock',/\bwipro\b/,'Wipro'],['ZOMATO','Zomato','stock',/\b(zomato|eternal ltd)\b/,'Zomato'],['PAYTM','Paytm','stock',/\bpaytm\b/,'Paytm'],
+   ['AAPL','Apple','stock',/\bapple\b/,'Apple'],['MSFT','Microsoft','stock',/\bmicrosoft\b/,'Microsoft'],['NVDA','Nvidia','stock',/\bnvidia\b/,'Nvidia'],['TSLA','Tesla','stock',/\btesla\b/,'Tesla'],['AMZN','Amazon','stock',/\bamazon\b/,'Amazon'],
+   ['GOOGL','Alphabet','stock',/\b(alphabet|google)\b/,'Alphabet'],['META','Meta','stock',/\b(meta platforms|facebook)\b/,'Meta'],['COIN','Coinbase','stock',/\bcoinbase\b/,'Coinbase'],['MSTR','Strategy (MSTR)','stock',/\b(microstrategy|strategy inc|mstr)\b/,'MSTR'],['JPM','JPMorgan','stock',/\bjpmorgan\b/,'JPMorgan']
+  ].map(a=>({id:a[0],name:a[1],type:a[2],rx:a[3],disp:a[4],inv:!!a[5]}));
+  const EB=Object.fromEntries(ENT.map(e=>[e.id,e]));
+  const BANK={fed:'USD',fomc:'USD',powell:'USD',ecb:'EUR',lagarde:'EUR',boe:'GBP','bank of england':'GBP',boj:'JPY',ueda:'JPY',rbi:'INR','reserve bank of india':'INR',rba:'AUD',boc:'CAD','bank of canada':'CAD',snb:'CHF',rbnz:'NZD'};
+  const CUR_EFF={USD:['DXY','XAU/USD','BTC','S&P 500','Nifty 50']};
+  const HAWKG=/\b(fewer cuts|no (rate )?cuts?|delay(s|ed)? (rate )?cuts?|restrictive|higher for longer|hike[sd]?|hawkish|hot(ter)? (inflation|cpi|jobs)|above expectations|stronger|strong jobs|accelerat\w+|rose|rises|beats?)\b/g,DOVEG=/\b(rate cuts?|cuts? rates?|cut(s|ting)? (in|by)|dovish|easing|pause[sd]?|cool(s|ed|ing)?|below expectations|misses?|weaker|slows?|slowed|fell|falls|drops?|contract\w*)\b/g;
+const HAWK=/\b(hike|hikes|hiked|hawkish|higher for longer|hot(ter)? (inflation|cpi)|above expectations|beats?|stronger|strong jobs|rises|rose|accelerat\w+|surges?|jumps?)\b/,DOVE=/\b(cut|cuts|cutting|dovish|easing|pause|cool(s|ed|ing)?|below expectations|misses?|weaker|slows?|slowed|falls?|fell|drops?|contract\w*)\b/;
+  const BULL=/\b(surge[sd]?|rall(y|ies|ied)|jump(s|ed)?|soar(s|ed)?|climb(s|ed)?|gain(s|ed)?|rise[sn]?|rose|record high|all-time high|ath|breakout|approv(al|ed|es)|beat(s)?|upgrade[sd]?|inflows?|adoption|bullish|rebound(s|ed)?|recover(s|y|ed)?|boost(s|ed)?|buy rating|ceasefire|peace|optimis\w+|launch(es|ed)?|partnership|profit (jump|rise)|growth)\b/g;
+  const BEAR=/\b(plunge[sd]?|crash(es|ed)?|drop(s|ped)?|fall(s|en)?|fell|slump(s|ed)?|tumble[sd]?|sink(s)?|sank|slide[sd]?|hack(ed|s)?|exploit(ed)?|ban(s|ned)?|lawsuit|sue[sd]?|probe|fraud|outflows?|selloff|sell-off|liquidat\w+|bearish|downgrade[sd]?|miss(es|ed)?|warn(s|ing|ed)?|recession|default(s|ed)?|bankrupt\w*|collapse[sd]?|war|attack(s|ed)?|sanction(s|ed)?|tariffs?|fear|panic|layoffs?|loss(es)?|decline[sd]?|weak(ens|ened)?|cuts? (forecast|guidance))\b/g;
+  // driver rules: id,label,weight,regex,effects[id→sign multiplier], mode (hawk/dove tone | geo | tone)
+  const RULES=[
+   {id:'cb',label:'Central bank / rates',w:56,rx:/\b(fed|fomc|powell|ecb|lagarde|boe|bank of england|boj|ueda|rbi|reserve bank|rba|snb|rbnz|bank of canada|interest rates?|rate (cut|hike|decision)|monetary policy|basis points?|bps)\b/,mode:'hawk',eff:{USD:1,XAU:-1,BTC:-1,ETH:-1,SPX:-1,NDX:-1,NIFTY:-1},hz:'Next 1–24h; repricing of rate expectations'},
+   {id:'data',label:'Macro data',w:50,rx:/\b(cpi|ppi|pce|inflation|nfp|non-?farm|payrolls?|unemployment|jobless|gdp|pmi|retail sales|jobs report|ism|core inflation)\b/,mode:'hawk',eff:{USD:1,XAU:-1,SPX:-1,NDX:-1,BTC:-1},hz:'Minutes to hours around the release'},
+   {id:'geo',label:'Geopolitics / trade',w:56,rx:/\b(war|missile|strike[sd]?|invasion|invade|sanctions?|tariffs?|trade war|ceasefire|truce|troops|military|iran|israel|gaza|ukraine|russia|taiwan|north korea|nuclear)\b/,mode:'geo',eff:{XAU:1,OIL:1,USD:1,BTC:-1,SPX:-1,NIFTY:-1},hz:'Risk sentiment; hours to days'},
+   {id:'reg',label:'Regulation / legal',w:52,rx:/\b(sec|cftc|sebi|etf|regulat\w+|lawsuit|sues?|court|ruling|ban(s|ned)?|crackdown|approval|approves?|bill|congress|senate|license|legal tender|mica)\b/,mode:'tone',eff:{},hz:'Headline-driven; hours to days'},
+   {id:'hack',label:'Hack / collapse',w:64,rx:/\b(hack(ed|s)?|exploit(ed)?|stolen|drain(ed)?|rug ?pull|bankrupt\w*|insolven\w+|collapse[sd]?|default(s|ed)?|depeg)\b/,mode:'neg',eff:{},hz:'Immediate; contagion risk over days'},
+   {id:'flow',label:'ETF / fund flows',w:46,rx:/\b(etf flows?|inflows?|outflows?|institutional|treasury (buy|purchase)|buys? (bitcoin|btc|ether)|accumulat\w+)\b/,mode:'tone',eff:{},hz:'Days; sentiment and demand'},
+   {id:'oil',label:'Oil / energy supply',w:45,rx:/\b(opec|output cut|production cut|supply (cut|disruption)|refinery|pipeline|oil inventor\w+|crude stocks|strait of hormuz)\b/,mode:'tone',eff:{OIL:1,INR:-1,NIFTY:-1},hz:'Hours to days'},
+   {id:'earn',label:'Earnings / results',w:40,rx:/\b(earnings|q[1-4]|results|quarterly|profit|revenue|guidance|eps|net income|dividend|buyback)\b/,mode:'tone',eff:{},hz:'Next session for the stock/index'},
+   {id:'deal',label:'M&A / IPO / listing',w:38,rx:/\b(acqui\w+|merger|takeover|ipo|listing|delist\w*|stake sale|block deal|fundrais\w+|spin-?off)\b/,mode:'tone',eff:{},hz:'1–3 sessions'},
+   {id:'whale',label:'Whale / on-chain',w:32,rx:/\b(whales?|on-?chain|large transfer|liquidations?|open interest|funding rate|short squeeze)\b/,mode:'tone',eff:{},hz:'Short-term; hours'},
+   {id:'rate',label:'Analyst rating',w:26,rx:/\b(upgrade[sd]?|downgrade[sd]?|target price|price target|initiates coverage|buy rating|sell rating|overweight|underweight)\b/,mode:'tone',eff:{},hz:'Stock-specific; 1–2 sessions'},
+   {id:'opin',label:'Analysis / opinion',w:10,rx:/\b(price analysis|prediction|forecast|could|may|might|how to|explained|what is|opinion|why|here'?s)\b/,mode:'none',eff:{},hz:'Low direct impact'}
+  ];
+  const TIER={cnbc:6,mw:5,bbc:5,guardian:4,'et-mkts':5,'mc-top':5,'mc-mkt':4,mint:4,bs:4,bl:4,coindesk:5,cointelegraph:4,fxstreet:5,forexlive:6,yahoo:4,'investing-fx':4};
+  const MKT=[['all','All'],['crypto','Crypto'],['forex','Forex'],['india','India'],['global','US & Global'],['commodity','Commodities'],['community','Community']];
+  const IMPC={high:'#e5484d',med:'#f5a524',low:'#6b7794'};
+  /* ---------- helpers ---------- */
+  const ago=ts=>{const s=Math.max(0,(Date.now()-ts)/1000);return s<60?'just now':s<3600?Math.floor(s/60)+'m ago':s<86400?Math.floor(s/3600)+'h ago':Math.floor(s/86400)+'d ago';};
+  const clk=ts=>new Date(ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  const dayK=ts=>new Date(ts).toLocaleDateString([],{weekday:'long',day:'numeric',month:'short'});
+  const lvl=sc=>sc>=60?'high':sc>=35?'med':'low';
+  const LB={high:'HIGH',med:'MEDIUM',low:'LOW'};
+  /* ---------- enrichment ---------- */
+  function enrich(it){
+    if(it._e)return it;const tx=(it.title+' . '+(it.sum||'')).toLowerCase(),tt=it.title.toLowerCase();
+    const mentioned=[];for(const e of ENT){if(e.rx.test(tt)||(e.type!=='stock'&&e.rx.test(tx)&&false))mentioned.push(e);else if(e.rx.test(tx))mentioned.push(e);}
+    // order: title matches first
+    mentioned.sort((a,b)=>(b.rx.test(tt)?1:0)-(a.rx.test(tt)?1:0));
+    const bull=(tx.match(BULL)||[]).length,bear=(tx.match(BEAR)||[]).length,tone=bull-bear;
+    const rules=RULES.filter(r=>r.rx.test(tx));
+    let w=it.cat==='community'?12:18,main=null;
+    for(const r of rules){if(r.w>w){w=r.w;main=r;}}
+    let extra=0;for(const r of rules){if(r!==main)extra+=r.w*.12;}
+    w+=Math.min(14,extra);
+    if(/\b(breaking|just in|urgent|alert|flash)\b/.test(tt))w+=9;
+    if(/\b(\d+(\.\d+)?\s?(%|percent)|\$?\d+(\.\d+)?\s?(billion|trillion|bn|tn))\b/.test(tx))w+=5;
+    w+=Math.min(8,mentioned.length*2)+(TIER[it.sid]||0)*.8;
+    w+=Math.min(8,Math.abs(tone)*3);
+    if(it.cat==='community'&&it.score)w+=Math.min(14,Math.log10(1+it.score)*4);
+    if(!mentioned.length&&!main)w-=6;
+    const sc=Math.max(3,Math.min(97,Math.round(w)));
+    // effects
+    const eff=new Map();const add=(id,s,why)=>{const e=EB[id];if(!e)return;const cur=eff.get(id);if(!cur||Math.abs(s)>Math.abs(cur.s))eff.set(id,{e,s,why});};
+    let dir=0;
+    if(main){
+      if(main.mode==='hawk'){const h=(tx.match(HAWKG)||[]).length,d=(tx.match(DOVEG)||[]).length;dir=h>d?1:d>h?-1:0;}
+      else if(main.mode==='geo'){const esc=/\b(war|missile|strike[sd]?|invasion|invade|sanctions?|tariffs?|troops|attack\w*|nuclear|escalat\w+)\b/.test(tx),de=/\b(ceasefire|truce|peace|talks|lifts?|deal|resum\w+)\b/.test(tx);dir=esc&&!de?1:de&&!esc?-1:esc?1:0;}
+      else if(main.mode==='neg')dir=-1;else dir=tone>0?1:tone<0?-1:0;
+      if(main.mode==='hawk'||main.mode==='geo'){for(const[k,v]of Object.entries(main.eff))if(dir)add(k,dir*v,main.label);else add(k,0,main.label);
+        if(main.mode==='hawk'){for(const[b,cu]of Object.entries(BANK))if(new RegExp('\\b'+b+'\\b').test(tx)){add(cu,dir,'Central bank: '+b.toUpperCase());}}}
+      else if(main.id==='oil'){for(const[k,v]of Object.entries(main.eff))add(k,dir*v,main.label);}
+    }
+    for(const e of mentioned){let s=main&&(main.mode==='neg')?-1:(tone>0?1:tone<0?-1:0);if(main&&main.mode==='hawk'&&dir&&(e.type==='forex'))s=dir;if(!eff.has(e.id)||eff.get(e.id).s===0)add(e.id,s,'Mentioned in headline');}
+    if(main&&(main.id==='hack'||main.id==='reg'||main.id==='flow'||main.id==='whale')&&!mentioned.some(e=>e.type==='crypto')&&(it.cat==='crypto'||/crypto|token|blockchain|defi/.test(tx))){add('BTC',dir||(tone>0?1:tone<0?-1:0),main.label);add('ETH',dir||(tone>0?1:tone<0?-1:0),main.label);}
+    if(it.cat==='india'&&!mentioned.some(e=>e.type==='index'||e.type==='stock')&&sc>=30)add('NIFTY',tone>0?1:tone<0?-1:0,'India market news');
+    const aff=[...eff.values()].sort((a,b)=>(Math.abs(b.s)-Math.abs(a.s))||(mentioned.includes(b.e)-mentioned.includes(a.e))).slice(0,7);
+    // market tags
+    const mk=new Set([it.cat==='commodities'?'commodity':it.cat]);
+    for(const a of aff){mk.add(a.e.type==='crypto'?'crypto':a.e.type==='forex'?'forex':a.e.type==='commodity'?'commodity':'');}
+    if(/\b(nifty|sensex|rbi|sebi|india|rupee|indian)\b/.test(tx))mk.add('india');
+    if(/\b(s&p|nasdaq|dow|wall street|fed|u\.s\.|us economy)\b/.test(tx))mk.add('global');
+    mk.delete('');
+    let tl=null;if(main&&main.mode==='hawk'&&dir)tl=dir>0?['Hawkish / strong data','n']:['Dovish / weak data','n'];else if(main&&main.mode==='geo'&&dir)tl=dir>0?['Risk-off','dn']:['De-escalation','up'];
+    it._e={tl,sc,lv:lvl(sc),tone:tone>1?1:tone<-1?-1:(tone>0?.5:tone<0?-.5:0),main,aff,mk:[...mk],bull,bear};
+    return it;
+  }
+  const toneLbl=t=>t>=1?['Bullish','up']:t<=-1?['Bearish','dn']:t>0?['Slightly bullish','up']:t<0?['Slightly bearish','dn']:['Neutral','n'];
+  /* ---------- state ---------- */
+  const ST={tab:'feed',mk:'all',imp:'all',tone:'all',time:'all',sort:'time',q:'',asset:'',off:new Set(),limit:30,calCur:'all',calImp:'high',calUp:true,calAll:false,rd:'all'};
+  try{const f=JSON.parse(localStorage.getItem(FK)||'{}');['mk','imp','tone','time','sort','calCur','calImp','rd'].forEach(k=>{if(f[k])ST[k]=f[k];});if(Array.isArray(f.off))ST.off=new Set(f.off);}catch(e){}
+  const saveF=()=>{try{localStorage.setItem(FK,JSON.stringify({mk:ST.mk,imp:ST.imp,tone:ST.tone,time:ST.time,sort:ST.sort,calCur:ST.calCur,calImp:ST.calImp,rd:ST.rd,off:[...ST.off]}));}catch(e){}};
+  let D={items:[],cal:[],feeds:[],status:{},at:0},loading=false,err='';
+  try{const c=JSON.parse(localStorage.getItem(LSK)||'null');if(c&&c.items){D=c;}}catch(e){}
+  /* ---------- data ---------- */
+  const RS=['CryptoCurrency','Bitcoin','Forex','IndianStockMarket','stocks','wallstreetbets','IndiaInvestments','Daytrading'];
+  async function reddit(){
+    const out=[];await Promise.all(RS.map(async s=>{try{const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),8000);const r=await fetch('https://www.reddit.com/r/'+s+'/hot.json?limit=18&raw_json=1',{signal:ctl.signal});clearTimeout(to);if(!r.ok)return;const j=await r.json();
+      for(const c of j.data.children){const d=c.data;if(!d||d.stickied||d.over_18)continue;out.push({id:'r:'+d.id,title:d.title,sum:(d.selftext||'').replace(/\s+/g,' ').slice(0,240),url:'https://www.reddit.com'+d.permalink,src:'r/'+s,sid:'reddit-'+s,cat:'community',ts:d.created_utc*1000,score:d.score,com:d.num_comments});}}catch(e){}}));return out;}
+  async function load(force){
+    if(loading)return;loading=true;err='';paintHead();
+    try{
+      const [r,rd]=await Promise.all([fetch(NEWS_URL+(force?'?force=1':'')).then(x=>{if(!x.ok)throw new Error('News service HTTP '+x.status);return x.json();}),reddit()]);
+      const seen=new Set(),items=[];for(const it of[...r.items,...rd]){const k=it.title.toLowerCase().replace(/[^a-z0-9]+/g,' ').slice(0,90);if(seen.has(k))continue;seen.add(k);items.push(it);}
+      const st=Object.assign({},r.status);const rok=rd.length>0;RS.forEach(s=>{st['reddit-'+s]=rd.some(x=>x.sid==='reddit-'+s)?'ok':'blocked';});
+      D={items,cal:r.cal||[],feeds:r.feeds.concat(RS.map(s=>({id:'reddit-'+s,name:'r/'+s,cat:'community'}))),status:st,at:Date.now()};
+      try{localStorage.setItem(LSK,JSON.stringify({...D,items:items.slice(0,350)}));}catch(e){}
+    }catch(e){err=(e&&e.message)||'Could not load news';}
+    loading=false;paintAll();
+  }
+  /* ---------- filtering ---------- */
+  const TW={'1h':3600e3,'6h':6*3600e3,'24h':86400e3,'3d':3*86400e3};
+  function view(){
+    const now=Date.now(),q=ST.q.trim().toLowerCase();
+    let a=D.items.map(enrich).filter(it=>{
+      if(ST.off.has(it.sid))return false;
+      if(ST.mk!=='all'&&!(it.cat===ST.mk||it._e.mk.includes(ST.mk)||(ST.mk==='commodity'&&it.cat==='commodities')))return false;
+      if(ST.imp!=='all'&&it._e.lv!==ST.imp)return false;
+      if(ST.tone!=='all'){const t=it._e.tone;if(ST.tone==='bull'&&!(t>0))return false;if(ST.tone==='bear'&&!(t<0))return false;if(ST.tone==='neu'&&t!==0)return false;}
+      if(ST.time!=='all'&&now-it.ts>TW[ST.time])return false;
+      if(ST.asset&&!it._e.aff.some(x=>x.e.id===ST.asset))return false;
+      if(q&&!(it.title+' '+(it.sum||'')+' '+it.src+' '+it._e.aff.map(x=>x.e.name+' '+x.e.disp).join(' ')).toLowerCase().includes(q))return false;
+      return true;});
+    a.sort(ST.sort==='impact'?(x,y)=>(y._e.sc-x._e.sc)||(y.ts-x.ts):(x,y)=>y.ts-x.ts);
+    return a;
+  }
+  /* ---------- paint ---------- */
+  const chip=(k,v,l,on,n)=>`<button class="nw-c ${on?'on':''}" data-k="${k}" data-v="${v}">${l}${n!=null?`<i>${n}</i>`:''}</button>`;
+  function paintHead(){const s=g('nwSub');if(!s)return;s.textContent=loading?'Updating…':D.at?'Updated '+ago(D.at)+' · '+D.items.length+' stories · '+Object.values(D.status).filter(x=>x==='ok').length+' sources live':'Loading…';g('nwRef').classList.toggle('spin',loading);}
+  function paintBar(){
+    const all=D.items.map(enrich);
+    const cnt=f=>all.filter(f).length;
+    g('nwMk').innerHTML=MKT.map(([k,l])=>chip('mk',k,l,ST.mk===k,k==='all'?all.length:cnt(it=>it.cat===k||it._e.mk.includes(k)||(k==='commodity'&&it.cat==='commodities')))).join('');
+    g('nwImp').innerHTML=chip('imp','all','All impact',ST.imp==='all')+['high','med','low'].map(k=>`<button class="nw-c imp-${k} ${ST.imp===k?'on':''}" data-k="imp" data-v="${k}"><b class="dot"></b>${LB[k][0]+LB[k].slice(1).toLowerCase()}<i>${cnt(it=>it._e.lv===k)}</i></button>`).join('');
+    const op=(k,arr)=>arr.map(([v,l])=>chip(k,v,l,ST[k]===v)).join('');
+    const fl=D.feeds.slice().sort((a,b)=>a.cat.localeCompare(b.cat)||a.name.localeCompare(b.name));
+    g('nwPanel').innerHTML=`<div class="nw-pg"><h5>Sentiment</h5><div class="nw-row">${op('tone',[['all','Any'],['bull','Bullish'],['bear','Bearish'],['neu','Neutral']])}</div></div>
+     <div class="nw-pg"><h5>Time</h5><div class="nw-row">${op('time',[['1h','1 hour'],['6h','6 hours'],['24h','24 hours'],['3d','3 days'],['all','Any']])}</div></div>
+     <div class="nw-pg"><h5>Sort by</h5><div class="nw-row">${op('sort',[['time','Latest'],['impact','Highest impact']])}</div></div>
+     <div class="nw-pg"><h5>Sources <span class="nw-mut">(tap to hide / show)</span></h5><div class="nw-row">${fl.map(f=>{const st=D.status[f.id],ok=st==='ok';return `<button class="nw-c src ${ST.off.has(f.id)?'':'on'} ${ok?'':'bad'}" data-k="src" data-v="${f.id}" title="${ok?'Live':'Unavailable right now ('+E(st||'?')+')'}">${E(f.name)}</button>`;}).join('')}</div></div>
+     <button class="nw-reset" data-k="reset">Reset all filters</button>`;
+    const n=(ST.tone!=='all')+(ST.time!=='all')+(ST.sort!=='time')+ST.off.size+(ST.asset?1:0);g('nwMore').innerHTML='Filters'+(n?`<i>${n}</i>`:'');
+  }
+  function paintStats(a){
+    const h=a.filter(x=>x._e.lv==='high').length,m=a.filter(x=>x._e.lv==='med').length,l=a.length-h-m,bu=a.filter(x=>x._e.tone>0).length,be=a.filter(x=>x._e.tone<0).length,tot=Math.max(1,bu+be);
+    g('nwStats').innerHTML=`<div class="nw-st"><small>Showing</small><b>${a.length}</b></div><div class="nw-st"><small>High impact</small><b style="color:${IMPC.high}">${h}</b></div><div class="nw-st"><small>Medium</small><b style="color:${IMPC.med}">${m}</b></div><div class="nw-st"><small>Low</small><b>${l}</b></div>
+     <div class="nw-st wide"><small>Tone of these headlines</small><div class="nw-mood"><i style="width:${(bu/tot*100).toFixed(0)}%"></i></div><div class="nw-ml"><span>${bu} bullish</span><span>${be} bearish</span></div></div>`;
+    // trending assets (by summed impact in last 24h of current type filter ignoring asset filter)
+    const map=new Map();for(const it of D.items.map(enrich)){if(Date.now()-it.ts>86400e3)continue;for(const x of it._e.aff){const r=map.get(x.e.id)||{e:x.e,n:0,sum:0,t:0};r.n++;r.sum+=it._e.sc;r.t+=x.s;map.set(x.e.id,r);}}
+    const top=[...map.values()].sort((a,b)=>b.sum-a.sum).slice(0,14);
+    g('nwTrend').innerHTML=top.length?'<span class="nw-tl">Hot now</span>'+top.map(r=>`<button class="nw-a ${ST.asset===r.e.id?'on':''}" data-k="asset" data-v="${r.e.id}">${E(r.e.disp)}<i>${r.n}</i></button>`).join(''):'';
+  }
+  function affChips(it,max){return it._e.aff.slice(0,max).map(x=>{const s=x.e.inv?-x.s:x.s;return `<span class="nw-af ${s>0?'up':s<0?'dn':''}" title="${E(x.e.name)} · ${E(x.why)}">${E(x.e.disp)}${s>0?' ▲':s<0?' ▼':' •'}</span>`;}).join('');}
+  function card(it){
+    const e=it._e,tl=e.tl||toneLbl(e.tone),open=ST.open===it.id;
+    const hz=e.main?e.main.hz:'Limited direct market impact';
+    return `<article class="nw-card ${e.lv}" data-id="${E(it.id)}"><div class="nw-top"><span class="nw-cat">${E({crypto:'Crypto',forex:'Forex',india:'India',global:'Global',commodities:'Commodity',community:'Community'}[it.cat]||it.cat)}</span><span class="nw-src">${E(it.src)}</span><span class="nw-tm">${ago(it.ts)}</span><span class="nw-imp ${e.lv}">${LB[e.lv]} <b>${e.sc}</b></span></div>
+     <h3><a href="${E(it.url)}" target="_blank" rel="noopener noreferrer">${E(it.title)}</a></h3>${it.sum?`<p class="nw-sum">${E(it.sum)}</p>`:''}
+     <div class="nw-meta"><span class="nw-tone ${tl[1]}">${tl[0]}</span>${e.main?`<span class="nw-drv">${E(e.main.label)}</span>`:''}${it.cat==='community'&&it.score!=null?`<span class="nw-drv">▲ ${it.score} · ${it.com} comments</span>`:''}${affChips(it,open?7:4)}<button class="nw-x" data-k="open" data-v="${E(it.id)}">${open?'Less':'Impact details'}</button></div>
+     ${open?`<div class="nw-det"><div class="nw-bar2"><i style="width:${e.sc}%;background:${IMPC[e.lv]}"></i></div><p><b>Impact score ${e.sc}/100 (${LB[e.lv].toLowerCase()}).</b> Driver: ${E(e.main?e.main.label:'general market news')}. Likely window: ${E(hz)}.</p>
+       ${e.aff.length?`<ul>${e.aff.map(x=>{const s=x.e.inv?-x.s:x.s;return `<li><b>${E(x.e.name)}</b> <span class="muted">(${E(x.e.type)} · ${E(x.e.disp)})</span> — ${s>0?'<span class="up">bias up</span>':s<0?'<span class="dn">bias down</span>':'volatility, direction unclear'} · ${E(x.why)}</li>`;}).join('')}</ul>`:'<p class="muted">No specific coin, pair, index or stock detected.</p>'}
+       <p class="muted">Keyword-based estimate from the headline text. It shows what to watch, not a trade signal.</p><a class="nw-open" href="${E(it.url)}" target="_blank" rel="noopener noreferrer">Read full story ↗</a></div>`:''}</article>`;
+  }
+  function paintList(){
+    const a=view();paintStats(a);const lim=ST.limit;
+    if(!D.items.length){g('nwList').innerHTML=loading?'<div class="nw-sk"></div><div class="nw-sk"></div><div class="nw-sk"></div>':`<div class="nw-empty">${E(err||'No news yet.')}<br><button class="nw-reset" data-k="retry">Try again</button></div>`;g('nwMoreBtn').hidden=true;return;}
+    g('nwList').innerHTML=(err?`<div class="nw-warn">Showing saved news. ${E(err)}</div>`:'')+(a.length?a.slice(0,lim).map(card).join(''):'<div class="nw-empty">No stories match these filters.<br><button class="nw-reset" data-k="reset">Reset filters</button></div>');
+    const mb=g('nwMoreBtn');mb.hidden=a.length<=lim;mb.textContent='Load more ('+(a.length-lim)+' left)';
+  }
+  /* radar */
+  function paintRadar(){
+    const now=Date.now(),win={all:864e5*2,'24h':864e5,'6h':216e5}[ST.rd]||864e5*2,map=new Map();
+    for(const it of D.items.map(enrich)){if(now-it.ts>win)continue;for(const x of it._e.aff){const r=map.get(x.e.id)||{e:x.e,n:0,sum:0,max:0,t:0,hi:0};r.n++;r.sum+=it._e.sc;r.max=Math.max(r.max,it._e.sc);r.t+=x.e.inv?-x.s:x.s;if(it._e.lv==='high')r.hi++;map.set(x.e.id,r);}}
+    const typ=[['all','All'],['crypto','Crypto'],['forex','Forex'],['commodity','Commodities'],['index','Indices'],['stock','Stocks']];
+    const f=ST.rt||'all';let rows=[...map.values()].filter(r=>f==='all'||r.e.type===f).sort((a,b)=>(b.max*.6+b.sum/b.n*.4+Math.min(20,b.n*2))-(a.max*.6+a.sum/a.n*.4+Math.min(20,a.n*2)));
+    g('nwRadar').innerHTML=`<div class="nw-chips">${typ.map(([k,l])=>chip('rt',k,l,f===k)).join('')}</div><div class="nw-chips">${[['6h','6 hours'],['24h','24 hours'],['all','48 hours']].map(([k,l])=>chip('rd',k,l,ST.rd===k)).join('')}</div>
+     <p class="nw-mut">Which coin, pair, index or stock is being hit by the news right now, ranked by the strongest and most frequent high-impact stories.</p>
+     ${rows.length?`<div class="nw-rows">${rows.slice(0,40).map(r=>{const lv=lvl(r.max),avg=Math.round(r.sum/r.n),tn=r.t>0?'up':r.t<0?'dn':'n';return `<button class="nw-rr" data-k="asset-go" data-v="${r.e.id}"><div class="nw-rn"><b>${E(r.e.disp)}</b><small>${E(r.e.name)} · ${E(r.e.type)}</small></div><div class="nw-rb"><div class="nw-bar2"><i style="width:${r.max}%;background:${IMPC[lv]}"></i></div><small>${r.n} stories · ${r.hi} high · avg ${avg}</small></div><div class="nw-rt"><span class="nw-imp ${lv}">${LB[lv]} <b>${r.max}</b></span><span class="nw-tone ${tn}">${r.t>0?'▲ Bullish tilt':r.t<0?'▼ Bearish tilt':'Mixed'}</span></div></button>`;}).join('')}</div>`:'<div class="nw-empty">Not enough data yet.</div>'}`;
+  }
+  /* calendar */
+  const CCY={USD:['DXY','XAU/USD','BTC/USDT','S&P 500','Nasdaq 100'],EUR:['EUR/USD','DAX 40'],GBP:['GBP/USD','FTSE 100'],JPY:['USD/JPY','Nikkei 225'],AUD:['AUD/USD'],CAD:['USD/CAD','WTI / Brent'],CHF:['USD/CHF'],NZD:['NZD/USD'],CNY:['USD/CNH','Hang Seng'],INR:['USD/INR','Nifty 50','Sensex']};
+  const impL=i=>i==='high'?'high':i==='medium'?'med':i==='low'?'low':'low';
+  function calList(){
+    const now=Date.now();let a=D.cal.filter(x=>x.imp==='high'||x.imp==='medium'||x.imp==='low');
+    if(ST.calImp!=='all')a=a.filter(x=>impL(x.imp)===ST.calImp);if(ST.calCur!=='all')a=a.filter(x=>x.cur===ST.calCur);if(ST.calUp)a=a.filter(x=>x.ts>=now-36e5);return a;
+  }
+  function paintCal(){
+    const cur=[...new Set(D.cal.map(x=>x.cur))].sort(),a=calList(),days=new Map();for(const x of a){const k=dayK(x.ts);if(!days.has(k))days.set(k,[]);days.get(k).push(x);}
+    g('nwCal').innerHTML=`<div class="nw-chips">${[['all','All impact'],['high','High'],['med','Medium'],['low','Low']].map(([k,l])=>chip('calImp',k,l,ST.calImp===k)).join('')}<button class="nw-c ${ST.calUp?'on':''}" data-k="calUp" data-v="1">Upcoming only</button></div>
+     <div class="nw-chips">${chip('calCur','all','All currencies',ST.calCur==='all')+cur.map(c=>chip('calCur',c,c,ST.calCur===c)).join('')}</div>
+     ${a.length?[...days.entries()].map(([d,l])=>`<h4 class="nw-day">${E(d)}</h4>`+l.map(x=>{const lv=impL(x.imp),past=x.ts<Date.now(),eff=CCY[x.cur]||[];let ac='';if(x.ac){const n=parseFloat(x.ac),f=parseFloat(x.fc);ac=isNaN(n)||isNaN(f)?'':n>f?'up':n<f?'dn':'';}
+       return `<div class="nw-ev ${lv} ${past?'past':''}"><div class="nw-et"><b>${clk(x.ts)}</b><span class="nw-cu">${E(x.cur)}</span><span class="nw-imp ${lv}">${LB[lv]}</span></div><div class="nw-en">${E(x.title)}</div><div class="nw-ed"><span>Forecast <b>${E(x.fc||'—')}</b></span><span>Previous <b>${E(x.pv||'—')}</b></span><span>Actual <b class="${ac}">${E(x.ac||'—')}</b></span></div>${eff.length?`<div class="nw-ea">Watch: ${eff.map(z=>`<span class="nw-af">${E(z)}</span>`).join('')}</div>`:''}</div>`;}).join('')).join(''):'<div class="nw-empty">No events match.</div>'}`;
+  }
+  function paintNext(){
+    const now=Date.now(),nx=D.cal.filter(x=>x.imp==='high'&&x.ts>now).sort((a,b)=>a.ts-b.ts)[0],el=g('nwNext');
+    if(!nx){el.hidden=true;return;}const m=Math.round((nx.ts-now)/6e4),t=m>=1440?Math.floor(m/1440)+'d '+Math.floor(m%1440/60)+'h':m>=60?Math.floor(m/60)+'h '+m%60+'m':m+'m';
+    el.hidden=false;el.innerHTML=`<span class="nw-imp high">NEXT HIGH-IMPACT</span><b>${E(nx.cur)} · ${E(nx.title)}</b><em>in ${t}</em>`;
+  }
+  function paintAll(){paintHead();paintNext();paintBar();paintList();if(ST.tab==='radar')paintRadar();if(ST.tab==='cal')paintCal();}
+  /* ---------- events ---------- */
+  let qt=0;g('nwQ').addEventListener('input',e=>{ST.q=e.target.value;ST.limit=30;clearTimeout(qt);qt=setTimeout(paintList,160);});
+  g('nwMore').onclick=()=>{const p=g('nwPanel');p.hidden=!p.hidden;g('nwMore').classList.toggle('on',!p.hidden);};
+  g('nwRef').onclick=()=>load(true);
+  g('nwMoreBtn').onclick=()=>{ST.limit+=30;paintList();};
+  g('nwTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ST.tab=b.dataset.t;g('nwTabs').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));g('nwFeed').hidden=ST.tab!=='feed';g('nwRadar').hidden=ST.tab!=='radar';g('nwCal').hidden=ST.tab!=='cal';if(ST.tab==='radar')paintRadar();if(ST.tab==='cal')paintCal();});
+  root.addEventListener('click',e=>{
+    const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k,v=b.dataset.v;
+    if(k==='open'){ST.open=ST.open===v?null:v;paintList();return;}
+    if(k==='retry'){load(true);return;}
+    if(k==='reset'){Object.assign(ST,{mk:'all',imp:'all',tone:'all',time:'all',sort:'time',q:'',asset:'',limit:30});ST.off=new Set();g('nwQ').value='';}
+    else if(k==='src'){ST.off.has(v)?ST.off.delete(v):ST.off.add(v);}
+    else if(k==='asset'){ST.asset=ST.asset===v?'':v;ST.limit=30;}
+    else if(k==='asset-go'){ST.asset=v;ST.mk='all';ST.imp='all';ST.tab='feed';g('nwTabs').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.t==='feed'));g('nwFeed').hidden=false;g('nwRadar').hidden=true;g('nwCal').hidden=true;window.scrollTo(0,0);}
+    else if(k==='calUp'){ST.calUp=!ST.calUp;}
+    else if(k==='rt'){ST.rt=v;}
+    else{ST[k]=v;ST.limit=30;}
+    saveF();paintAll();
+  });
+  setInterval(()=>{if(document.body.dataset.page==='news'&&!document.hidden){paintHead();if(Date.now()-D.at>180000)load(false);}},20000);
+  window.__newsOpen=()=>{paintAll();if(!D.at||Date.now()-D.at>120000)load(false);};
+  if(D.items.length)paintAll();
+})();
+
+  /* ---------- Chart terminal (MT5 style): full-screen chart with trading, drawings, 28 indicators, draggable SL/TP ---------- */
 (function(){
   const LSK='tos_term_v1',COLS=['#4fa3ff','#f5b942','#22c58b','#f0545b','#b07bff','#ffffff'];
   let cfg={ind:[],type:'candle'};try{Object.assign(cfg,JSON.parse(localStorage.getItem(LSK)||'{}'));}catch(e){}
