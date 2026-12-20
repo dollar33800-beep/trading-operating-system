@@ -871,7 +871,7 @@ body[data-page=news] #pgHome{display:none}
 .nw-next{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border-radius:14px;background:var(--surf1);box-shadow:3px 4px 9px var(--sh-d),-2px -2px 7px var(--sh-l);font:600 12.5px/1.3 var(--font,system-ui)}
 .nw-next[hidden],.nw [hidden]{display:none!important}.nw-next em{margin-left:auto;font-style:normal;color:var(--mut)}
 .nw-bar{display:flex;gap:8px}
-#nwQ{flex:1;min-width:0;border:0;border-radius:13px;padding:12px 14px;color:var(--tx);font:600 14px/1 var(--font,system-ui);background:var(--bg2);box-shadow:inset 2px 2px 5px var(--sh-d),inset -2px -2px 5px var(--sh-l);outline:none}
+#nwQ,#scQ,#scPQ{flex:1;min-width:0;border:0;border-radius:13px;padding:12px 14px;color:var(--tx);font:600 14px/1 var(--font,system-ui);background:var(--bg2);box-shadow:inset 2px 2px 5px var(--sh-d),inset -2px -2px 5px var(--sh-l);outline:none}
 #nwMore{flex:none;border:0;border-radius:13px;padding:0 14px;cursor:pointer;color:var(--tx);font:800 12.5px/1 var(--font,system-ui);background:linear-gradient(145deg,var(--surf1),var(--surf2));box-shadow:3px 4px 8px var(--sh-d),-2px -2px 6px var(--sh-l)}
 #nwMore.on{color:var(--cyan)}#nwMore i,.nw-c i,.nw-a i{font-style:normal;margin-left:5px;font-size:10.5px;background:rgba(120,135,180,.22);border-radius:8px;padding:1px 6px}
 .nw-chips,.nw-row,.nw-trend{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;padding:2px 1px 4px}.nw-chips::-webkit-scrollbar,.nw-trend::-webkit-scrollbar{display:none}
@@ -918,6 +918,22 @@ body[data-page=news] #pgHome{display:none}
 .nw-note{padding:6px 6px 16px;color:var(--mut);font:500 11.5px/1.55 var(--font,system-ui)}
 @media(min-width:760px){.nw-stats{grid-template-columns:repeat(4,1fr) 2fr}.nw-st.wide{grid-column:auto}}
 @media(max-width:420px){.nw-rr{grid-template-columns:1fr 1fr}.nw-rt{grid-column:1/-1;flex-direction:row;justify-content:space-between}}
+
+/* ---- SOCIAL INTELLIGENCE ---- */
+body:not([data-page=social]) #pgSocial{display:none}
+body[data-page=social] .grid,body[data-page=social] .mkbar{position:absolute!important;left:-12000px!important;top:0;width:calc(100vw - 24px);visibility:hidden;pointer-events:none}
+body[data-page=social] #pgHome{display:none}
+#pgSocial{max-width:1000px;margin:0 auto;padding:2px 2px 40px}
+.sc-tag{white-space:normal}.nw-h p.sc-tag{color:var(--tx);opacity:.85}
+.sc-card{padding-left:17px}.sc-top{display:flex;align-items:center;gap:10px;margin-bottom:9px}
+.sc-av{position:relative;flex:none;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font:900 13px/1 var(--font,system-ui);box-shadow:2px 3px 7px var(--sh-d),-1px -1px 5px var(--sh-l)}
+.sc-av i{position:absolute;right:-5px;bottom:-4px;font-style:normal;font-size:15px;line-height:1}
+.sc-who{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}.sc-who b{font:800 14px/1.2 var(--font,system-ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sc-who small{color:var(--mut);font:600 11px/1.3 var(--font,system-ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sc-who small a{color:var(--cyan);text-decoration:none}
+.sc-fb{flex:none;border:0;cursor:pointer;padding:8px 11px;border-radius:11px;color:var(--mut);font:800 11.5px/1 var(--font,system-ui);background:linear-gradient(145deg,var(--surf1),var(--surf2));box-shadow:3px 3px 7px var(--sh-d),-2px -2px 6px var(--sh-l);white-space:nowrap}
+.sc-fb.on{color:var(--cyan);box-shadow:inset 2px 2px 5px var(--sh-d),inset -2px -2px 5px var(--sh-l)}
+.sc-tx{font-weight:700!important;font-size:14.5px!important}
+.sc-ft{display:flex;flex-wrap:wrap;gap:12px;margin-top:9px;color:var(--mut);font:700 11px/1.2 var(--font,system-ui)}.sc-ft a{margin-left:auto;color:var(--cyan);text-decoration:none}
+.sc-pr{display:flex;align-items:center;gap:10px;padding:10px 12px;margin-bottom:9px;border-radius:15px;background:var(--surf1);box-shadow:3px 4px 9px var(--sh-d),-2px -2px 7px var(--sh-l)}
 </style>
 </head>
 <body class="locked">
@@ -1003,6 +1019,20 @@ body[data-page=news] #pgHome{display:none}
  </div>
  <div id="nwRadar" hidden></div><div id="nwCal" hidden></div>
  <p class="nw-note">News comes from public RSS feeds (crypto, forex, US/global, India, commodities, Reddit communities) and a public economic calendar. Impact level, tone and affected assets are an automatic keyword-based estimate of what a headline may move. They are not trading advice or a guarantee of price movement.</p>
+</section></main>
+
+<main id="pgSocial"><section class="nw" id="sc">
+ <div class="nw-h"><div><h2>SOCIAL INTELLIGENCE</h2><p class="sc-tag">CEOs, founders और business executives की posts.<br>Social platforms से global insights और public statements.</p><p id="scSub">Loading…</p></div><button class="nw-ic" id="scRef" aria-label="Refresh">⟳</button></div>
+ <div class="nw-tabs" id="scTabs"><button data-t="all" class="on">All</button><button data-t="fol">Following</button><button data-t="ppl">People</button></div>
+ <div class="nw-chips" id="scKind"></div>
+ <div id="scFeed" style="display:flex;flex-direction:column;gap:11px">
+  <div class="nw-bar"><input id="scQ" type="search" placeholder="Search posts, person, company, coin…" autocomplete="off"></div>
+  <div class="nw-chips" id="scSort"></div>
+  <div id="scList"></div><button id="scMoreBtn" class="nw-more" hidden>Load more</button>
+ </div>
+ <div id="scPeople" hidden><div class="nw-bar" style="margin-bottom:10px"><input id="scPQ" type="search" placeholder="Search business leaders &amp; presidents…" autocomplete="off"></div><div id="scPList"></div></div>
+ <button id="scMoreP" class="nw-more" hidden>Load more people</button>
+ <p class="nw-note">Posts are public statements gathered from public sources: news coverage of what each person said, plus Truth Social, Telegram, Bluesky, Mastodon and YouTube where available. X/Twitter and LinkedIn offer no free public feed, so their handles are linked instead of mirrored. Impact, tone and affected assets are an automatic keyword-based estimate, not financial advice. Roles and handles may change.</p>
 </section></main>
 
 <nav class="mkbar" id="mkbar"></nav>
@@ -1371,11 +1401,11 @@ function status(){const el=$('#status');
 /* ---------- UI ---------- */
 const MK=[['Chart','chart'],['Trade','tick'],['Trade book','tradebook'],['Analytics','heatmap'],['AI Engine','signals'],['Portfolio','portfolio'],['Research','corr'],['Auto Trader','autobot'],['Tools','liquidity']];
 const goto=id=>{const el=id==='tick'?$('.a-tick'):document.getElementById(id);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});};
-function setPage(p,quiet){if(document.body.classList.contains('pub'))p='home';document.body.dataset.page=p;if(p==='news'&&window.__newsOpen)setTimeout(window.__newsOpen,0);$$('#tabs button,#side button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));try{sessionStorage.setItem('tosPage',p);}catch(e){}if(!quiet)window.scrollTo(0,0);try{history.replaceState(null,'','#'+p);}catch(e){}[60,400].forEach(ms=>setTimeout(()=>window.dispatchEvent(new Event('resize')),ms));}
+function setPage(p,quiet){if(document.body.classList.contains('pub'))p='home';document.body.dataset.page=p;if(p==='news'&&window.__newsOpen)setTimeout(window.__newsOpen,0);if(p==='social'&&window.__socialOpen)setTimeout(window.__socialOpen,0);$$('#tabs button,#side button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));try{sessionStorage.setItem('tosPage',p);}catch(e){}if(!quiet)window.scrollTo(0,0);try{history.replaceState(null,'','#'+p);}catch(e){}[60,400].forEach(ms=>setTimeout(()=>window.dispatchEvent(new Event('resize')),ms));}
 window.__setPage=setPage;
-[['Home','home'],['Market','market'],['News','news']].forEach(([n,p])=>{['#tabs','#side'].forEach(sl=>{const b=document.createElement('button');b.textContent=n;b.dataset.p=p;b.onclick=()=>setPage(p);$(sl).appendChild(b);});});
+[['Home','home'],['Market','market'],['News','news'],['Social','social']].forEach(([n,p])=>{['#tabs','#side'].forEach(sl=>{const b=document.createElement('button');b.textContent=n;b.dataset.p=p;b.onclick=()=>setPage(p);$(sl).appendChild(b);});});
 MK.forEach(([n,id])=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>goto(id);$('#mkbar').appendChild(b);});
-(()=>{let p=location.hash==='#market'?'market':location.hash==='#news'?'news':'home';if(!location.hash){try{p=sessionStorage.getItem('tosPage')||'home';}catch(e){}}setPage(p,true);})();
+(()=>{let p=location.hash==='#market'?'market':location.hash==='#news'?'news':location.hash==='#social'?'social':'home';if(!location.hash){try{p=sessionStorage.getItem('tosPage')||'home';}catch(e){}}setPage(p,true);})();
 
 const sel=$('#symSel');SYMS.forEach(([s,n,nm])=>sel.add(new Option(n+'/USDT · '+nm,s)));
 sel.onchange=()=>{S.sym=sel.value;$('#sgSym').textContent=$('#tkSym').textContent=$('#obSym').textContent=S.sym;$('#slIn').value=$('#tpIn').value='';slDirty=false;load();};
@@ -2947,6 +2977,437 @@ const HAWK=/\b(hike|hikes|hiked|hawkish|higher for longer|hot(ter)? (inflation|c
   setInterval(()=>{if(document.body.dataset.page==='news'&&!document.hidden){paintHead();if(Date.now()-D.at>180000)load(false);}},20000);
   window.__newsOpen=()=>{paintAll();if(!D.at||Date.now()-D.at>120000)load(false);};
   if(D.items.length)paintAll();
+})();
+
+/* ===== SOCIAL INTELLIGENCE: public statements & posts of business leaders and heads of state ===== */
+(function(){
+  const root=document.getElementById('pgSocial');if(!root)return;
+  const API=SUPABASE_URL+'/functions/v1/tos-social',FOL='tos_social_follow_v1',CK='tos_social_cache_v1',FIL='tos_social_filters_v1';
+  const E=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const g=id=>root.querySelector('#'+id);
+  const BIZ=`Elon Musk|CEO Tesla, SpaceX, xAI|US|elonmusk|1|TSLA/DOGE/BTC/NDX|
+Jensen Huang|CEO Nvidia|US||1|NVDA/NDX|
+Tim Cook|CEO Apple|US|tim_cook|1|AAPL/NDX|
+Satya Nadella|CEO Microsoft|US|satyanadella|1|MSFT/NDX|
+Sundar Pichai|CEO Alphabet / Google|US|sundarpichai|1|GOOGL/NDX|
+Mark Zuckerberg|CEO Meta|US|finkd|1|META/NDX|
+Jeff Bezos|Founder Amazon, Blue Origin|US|JeffBezos|1|AMZN/NDX|
+Andy Jassy|CEO Amazon|US|ajassy|2|AMZN/NDX|
+Warren Buffett|Chairman Berkshire Hathaway|US||1|SPX/DJI|
+Jamie Dimon|CEO JPMorgan Chase|US||1|SPX/USD|
+Larry Fink|CEO BlackRock|US||1|SPX/BTC|
+Michael Saylor|Executive Chairman Strategy (MSTR)|US|saylor|1|BTC/MSTR|
+Brian Armstrong|CEO Coinbase|US|brian_armstrong|1|BTC/COIN|
+Changpeng Zhao|Founder Binance|US|cz_binance|1|BNB/BTC|
+Vitalik Buterin|Co-founder Ethereum|CA|VitalikButerin|1|ETH|
+Sam Altman|CEO OpenAI|US|sama|1|NDX/MSFT|
+Dario Amodei|CEO Anthropic|US||2|NDX|
+Demis Hassabis|CEO Google DeepMind|GB||2|GOOGL|
+Lisa Su|CEO AMD|US||2|AMD/NDX|
+Larry Ellison|Chairman Oracle|US||1|ORCL/NDX|
+Bill Gates|Co-founder Microsoft, Gates Foundation|US|BillGates|2|MSFT|
+Ray Dalio|Founder Bridgewater|US|RayDalio|2|XAU/USD|
+Bill Ackman|CEO Pershing Square|US|BillAckman|1|SPX|
+Carl Icahn|Founder Icahn Enterprises|US||3|SPX|
+David Solomon|CEO Goldman Sachs|US||2|SPX|
+Ken Griffin|CEO Citadel|US||2|SPX|
+Stephen Schwarzman|CEO Blackstone|US||2|SPX|
+Jack Dorsey|Founder Block, Bluesky board|US|jack|2|BTC|
+Peter Thiel|Co-founder Palantir, PayPal|US||2|PLTR/BTC|
+Marc Andreessen|Co-founder a16z|US|pmarca|2|BTC/NDX|
+Chamath Palihapitiya|CEO Social Capital|US|chamath|2|NDX/BTC|
+Cathie Wood|CEO ARK Invest|US|CathieDWood|1|BTC/TSLA/NDX|
+Mukesh Ambani|Chairman Reliance Industries|IN||1|RELIANCE/NIFTY|
+Gautam Adani|Chairman Adani Group|IN|gautam_adani|1|ADANI/NIFTY|
+Anand Mahindra|Chairman Mahindra Group|IN|anandmahindra|2|NIFTY|
+N Chandrasekaran|Chairman Tata Sons|IN||2|TCS/NIFTY|
+Azim Premji|Founder Wipro|IN||3|NIFTY|
+Kumar Mangalam Birla|Chairman Aditya Birla Group|IN||3|NIFTY|
+Sunil Mittal|Chairman Bharti Airtel|IN|sunilbmittal|2|NIFTY|
+Uday Kotak|Founder Kotak Mahindra Bank|IN|udaykotak|2|BANKNIFTY|
+Nandan Nilekani|Co-founder Infosys|IN|NandanNilekani|3|NIFTY|
+Vijay Shekhar Sharma|Founder Paytm|IN|vijayshekhar|3|NIFTY|
+Nithin Kamath|Founder Zerodha|IN|Nithin0dha|2|NIFTY|
+Ritesh Agarwal|Founder OYO|IN|riteshagar|3|NIFTY|
+Deepinder Goyal|Founder Zomato (Eternal)|IN|deepigoyal|3|NIFTY|
+Bhavish Aggarwal|Founder Ola Electric|IN|bhash|3|NIFTY|
+Kunal Shah|Founder CRED|IN|kunalb11|3|NIFTY|
+Falguni Nayar|Founder Nykaa|IN|falgunin|3|NIFTY|
+Aman Gupta|Co-founder boAt|IN|AmanGupta0|3|NIFTY|
+Ashneer Grover|Co-founder BharatPe|IN|Ashneer_Grover|3|NIFTY|
+Radhika Gupta|CEO Edelweiss AMC|IN|iRadhikaGupta|3|NIFTY|
+Dilip Shanghvi|Founder Sun Pharma|IN||3|NIFTY|
+Shiv Nadar|Founder HCL|IN||3|NIFTY|
+Justin Sun|Founder Tron|US|justinsuntron|2|TRX|
+Brad Garlinghouse|CEO Ripple|US|bgarlinghouse|1|XRP|
+Anatoly Yakovenko|Co-founder Solana|US|aeyakovenko|2|SOL|
+Charles Hoskinson|Founder Cardano|US|IOHK_Charles|2|ADA|
+Arthur Hayes|Co-founder BitMEX|SG|CryptoHayes|2|BTC|
+Balaji Srinivasan|Investor, author|US|balajis|3|BTC|
+Tyler Winklevoss|Co-founder Gemini|US|tyler|2|BTC|
+Cameron Winklevoss|Co-founder Gemini|US|cameron|2|BTC|
+Mike Novogratz|CEO Galaxy Digital|US|novogratz|2|BTC/ETH|
+Paolo Ardoino|CEO Tether|IT|paoloardoino|2|BTC/USDT|
+Pavel Durov|Founder Telegram|AE|durov|1|TON|t:durov
+Hayden Adams|Founder Uniswap|US|haydenzadams|3|ETH|
+Stani Kulechov|Founder Aave|FI|StaniKulechov|3|ETH|
+Sergey Nazarov|Co-founder Chainlink|US|SergeyNazarov|3|LINK|
+Chris Larsen|Co-founder Ripple|US|chrislarsensf|3|XRP|
+Joseph Lubin|Founder Consensys|US|ethereumJoseph|3|ETH|
+Raoul Pal|CEO Real Vision|GB|RaoulGMI|2|BTC|
+Anthony Pompliano|Founder Professional Capital|US|APompliano|2|BTC|
+Tom Lee|Head of Research Fundstrat|US|fundstrat|2|BTC/SPX|
+Peter Schiff|CEO Euro Pacific Capital|US|PeterSchiff|3|XAU/BTC|
+Robert Kiyosaki|Author Rich Dad Poor Dad|US|theRealKiyosaki|3|XAU/BTC|
+Michael Burry|Founder Scion Asset Management|US|michaeljburry|2|SPX|
+Kevin O'Leary|Investor Shark Tank|CA|kevinolearytv|3|BTC|
+Mohamed El-Erian|Chief Economic Adviser Allianz|US|elerianm|2|USD/SPX|
+Nouriel Roubini|Economist|US|Nouriel|3|USD/SPX|
+Jim Cramer|Host CNBC Mad Money|US|jimcramer|2|SPX|
+Stanley Druckenmiller|Duquesne Family Office|US||2|SPX|
+Paul Tudor Jones|Founder Tudor Investment|US||2|BTC/XAU|
+David Tepper|Founder Appaloosa|US||2|SPX|
+George Soros|Founder Soros Fund Management|US||3|USD|
+Steve Cohen|Owner Point72|US|StevenACohen2|3|SPX|
+Howard Marks|Co-chair Oaktree|US||3|SPX|
+Cliff Asness|Founder AQR|US|CliffordAsness|3|SPX|
+Jeff Yass|Co-founder Susquehanna|US||3|SPX|
+Larry Page|Co-founder Google|US||3|GOOGL|
+Sergey Brin|Co-founder Google|US||3|GOOGL|
+Steve Ballmer|Former CEO Microsoft|US||3|MSFT|
+Michael Dell|CEO Dell Technologies|US|MichaelDell|2|DELL|
+Marc Benioff|CEO Salesforce|US|Benioff|2|CRM|
+Reed Hastings|Co-founder Netflix|US||3|NFLX|
+Ted Sarandos|Co-CEO Netflix|US||3|NFLX|
+Bob Iger|Former CEO Disney|US|Bob_Iger|3|DIS|
+Brian Chesky|CEO Airbnb|US|bchesky|3|ABNB|
+Dara Khosrowshahi|CEO Uber|US|dkhos|3|UBER|
+Daniel Ek|CEO Spotify|SE|eldsjal|3|SPOT|
+Patrick Collison|CEO Stripe|IE|patrickc|3|NDX|
+Tobi Lutke|CEO Shopify|CA|tobi|3|SHOP|
+Alex Karp|CEO Palantir|US||2|PLTR|
+Arvind Krishna|CEO IBM|US||3|IBM|
+Hock Tan|CEO Broadcom|US||2|AVGO/NDX|
+Lip-Bu Tan|CEO Intel|US||2|INTC|
+Pat Gelsinger|Former CEO Intel|US|PGelsinger|3|INTC|
+Mustafa Suleyman|CEO Microsoft AI|GB|mustafasuleyman|3|MSFT|
+Mary Barra|CEO General Motors|US||3|GM|
+Jim Farley|CEO Ford|US||3|F|
+Doug McMillon|Former CEO Walmart|US||3|SPX|
+Brian Moynihan|CEO Bank of America|US||3|SPX|
+Jane Fraser|CEO Citigroup|US||3|SPX|
+Charles Schwab|Founder Charles Schwab|US||3|SPX|
+Mark Cuban|Investor, owner|US|mcuban|2|BTC|
+Richard Branson|Founder Virgin Group|GB|richardbranson|3|GBP|
+Bernard Arnault|Chairman LVMH|FR||2|DAX/EUR|
+Amancio Ortega|Founder Inditex|ES||3|EUR|
+Carlos Slim|Chairman Grupo Carso|MX||3|USD|
+Alwaleed bin Talal|Chairman Kingdom Holding|SA|Alwaleed_Talal|3|OIL|
+Aliko Dangote|Chairman Dangote Group|NG|AlikoDangote|3|OIL|
+Masayoshi Son|CEO SoftBank|JP|masason|1|NIKKEI/NDX|
+Jack Ma|Founder Alibaba|CN||2|HSI|
+Pony Ma|CEO Tencent|CN||3|HSI|
+Lei Jun|CEO Xiaomi|CN||3|HSI|
+Zhang Yiming|Founder ByteDance|CN||3|NDX|
+Wang Chuanfu|Chairman BYD|CN||3|HSI|
+William Li|CEO NIO|CN||3|HSI|
+Li Xiang|CEO Li Auto|CN||3|HSI|
+He Xiaopeng|CEO XPeng|CN||3|HSI|
+Liang Wenfeng|Founder DeepSeek|CN||2|NDX|
+Morris Chang|Founder TSMC|TW||3|NDX|
+C C Wei|CEO TSMC|TW||2|NDX|
+Jay Y Lee|Chairman Samsung Electronics|KR||3|NDX|
+Chung Eui-sun|Chairman Hyundai Motor|KR||3|NDX|
+Akio Toyoda|Chairman Toyota|JP||3|JPY|
+Tadashi Yanai|Chairman Fast Retailing|JP||3|NIKKEI|
+Ola Kallenius|CEO Mercedes-Benz|DE||3|DAX|
+Oliver Blume|CEO Volkswagen|DE||3|DAX|
+Christian Klein|CEO SAP|DE||3|DAX|
+Patrick Pouyanne|CEO TotalEnergies|FR||3|OIL|
+Amin Nasser|CEO Saudi Aramco|SA||2|OIL|
+Darren Woods|CEO ExxonMobil|US||3|OIL|
+Mike Wirth|CEO Chevron|US||3|OIL|
+Larry Culp|CEO GE Aerospace|US||3|SPX|
+Kelly Ortberg|CEO Boeing|US||3|SPX|
+Eric Schmidt|Former CEO Google|US|ericschmidt|3|NDX|
+Reid Hoffman|Co-founder LinkedIn|US|reidhoffman|3|MSFT|
+Vinod Khosla|Founder Khosla Ventures|US|vkhosla|3|NDX|
+Chris Dixon|Partner a16z crypto|US|cdixon|3|BTC/ETH|
+Naval Ravikant|Co-founder AngelList|US|naval|3|BTC|
+Paul Graham|Co-founder Y Combinator|GB|paulg|3|NDX|
+Garry Tan|CEO Y Combinator|US|garrytan|3|NDX|
+David Sacks|White House AI and crypto adviser|US|davidsacks47|2|BTC/NDX|
+Palmer Luckey|Founder Anduril|US|PalmerLuckey|3|NDX|
+Travis Kalanick|Founder Uber|US||3|UBER|
+Evan Spiegel|CEO Snap|US|evanspiegel|3|SNAP|
+Shou Chew|CEO TikTok|SG||3|NDX|
+Linda Yaccarino|Former CEO X|US|lindayaX|3|NDX|
+Richard Teng|CEO Binance|SG|_RichardTeng|2|BNB/BTC|
+Yi He|Co-founder Binance|SG|heyibinance|3|BNB|
+Hester Peirce|SEC Commissioner Crypto Task Force|US|HesterPeirce|2|BTC|
+Paul Atkins|SEC Chairman|US|SECPaulAtkins|1|BTC/SPX|
+Jerome Powell|Former Fed Chair, governor|US||2|USD/SPX|
+Janet Yellen|Former US Treasury Secretary|US||3|USD|
+Christopher Waller|Fed Governor|US||2|USD/SPX|
+Stephen Miran|Economist, former Fed Governor|US||3|USD|
+Kevin Hassett|Director National Economic Council|US|KevinHassett|2|USD/SPX|
+Larry Summers|Economist, Harvard|US|LHSummers|3|USD|
+Ben Bernanke|Former Fed Chair|US||3|USD|
+Jeremy Siegel|Professor Wharton|US||3|SPX|
+Anthony Scaramucci|Founder SkyBridge Capital|US|Scaramucci|3|BTC|
+Mark Mobius|Emerging markets investor|DE||3|NIFTY|
+Ajit Jain|Vice Chairman Berkshire|US||3|SPX|
+Greg Abel|CEO Berkshire Hathaway|US||2|SPX/DJI|
+Jim Rogers|Investor, commodities|SG||3|XAU|
+Dan Ives|Analyst Wedbush|US|DivesTech|2|TSLA/NDX|
+Gene Munster|Analyst Deepwater|US|munster_gene|3|AAPL|
+Abigail Johnson|CEO Fidelity|US||3|SPX|
+Ron Baron|Founder Baron Capital|US||3|TSLA|
+Kenneth Fisher|Founder Fisher Investments|US||3|SPX|
+Chad Hurley|Co-founder YouTube|US||3|GOOGL|
+Sandeep Nailwal|Co-founder Polygon|IN|sandeepnailwal|3|ETH|
+Rajeev Chandrasekhar|Entrepreneur, politician|IN|Rajeev_GoI|3|NIFTY|
+Sridhar Vembu|Founder Zoho|IN|svembu|3|NIFTY|
+Harsh Goenka|Chairman RPG Group|IN|hvgoenka|3|NIFTY|
+Piyush Goyal|Commerce Minister India|IN|PiyushGoyal|2|NIFTY/INR|
+Rajiv Bajaj|MD Bajaj Auto|IN||3|NIFTY|
+Mohit Joshi|CEO Tech Mahindra|IN||3|NIFTY|
+Salil Parekh|CEO Infosys|IN||3|NIFTY|
+C Vijayakumar|CEO HCLTech|IN||3|NIFTY|
+Sandeep Bakhshi|CEO ICICI Bank|IN||3|BANKNIFTY|
+Sashidhar Jagdishan|CEO HDFC Bank|IN||3|BANKNIFTY|
+Aswath Damodaran|Professor NYU Stern|US|AswathDamodaran|3|SPX|
+Ben Horowitz|Co-founder a16z|US|bhorowitz|3|NDX|
+Ilya Sutskever|Founder Safe Superintelligence|US|ilyasut|3|NDX|
+Mira Murati|Founder Thinking Machines Lab|US|miramurati|3|NDX|
+Alexandr Wang|Chief AI Officer Meta|US|alexandr_wang|3|META|
+Ryan Cohen|CEO GameStop|US|ryancohen|2|GME|
+Dave Portnoy|Founder Barstool Sports|US|stoolpresidente|3|SPX|
+Jim Chanos|Founder Kynikos Associates|US|WallStCynic|3|SPX|
+Lloyd Blankfein|Former CEO Goldman Sachs|US|lloydblankfein|3|SPX|`,LEAD=`Donald Trump|President of the United States|US|realDonaldTrump|1|USD/SPX/BTC/OIL|truth
+JD Vance|Vice President of the United States|US|JDVance|2|SPX|
+Scott Bessent|US Treasury Secretary|US|SecScottBessent|1|USD/SPX|
+Kevin Warsh|Chair of the US Federal Reserve|US||1|USD/XAU/SPX|
+Marco Rubio|US Secretary of State|US|SecRubio|2|OIL|
+Howard Lutnick|US Commerce Secretary|US|HowardLutnick|2|SPX|
+Xi Jinping|President of China|CN||1|HSI/USD|
+Li Qiang|Premier of China|CN||2|HSI|
+Narendra Modi|Prime Minister of India|IN|narendramodi|1|NIFTY/INR|
+Nirmala Sitharaman|Finance Minister of India|IN|nsitharaman|1|NIFTY/INR|
+Sanjay Malhotra|RBI Governor|IN||1|INR/NIFTY|
+Droupadi Murmu|President of India|IN|rashtrapatibhvn|3|NIFTY|
+Vladimir Putin|President of Russia|RU||1|OIL/XAU|
+Volodymyr Zelensky|President of Ukraine|UA|ZelenskyyUa|1|OIL|t:V_Zelenskiy_official
+Keir Starmer|Prime Minister of the United Kingdom|GB|Keir_Starmer|1|GBP|
+Emmanuel Macron|President of France|FR|EmmanuelMacron|1|EUR|
+Friedrich Merz|Chancellor of Germany|DE|_FriedrichMerz|1|EUR/DAX|
+Christine Lagarde|President of the ECB|EU|Lagarde|1|EUR|
+Ursula von der Leyen|President of the European Commission|EU|vonderleyen|1|EUR|
+Giorgia Meloni|Prime Minister of Italy|IT|GiorgiaMeloni|2|EUR|
+Pedro Sanchez|Prime Minister of Spain|ES|sanchezcastejon|3|EUR|
+Sanae Takaichi|Prime Minister of Japan|JP|takaichi_sanae|1|JPY/NIKKEI|
+Kazuo Ueda|Governor Bank of Japan|JP||1|JPY/NIKKEI|
+Lee Jae-myung|President of South Korea|KR|Jaemyung_Lee|2|NIKKEI|
+Anthony Albanese|Prime Minister of Australia|AU|AlboMP|2|AUD|
+Mark Carney|Prime Minister of Canada|CA|MarkJCarney|2|CAD|
+Claudia Sheinbaum|President of Mexico|MX|Claudiashein|2|USD|
+Lula da Silva|President of Brazil|BR|LulaOficial|2|USD|
+Javier Milei|President of Argentina|AR|JMilei|2|USD/BTC|
+Recep Tayyip Erdogan|President of Turkey|TR|RTErdogan|2|USD|
+Mohammed bin Salman|Crown Prince of Saudi Arabia|SA||1|OIL|
+Mohammed bin Zayed|President of the UAE|AE|MohamedBinZayed|3|OIL|
+Benjamin Netanyahu|Prime Minister of Israel|IL|netanyahu|1|OIL/XAU|
+Masoud Pezeshkian|President of Iran|IR|drpezeshkian|2|OIL|
+Abdel Fattah el-Sisi|President of Egypt|EG|AlsisiOfficial|3|OIL|
+Cyril Ramaphosa|President of South Africa|ZA|CyrilRamaphosa|3|XAU|
+Bola Tinubu|President of Nigeria|NG|officialABAT|3|OIL|
+William Ruto|President of Kenya|KE|WilliamsRuto|3|USD|
+Prabowo Subianto|President of Indonesia|ID|prabowo|3|USD|
+Anwar Ibrahim|Prime Minister of Malaysia|MY|anwaribrahim|3|USD|
+Ferdinand Marcos Jr|President of the Philippines|PH|bongbongmarcos|3|USD|
+Anutin Charnvirakul|Prime Minister of Thailand|TH||3|USD|
+Lawrence Wong|Prime Minister of Singapore|SG|LawrenceWongST|3|USD|
+To Lam|General Secretary of Vietnam|VN||3|USD|
+Shehbaz Sharif|Prime Minister of Pakistan|PK|CMShehbaz|3|USD|
+Anura Kumara Dissanayake|President of Sri Lanka|LK|anuradisanayake|3|USD|
+Kyriakos Mitsotakis|Prime Minister of Greece|GR|kmitsotakis|3|EUR|
+Donald Tusk|Prime Minister of Poland|PL|donaldtusk|3|EUR|
+Karol Nawrocki|President of Poland|PL|NawrockiKn|3|EUR|
+Alexander Stubb|President of Finland|FI|alexstubb|3|EUR|
+Ulf Kristersson|Prime Minister of Sweden|SE|SwedishPM|3|EUR|
+Jonas Gahr Store|Prime Minister of Norway|NO|jonasgahrstore|3|OIL|
+Mette Frederiksen|Prime Minister of Denmark|DK|Statsmin|3|EUR|
+Bart De Wever|Prime Minister of Belgium|BE|Bart_DeWever|3|EUR|
+Luis Montenegro|Prime Minister of Portugal|PT|LMontenegro|3|EUR|
+Micheal Martin|Taoiseach of Ireland|IE|MichealMartinTD|3|EUR|
+Mark Rutte|NATO Secretary General|NL|SecGenNATO|2|EUR|
+Antonio Guterres|UN Secretary-General|UN|antonioguterres|3|USD|
+Kristalina Georgieva|Managing Director of the IMF|BG|KGeorgieva|2|USD|
+Ajay Banga|President of the World Bank|IN|ajaybanga|3|USD|
+Ngozi Okonjo-Iweala|Director-General of the WTO|NG|NOIweala|2|SPX/USD|
+Gustavo Petro|President of Colombia|CO|petrogustavo|3|USD|
+Jose Antonio Kast|President of Chile|CL|joseantoniokast|3|USD|
+Daniel Noboa|President of Ecuador|EC|DanielNoboaOk|3|USD|
+Nayib Bukele|President of El Salvador|SV|nayibbukele|2|BTC|
+Kassym-Jomart Tokayev|President of Kazakhstan|KZ|TokayevKZ|3|OIL|
+Ilham Aliyev|President of Azerbaijan|AZ|presidentaz|3|OIL|
+Nikol Pashinyan|Prime Minister of Armenia|AM|NikolPashinyan|3|USD|
+Abdullah II|King of Jordan|JO|KingAbdullahII|3|OIL|
+Tamim bin Hamad Al Thani|Emir of Qatar|QA|TamimBinHamad|3|OIL|
+Mohammed bin Rashid Al Maktoum|Ruler of Dubai|AE|HHShkMohd|3|OIL|
+Mahmoud Abbas|President of Palestine|PS||3|OIL|
+Kais Saied|President of Tunisia|TN||3|USD|
+Alexander Lukashenko|President of Belarus|BY||3|OIL|
+Santiago Pena|President of Paraguay|PY||3|USD|
+Yamandu Orsi|President of Uruguay|UY|OrsiYamandu|3|USD|
+Rodrigo Paz|President of Bolivia|BO||3|USD|
+Karin Keller-Sutter|President of Switzerland|CH||3|CHF|
+Christian Stocker|Chancellor of Austria|AT||3|EUR|`;
+  const slug=n=>n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,30);
+  const parse=(txt,type)=>txt.trim().split('\n').map(l=>{const f=l.split('|');return{id:slug(f[0]),name:f[0].trim(),role:f[1],cc:f[2],x:f[3]||'',tier:+f[4]||3,tags:(f[5]||'').split('/').filter(Boolean),ex:f[6]||'',type};});
+  const PEOPLE=[].concat(parse(BIZ,'biz'),parse(LEAD,'lead'));
+  const BYID={};PEOPLE.forEach(p=>BYID[p.id]=p);
+  const flag=cc=>/^[A-Z]{2}$/.test(cc)?String.fromCodePoint(...[...cc].map(c=>127397+c.charCodeAt(0))):'🌐';
+  const hue=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))%360;return h;};
+  const ini=n=>n.split(' ').filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+  const ld=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v;}catch(e){return d;}};
+  const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}};
+  const St={tab:'all',kind:'all',sort:'top',q:'',fol:new Set(ld(FOL,[])),posts:{},loaded:{},at:0,ok:0,fail:0,lim:30,busy:false,pq:''};
+  Object.assign(St,ld(FIL,{}),{fol:St.fol,posts:{},loaded:{},at:0,ok:0,fail:0,lim:30,busy:false,q:'',pq:''});
+  try{const c=ld(CK,null);if(c&&c.posts){St.posts=c.posts;St.at=c.at||0;St.loaded=c.loaded||{};}}catch(e){}
+  const saveF=()=>sv(FIL,{tab:St.tab,kind:St.kind,sort:St.sort});
+  const saveFol=()=>sv(FOL,[...St.fol]);
+  const saveC=()=>{try{const slim={};for(const k in St.posts)slim[k]=St.posts[k].slice(0,8);sv(CK,{posts:slim,at:St.at,loaded:St.loaded});}catch(e){}};
+
+  /* ---------- impact engine (keyword-based estimate) ---------- */
+  const KW=[[/\b(tariffs?|sanctions?|embargo|trade war|export controls?)\b/,28,'Trade / sanctions'],[/\b(rate (cut|hike)s?|interest rates?|inflation|fed\b|fomc|central bank|rbi|ecb)/,26,'Rates / policy'],
+   [/\b(bitcoin|btc|crypto|ethereum|stablecoin|etf|digital assets?|reserve)\b/,22,'Crypto'],[/\b(war|ceasefire|missile|strike|invasion|attack|troops|nuclear)\b/,26,'Geopolitics'],
+   [/\b(acquires?|acquisition|merger|takeover|buyout|stake|deal)\b/,20,'M&A / deal'],[/\b(layoffs?|job cuts|bankrupt(cy)?|default|crash|plunge|collapse|recession)\b/,24,'Risk event'],
+   [/\b(earnings|guidance|revenue|profit|forecast|ipo|record high|all-time high|surge|soar|rally)\b/,18,'Earnings / price'],[/\b(ai|chips?|semiconductors?|gpu|data cent(er|re)s?)\b/,14,'AI / chips'],
+   [/\b(oil|opec|crude|gas|energy)\b/,18,'Energy'],[/\b(gold|silver|dollar|yen|euro|rupee|currency)\b/,12,'FX / metals'],[/\b(resign(s|ed)?|steps down|fired|appoint(s|ed)?|elected|election|launch(es|ed)?|ban(s|ned)?|lawsuit|regulat(ion|ors?))\b/,14,'Event']];
+  const BULL=/\b(surge|soar|rally|record|beats?|growth|boost|rise|gain|buy|bullish|invest|approve|cut rates?|ceasefire|deal)\b/,BEAR=/\b(plunge|crash|fall|drop|slump|ban|sanctions?|tariffs?|war|attack|recession|default|layoffs?|probe|lawsuit|bearish|hike)\b/;
+  const AS=[['BTC',/\b(bitcoin|btc)\b/],['ETH',/\b(ethereum|eth)\b/],['DOGE',/\bdoge(coin)?\b/],['XRP',/\bxrp\b/],['SOL',/\bsolana\b/],['XAU',/\bgold\b/],['OIL',/\b(oil|opec|crude)\b/],['USD',/\bdollar\b/],['TSLA',/\btesla\b/],['NVDA',/\bnvidia\b/],['AAPL',/\bapple\b/],['SPX',/\b(s&p|wall street|stocks?)\b/],['NDX',/\bnasdaq\b/],['NIFTY',/\b(nifty|sensex|india)\b/],['INR',/\brupee\b/],['JPY',/\byen\b/],['EUR',/\beuro\b/]];
+  function enrich(p,m){
+    const t=(p.text||'').toLowerCase();let s=0;const dr=[];
+    KW.forEach(([re,w,l])=>{if(re.test(t)){s+=w;dr.push(l);}});
+    s=Math.min(100,s+(m.tier===1?14:m.tier===2?6:0)+(m.type==='lead'?6:0));
+    const bu=BULL.test(t),be=BEAR.test(t);const tone=bu&&!be?'up':be&&!bu?'dn':'';
+    const af=new Set(m.tags.slice(0,3));AS.forEach(([a,re])=>{if(re.test(t))af.add(a);});
+    p.imp=s;p.lvl=s>=60?'high':s>=35?'med':'low';p.drv=dr.slice(0,2);p.tone=tone;p.af=[...af].slice(0,5);return p;
+  }
+  const KIND={news:'News coverage',truth:'Truth Social',tg:'Telegram',bsky:'Bluesky',masto:'Mastodon',yt:'YouTube'};
+  const norm=s=>(s||'').toLowerCase().replace(/[^a-z0-9]+/g,'').slice(0,36);
+  function build(){
+    const out=[];const now=Date.now();
+    for(const id in St.posts){const m=BYID[id];if(!m)continue;const arr=St.posts[id]||[];const cnt={};
+      arr.forEach(p=>{const k=norm(p.text);cnt[k]=(cnt[k]||0)+1;});
+      const seen=new Set();
+      arr.forEach(p=>{const k=norm(p.text);if(seen.has(k))return;seen.add(k);
+        const q=Object.assign({},p,{pid:id,cov:cnt[k]});enrich(q,m);
+        const eng=(q.views||0)+(q.likes||0)*20+(q.reposts||0)*60;
+        q.eng=eng;q.hrs=Math.max(0,(now-q.ts)/3600e3);
+        q.score=q.imp*1.0+Math.min(30,Math.log10(1+eng)*5)+(q.cov-1)*6+(m.tier===1?10:m.tier===2?4:0)-Math.min(40,q.hrs*1.2)+(q.kind==='news'?3:8);
+        out.push(q);});}
+    return out;
+  }
+  const ago=t=>{const s=(Date.now()-t)/1000;if(s<60)return 'just now';if(s<3600)return Math.floor(s/60)+'m';if(s<86400)return Math.floor(s/3600)+'h';return Math.floor(s/86400)+'d';};
+  const kfmt=n=>n>=1e6?(n/1e6).toFixed(1).replace('.0','')+'M':n>=1e3?(n/1e3).toFixed(1).replace('.0','')+'K':String(n);
+
+  /* ---------- fetching ---------- */
+  const ent=p=>p.id+'!'+p.name+'!'+(p.ex||'');
+  async function fetchIds(ids,quiet){
+    const list=ids.map(i=>BYID[i]).filter(Boolean);if(!list.length)return;
+    const chunks=[];for(let i=0;i<list.length;i+=20)chunks.push(list.slice(i,i+20));
+    await Promise.all(chunks.map(async ch=>{
+      try{
+        const c=new AbortController();const to=setTimeout(()=>c.abort(),28000);
+        const r=await fetch(API+'?p='+ch.map(p=>encodeURIComponent(p.id)+'!'+encodeURIComponent(p.name)+'!'+encodeURIComponent(p.ex||'')).join(','),{signal:c.signal});clearTimeout(to);
+        if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();
+        (j.results||[]).forEach(x=>{if(x.ok){St.posts[x.id]=x.posts;St.ok++;}else{if(!St.posts[x.id])St.posts[x.id]=[];St.fail++;}St.loaded[x.id]=Date.now();});
+      }catch(e){St.fail+=ch.length;St.err=String(e.message||e);}
+    }));
+  }
+  const want=()=>{const s=new Set(PEOPLE.filter(p=>p.tier===1).map(p=>p.id));St.fol.forEach(i=>s.add(i));Object.keys(St.loaded).forEach(i=>{if(St.loaded[i])s.add(i);});return [...s];};
+  async function refresh(manual){
+    if(St.busy)return;St.busy=true;St.ok=0;St.fail=0;St.err='';const b=g('scRef');b.classList.add('spin');paintSub();
+    try{await fetchIds(want());St.at=Date.now();saveC();}finally{St.busy=false;b.classList.remove('spin');}
+    paintAll();
+  }
+  async function loadMore(){
+    const rest=PEOPLE.filter(p=>!St.loaded[p.id]).slice(0,40).map(p=>p.id);if(!rest.length)return;
+    St.busy=true;const bt=g('scMoreP');bt.textContent='Loading…';await fetchIds(rest);St.busy=false;saveC();paintAll();
+  }
+
+  /* ---------- rendering ---------- */
+  function paintSub(){
+    const n=Object.keys(St.loaded).length;
+    g('scSub').innerHTML=St.busy?'Fetching latest statements…':(St.at?`Updated ${new Date(St.at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})} · auto-refresh 60s · ${n} of ${PEOPLE.length} people loaded${St.fail?` · ${St.fail} with no recent post`:''}`:'Loading…');
+  }
+  function avatar(m){const h=hue(m.name);return `<span class="sc-av" style="background:linear-gradient(145deg,hsl(${h} 55% 46%),hsl(${(h+40)%360} 60% 34%))">${E(ini(m.name))}<i>${flag(m.cc)}</i></span>`;}
+  function followBtn(id){const on=St.fol.has(id);return `<button class="sc-fb${on?' on':''}" data-f="${E(id)}" aria-label="${on?'Unfollow':'Follow'}">${on?'★ Following':'☆ Follow'}</button>`;}
+  function card(p){
+    const m=BYID[p.pid];const hasEng=p.views||p.likes||p.reposts;
+    const eng=p.views?`👁 ${kfmt(p.views)}`:(p.likes||p.reposts)?`♥ ${kfmt(p.likes||0)} · ↻ ${kfmt(p.reposts||0)}`:'';
+    return `<article class="nw-card sc-card ${p.lvl}">
+     <div class="sc-top">${avatar(m)}<div class="sc-who"><b>${E(m.name)}</b><small>${E(m.role)}</small></div>${followBtn(m.id)}</div>
+     <div class="nw-top"><span class="nw-cat">${E(KIND[p.kind]||p.kind)}</span>${p.by&&p.by!==(KIND[p.kind]||'')?`<span class="nw-src">${E(p.by)}</span>`:''}${p.lvl!=='low'?`<span class="nw-imp" style="background:${p.lvl==='high'?'#e5484d':'#f5a524'}">${p.lvl==='high'?'HIGH':'MEDIUM'}<b>${p.imp}</b></span>`:''}<span class="nw-tm">${ago(p.ts)}</span></div>
+     <h3 class="sc-tx"><a href="${E(p.url)}" target="_blank" rel="noopener noreferrer">${E(p.text.length>280?p.text.slice(0,277)+'…':p.text)}</a></h3>
+     <div class="nw-meta">${p.tone?`<span class="nw-tone ${p.tone}">${p.tone==='up'?'▲ Bullish tone':'▼ Bearish tone'}</span>`:''}${p.drv.map(d=>`<span class="nw-drv">${E(d)}</span>`).join('')}${p.af.map(a=>`<span class="nw-af">${E(a)}</span>`).join('')}</div>
+     <div class="sc-ft">${eng?`<span>${eng}</span>`:''}${p.cov>1?`<span>📰 ${p.cov} reports</span>`:''}${m.x?`<a href="https://x.com/${E(m.x)}" target="_blank" rel="noopener noreferrer">@${E(m.x)} on X ↗</a>`:''}</div>
+    </article>`;
+  }
+  function paintFeed(){
+    let L=build();
+    if(St.tab==='fol')L=L.filter(p=>St.fol.has(p.pid));
+    if(St.kind!=='all')L=L.filter(p=>BYID[p.pid].type===St.kind);
+    const q=St.q.trim().toLowerCase();if(q)L=L.filter(p=>(p.text+' '+BYID[p.pid].name+' '+BYID[p.pid].role).toLowerCase().includes(q));
+    if(St.sort==='latest')L.sort((a,b)=>b.ts-a.ts);
+    else L.sort((a,b)=>{const r={high:2,med:1,low:0};return (r[b.lvl]-r[a.lvl])||(b.score-a.score);});
+    const el=g('scList');
+    if(!L.length){
+      el.innerHTML=St.busy&&!St.at?'<div class="nw-sk"></div><div class="nw-sk"></div><div class="nw-sk"></div>':
+       St.tab==='fol'?`<div class="nw-empty">${St.fol.size?'No recent public statements from the people you follow in the last 48 hours.':'You are not following anyone yet.<br>Tap <b>☆ Follow</b> on any post, or open the <b>People</b> tab to pick business leaders and presidents.'}</div>`:'<div class="nw-empty">No posts match. Try another filter, or tap ⟳ to refresh.</div>';
+      g('scMoreBtn').hidden=true;return;}
+    el.innerHTML=L.slice(0,St.lim).map(card).join('');
+    g('scMoreBtn').hidden=L.length<=St.lim;
+  }
+  function paintPeople(){
+    const q=St.pq.trim().toLowerCase();
+    let L=PEOPLE.filter(p=>(St.kind==='all'||p.type===St.kind)&&(!q||(p.name+' '+p.role+' '+p.x).toLowerCase().includes(q)));
+    L.sort((a,b)=>(St.fol.has(b.id)-St.fol.has(a.id))||a.tier-b.tier);
+    g('scPList').innerHTML=`<p class="nw-mut">${L.length} people · ${St.fol.size} followed</p>`+L.slice(0,120).map(p=>`<div class="sc-pr">${avatar(p)}<div class="sc-who"><b>${E(p.name)}</b><small>${E(p.role)}${p.x?` · <a href="https://x.com/${E(p.x)}" target="_blank" rel="noopener noreferrer">@${E(p.x)}</a>`:''}</small></div>${followBtn(p.id)}</div>`).join('')+(L.length>120?'<p class="nw-mut">Showing first 120 — use search to narrow down.</p>':'');
+  }
+  function paintChips(){
+    const mk=(arr,cur,k)=>arr.map(([v,l])=>`<button class="nw-c${cur===v?' on':''}" data-${k}="${v}">${l}</button>`).join('');
+    g('scKind').innerHTML=mk([['all','Everyone'],['biz','Business'],['lead','Presidents & leaders']],St.kind,'k');
+    g('scSort').innerHTML=mk([['top','Top: market-moving first'],['latest','Latest']],St.sort,'s');
+    g('scTabs').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===St.tab));
+    const fc=St.fol.size;g('scTabs').querySelector('[data-t=fol]').textContent='Following'+(fc?' ('+fc+')':'');
+  }
+  function paintAll(){
+    paintSub();paintChips();
+    const people=St.tab==='ppl';g('scFeed').hidden=people;g('scPeople').hidden=!people;
+    if(people)paintPeople();else paintFeed();
+    const rest=PEOPLE.filter(p=>!St.loaded[p.id]).length;const mp=g('scMoreP');mp.hidden=people||!rest||St.tab==='fol';mp.textContent=`Load ${Math.min(40,rest)} more people (${rest} not loaded)`;
+  }
+
+  /* ---------- events ---------- */
+  root.addEventListener('click',e=>{
+    const t=e.target.closest('button');if(!t)return;
+    if(t.dataset.f){const id=t.dataset.f;St.fol.has(id)?St.fol.delete(id):St.fol.add(id);saveFol();if(St.fol.has(id)&&!St.loaded[id])fetchIds([id]).then(()=>{saveC();paintAll();});paintAll();return;}
+    if(t.dataset.t){St.tab=t.dataset.t;St.lim=30;saveF();paintAll();return;}
+    if(t.dataset.k){St.kind=t.dataset.k;St.lim=30;saveF();paintAll();return;}
+    if(t.dataset.s){St.sort=t.dataset.s;saveF();paintAll();return;}
+    if(t.id==='scRef'){refresh(true);return;}
+    if(t.id==='scMoreBtn'){St.lim+=30;paintFeed();g('scMoreBtn').blur();return;}
+    if(t.id==='scMoreP'){loadMore();return;}
+  });
+  g('scQ').addEventListener('input',e=>{St.q=e.target.value;St.lim=30;paintFeed();});
+  g('scPQ').addEventListener('input',e=>{St.pq=e.target.value;paintPeople();});
+  let timer=0;
+  const tick=()=>{if(document.body.dataset.page==='social'&&document.visibilityState==='visible')refresh(false);};
+  window.__socialOpen=()=>{paintAll();if(!St.at||Date.now()-St.at>45000)refresh(false);if(!timer)timer=setInterval(tick,60000);};
+  window.__social={PEOPLE,St,build};
 })();
 
   /* ---------- Chart terminal (MT5 style): full-screen chart with trading, drawings, 28 indicators, draggable SL/TP ---------- */
