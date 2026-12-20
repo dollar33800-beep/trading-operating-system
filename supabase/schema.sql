@@ -42,3 +42,16 @@ create policy "zp_select_own" on public.zarvex_profiles for select to authentica
 create policy "zp_insert_own" on public.zarvex_profiles for insert to authenticated with check ((select auth.uid()) = user_id);
 create policy "zp_update_own" on public.zarvex_profiles for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 create policy "zp_delete_own" on public.zarvex_profiles for delete to authenticated using ((select auth.uid()) = user_id);
+
+
+-- Per-user 24/7 AI bot (server-side). Worker: edge function tos-user-bots (cron every minute).
+create table if not exists public.tos_user_bots(
+ user_id uuid primary key references auth.users on delete cascade,
+ enabled boolean not null default false, close_req boolean not null default false,
+ capital numeric not null check (capital between 10 and 10000000),
+ cfg jsonb not null default '{"style":"balanced","risk":0.01,"syms":"ALL"}',
+ state jsonb, journal jsonb, rev int not null default 0,
+ started_at timestamptz, last_run bigint, updated_at timestamptz default now());
+alter table public.tos_user_bots enable row level security;
+-- users may only read their own row; all writes go through security-definer RPCs:
+-- tos_bot_start(amount, cfg), tos_bot_stop(), tos_bot_set_capital(amount), tos_bot_set_cfg(cfg)
