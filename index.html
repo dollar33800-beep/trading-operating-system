@@ -815,6 +815,12 @@ html.tm-lock,html.tm-lock body{overflow:hidden}
 .tm-nav button{background:none;border:0;color:#cfd5e6;padding:8px 2px 9px;font-size:13px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;position:relative}
 .tm-nav button i{font-style:normal;font-size:20px}.tm-nav button.on{color:#4fa3ff}
 .tm-nav b{position:absolute;top:4px;left:55%;background:#2d6cdf;color:#fff;border-radius:8px;font-size:10px;padding:0 5px}.tm-nav b:empty{display:none}
+
+.ot-s.fu,.ot-b.fu{animation:otU .55s ease-out}.ot-s.fd,.ot-b.fd{animation:otD .55s ease-out}
+@keyframes otU{0%{background:#22c58b;color:#fff}100%{background:#cfd2d8;color:#111}}
+@keyframes otD{0%{background:#f0545b;color:#fff}100%{background:#cfd2d8;color:#111}}
+#term .tm-zoom{right:auto;left:8px;flex-direction:row;bottom:30px;opacity:.75}
+#term .tm-zoom button{width:30px;height:30px}
 </style>
 </head>
 <body class="locked">
@@ -1579,7 +1585,7 @@ const Local=(()=>{
   const W={sock:null,ok:false,i:0,retry:0,streams:new Set(),last:0,opened:0,id:1};
   const wsSend=o=>{if(W.sock&&W.sock.readyState===1)W.sock.send(JSON.stringify(o));};
   const wsSub=l=>{l.forEach(s=>W.streams.add(s));wsSend({method:'SUBSCRIBE',params:l,id:W.id++});};
-  const wsUnsub=l=>{l.forEach(s=>W.streams.delete(s));wsSend({method:'UNSUBSCRIBE',params:l,id:W.id++});};
+  let WSYM=null;const wsUnsub=l=>{l.forEach(s=>W.streams.delete(s));wsSend({method:'UNSUBSCRIBE',params:l,id:W.id++});};
   function wsOpen(){let ws;try{ws=new WebSocket(WSH[W.i%WSH.length]+'/stream');}catch(e){return wsRetry();}
     W.sock=ws;
     ws.onopen=()=>{W.ok=true;W.retry=0;W.last=Date.now();const again=W.opened++>0;wsSend({method:'SUBSCRIBE',params:[...W.streams],id:W.id++});if(again)reconcile();};
@@ -1846,7 +1852,7 @@ const Local=(()=>{
   const hasData=()=>DB.acct.fills.length>0||DB.acct.pos.length>0||DB.bots.length>0||DB.acct.realized!==0;
   function importDB(d){if(!d||!d.acct||!Array.isArray(d.acct.pos))throw err('Cloud data is not valid');DB=d;DB.nid=DB.nid||1;DB.bots=DB.bots||[];DB.sigs=DB.sigs||[];stratInit();PC.clear();statCache.clear();botCool.clear();lastSig.clear();try{localStorage.setItem(KEY,JSON.stringify(DB));}catch(e){}if(active())wake();}
   function resetDB(){DB={acct:{cash:CASH0,realized:0,hold:{...HOLD0},pos:[],fills:[]},bots:[],nid:1,sigs:[],lastSeen:Date.now()};stratInit();PC.clear();statCache.clear();botCool.clear();lastSig.clear();try{localStorage.setItem(KEY,JSON.stringify(DB));}catch(e){}}
-  return{setCloudBot:(row,j)=>{if(!CBON&&active()){try{stopBot();}catch(e){}}CBON=true;CB=row;if(j!==undefined)CBJ=j;},cloudOff:()=>{CBON=false;CB=null;CBJ=null;},cloudJournal:()=>CBJ,start,sub,api,klines,hasData,importDB,reset:resetDB,exportDB:()=>{DB.lastSeen=Date.now();return JSON.parse(JSON.stringify(DB));},onSave:f=>{hook=f;},gap:()=>gapCheck().catch(()=>{}),hasOpen:()=>DB.acct.pos.length>0||!!active()};
+  return{watch:sy=>{if(!M[sy])return;if(WSYM&&WSYM!==sy&&WSYM!==cur.sym)wsUnsub([WSYM.toLowerCase()+'@aggTrade']);WSYM=sy;if(sy!==cur.sym)wsSub([sy.toLowerCase()+'@aggTrade']);},unwatch:()=>{if(WSYM&&WSYM!==cur.sym)wsUnsub([WSYM.toLowerCase()+'@aggTrade']);WSYM=null;},last:sy=>(M[sy]&&M[sy].last)||0,setCloudBot:(row,j)=>{if(!CBON&&active()){try{stopBot();}catch(e){}}CBON=true;CB=row;if(j!==undefined)CBJ=j;},cloudOff:()=>{CBON=false;CB=null;CBJ=null;},cloudJournal:()=>CBJ,start,sub,api,klines,hasData,importDB,reset:resetDB,exportDB:()=>{DB.lastSeen=Date.now();return JSON.parse(JSON.stringify(DB));},onSave:f=>{hook=f;},gap:()=>gapCheck().catch(()=>{}),hasOpen:()=>DB.acct.pos.length>0||!!active()};
 })();
 
 /* ---------- AI auto trader UI (server-side bot; this page only shows it and sends commands) ---------- */
@@ -2678,7 +2684,7 @@ setInterval(()=>{const d=new Date(),o=-d.getTimezoneOffset(),sg=o>=0?'+':'−',a
   /* ===== helpers ===== */
   const msOf=()=>tfMsOf(T.tf),A0=()=>T.arr.length?T.arr[0].t:0;
   const idxOfT=t=>(t-A0())/msOf(),tOfIdx=i=>Math.round(A0()+i*msOf());
-  const live=()=>{const t=S.tickers[T.sym];return t&&t.c?t.c:(T.arr.length?T.arr[T.arr.length-1].c:0);};
+  const live=()=>{let v=0;try{if(MODE==='local')v=Local.last(T.sym);}catch(e){}if(v)return v;const t=S.tickers[T.sym];return t&&t.c?t.c:(T.arr.length?T.arr[T.arr.length-1].c:0);};
   const posList=()=>((S.pf&&S.pf.positions)||[]).filter(p=>p.sym===T.sym);
   const DK=()=>'tos_draw_'+T.sym;
   const loadDraws=()=>{try{T.draws=JSON.parse(localStorage.getItem(DK())||'[]');}catch(e){T.draws=[];}T.sel=-1;T.cur=null;};
@@ -2687,9 +2693,10 @@ setInterval(()=>{const d=new Date(),o=-d.getTimezoneOffset(),sg=o>=0?'+':'−',a
   /* ===== data ===== */
   const toObj=k=>Array.isArray(k)?{t:k[0],o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5]}:{t:k.t,o:+k.o,h:+k.h,l:+k.l,c:+k.c,v:+k.v};
   async function load(){
+    try{if(MODE==='local')Local.watch(T.sym);}catch(e){}
     const my=T.sym+'|'+T.tf;T.loading=true;T.arr=[];T.more=true;msg('Loading '+T.sym+' '+T.tf+'…');T.dirty=true;
     try{const k=await klinesAPI(T.sym,T.tf,700);if(T.sym+'|'+T.tf!==my)return;T.arr=k.map(toObj);}catch(e){msg('Could not load candles. Check your connection.',4000);T.loading=false;return;}
-    T.loading=false;msg('');T.r=T.arr.length+Math.round(T.n*.12);T.calcKey='';T.dirty=true;
+    T.loading=false;msg('');T.r=T.arr.length+Math.round(T.n*.15);T.calcKey='';T.dirty=true;
   }
   async function older(){
     if(T.loading||!T.more||!T.arr.length)return;T.loading=true;const my=T.sym+'|'+T.tf;
@@ -2770,7 +2777,7 @@ setInterval(()=>{const d=new Date(),o=-d.getTimezoneOffset(),sg=o>=0?'+':'−',a
     /* candles / line */
     if(cfg.type==='line'){ctx.strokeStyle='#4fa3ff';ctx.lineWidth=1.8;ctx.beginPath();let f=true;for(let i=i0;i<=i1;i++){const x=X(i),y=Y(a[i].c);f?ctx.moveTo(x,y):ctx.lineTo(x,y);f=false;}ctx.stroke();
       const g=ctx.createLinearGradient(0,0,0,LY.mainH);g.addColorStop(0,'rgba(79,163,255,.22)');g.addColorStop(1,'rgba(79,163,255,0)');ctx.lineTo(X(i1),LY.mainH);ctx.lineTo(X(i0),LY.mainH);ctx.closePath();ctx.fillStyle=g;ctx.fill();}
-    else{const w=Math.max(1,Math.min(bw*.72,22));for(let i=i0;i<=i1;i++){const k=a[i],up=k.c>=k.o,col=up?UPC:DNC,x=X(i),yo=Y(k.o),yc=Y(k.c);ctx.strokeStyle=col;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(Math.round(x)+.5,Y(k.h));ctx.lineTo(Math.round(x)+.5,Y(k.l));ctx.stroke();
+    else{const w=Math.max(1,Math.min(bw*.8,26));for(let i=i0;i<=i1;i++){const k=a[i],up=k.c>=k.o,col=up?UPC:DNC,x=X(i),yo=Y(k.o),yc=Y(k.c);ctx.strokeStyle=col;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(Math.round(x)+.5,Y(k.h));ctx.lineTo(Math.round(x)+.5,Y(k.l));ctx.stroke();
       const top=Math.min(yo,yc),hh=Math.max(1,Math.abs(yc-yo));if(cfg.type==='hollow'&&up){ctx.strokeStyle=col;ctx.strokeRect(Math.round(x-w/2)+.5,top,Math.max(1,Math.round(w)),hh);}else{ctx.fillStyle=col;ctx.fillRect(Math.round(x-w/2),top,Math.max(1,Math.round(w)),hh);}}}
     /* overlay lines + dots */
     for(const id of cfg.ind){const c=T.calc[id];if(!c)continue;
@@ -2939,7 +2946,8 @@ setInterval(()=>{const d=new Date(),o=-d.getTimezoneOffset(),sg=o>=0?'+':'−',a
   const lotStep=()=>{const p=live();return p>10000?.01:p>1000?.1:p>100?1:p>1?10:100;};
   const fmtLot=v=>String(+(+v).toPrecision(6));
   function lotNow(){if(!(ticket.lot>0))ticket.lot=lotStep()*10;return ticket.lot;}
-  function syncOT(){const px=live(),t=px?pf2(px):'—';$t('tmSellP').textContent=t;$t('tmBuyP').textContent=t;const li=$t('tmLot');if(document.activeElement!==li)li.value=fmtLot(lotNow());}
+  let lastPx=0;function flash(c){for(const id of['tmSell','tmBuy']){const b=$t(id);b.classList.remove('fu','fd');void b.offsetWidth;b.classList.add(c);}}
+  function syncOT(){const px=live(),t=px?pf2(px):'—';if(px&&lastPx&&px!==lastPx)flash(px>lastPx?'fu':'fd');if(px)lastPx=px;$t('tmSellP').textContent=t;$t('tmBuyP').textContent=t;const li=$t('tmLot');if(document.activeElement!==li)li.value=fmtLot(lotNow());}
   function setLot(v){const st=lotStep();v=Math.max(st/10,+v||st);ticket.lot=+(+v).toPrecision(6);try{localStorage.setItem('tos_lot',ticket.lot);}catch(e){}$t('tmLot').value=fmtLot(ticket.lot);}
   $t('tmLm').onclick=()=>setLot(lotNow()-lotStep());$t('tmLp').onclick=()=>setLot(lotNow()+lotStep());
   $t('tmLot').onchange=e=>setLot(parseFloat(e.target.value));
@@ -2982,10 +2990,10 @@ setInterval(()=>{const d=new Date(),o=-d.getTimezoneOffset(),sg=o>=0?'+':'−',a
   async function loadHist(){try{const r=await api('/api/fills');T.hist=(r.fills||[]).slice().sort((a,b)=>b.closed-a.closed);panelKey='';if(T.page==='hist')renderPage(true);}catch(e){}}
   /* ===== open / close ===== */
   function openTerm(sym,tf){
-    T.sym=sym||S.sym||'BTCUSDT';T.tf=TFL.some(x=>x[0]===(tf||S.tf))?(tf||S.tf):'15m';T.open=true;el.hidden=false;document.documentElement.classList.add('tm-lock');
+    T.sym=sym||S.sym||'BTCUSDT';T.tf=TFL.some(x=>x[0]===(tf||S.tf))?(tf||S.tf):'15m';T.open=true;T.n=innerWidth<600?55:100;el.hidden=false;document.documentElement.classList.add('tm-lock');
     loadDraws();syncTop();syncTools();size();T.pend={sl:0,tp:0};load();setPage('chart');history.pushState({tm:1},'');T.loop=T.loop||requestAnimationFrame(loop);
   }
-  function closeTerm(fromPop){if(!T.open)return;T.open=false;el.hidden=true;document.documentElement.classList.remove('tm-lock');T.cross=null;T.cur=null;if(!fromPop&&history.state&&history.state.tm)history.back();}
+  function closeTerm(fromPop){if(!T.open)return;try{if(MODE==='local')Local.unwatch();}catch(e){}T.open=false;el.hidden=true;document.documentElement.classList.remove('tm-lock');T.cross=null;T.cur=null;if(!fromPop&&history.state&&history.state.tm)history.back();}
   $t('tmX').onclick=()=>closeTerm();
   addEventListener('popstate',()=>{if(T.open)closeTerm(true);});
   document.addEventListener('keydown',e=>{if(!T.open)return;if(e.key==='Escape'){if(!$t('tmModal').hidden)$t('tmModal').hidden=true;else if(T.tool!=='cursor'){T.tool='cursor';T.cur=null;syncTools();T.dirty=true;}else closeTerm();}
@@ -2996,7 +3004,8 @@ setInterval(()=>{const d=new Date(),o=-d.getTimezoneOffset(),sg=o>=0?'+':'−',a
   let lastT=0,secT=0;
   function loop(ts){
     requestAnimationFrame(loop);if(!T.open)return;
-    if(ts-secT>1000){secT=ts;tick();refreshTail();renderPage();syncOT();if(T.page==='hist'&&S.pf&&S.pf.nf!==T.histN){T.histN=S.pf.nf;loadHist();}T.dirty=true;}
+    {const pv=T.arr.length?T.arr[T.arr.length-1].c:0;tick();const nv=T.arr.length?T.arr[T.arr.length-1].c:0;if(nv!==pv)T.dirty=true;syncOT();}
+    if(ts-secT>1000){secT=ts;tick();refreshTail();renderPage();if(T.page==='hist'&&S.pf&&S.pf.nf!==T.histN){T.histN=S.pf.nf;loadHist();}T.dirty=true;}
     if(T.dirty&&ts-lastT>14){lastT=ts;T.dirty=false;try{draw();}catch(e){console.error(e);}syncTools();}
   }
 })();
