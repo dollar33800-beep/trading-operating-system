@@ -212,15 +212,15 @@ function getPrep(sym:string,now:number){
       return{P,t:a[a.length-1].t,H:{b1:Brain.htfBiasArr(p1)[p1.n-1],b4:Brain.htfBiasArr(p4)[p4.n-1]}};
     }catch(e){return null;}})();
   return prepCache[sym];}
-async function getDec(sym:string,style:string,now:number){
-  const k=sym+'|'+style;if(decCache[k])return decCache[k];
+async function getDec(sym:string,style:string,now:number,off:string[]){
+  const k=sym+'|'+style+'|'+off.join(',');if(decCache[k])return decCache[k];
   const pr=await getPrep(sym,now);if(!pr)return null;
-  const d=Brain.decide(pr.P,pr.P.n-1,pr.H,{style,off:[]},{bt:{},live:{}});
+  const d=Brain.decide(pr.P,pr.P.n-1,pr.H,{style,off},{bt:{},live:{}});
   return decCache[k]={d,t:pr.t,atr:pr.P.atr[pr.P.n-1],rg:d.regime?d.regime.type+' / '+d.regime.vol+' vol':''};}
-async function scanUser(S:any,now:number,syms:string[],style:string){
+async function scanUser(S:any,now:number,syms:string[],style:string,off:string[]){
   const want=Math.floor(now/TFMS)*TFMS-TFMS;
   for(const sym of syms.filter(s=>S.last[s]!==want)){
-    const r=await getDec(sym,style,now);if(!r)continue;
+    const r=await getDec(sym,style,now,off);if(!r)continue;
     const{d,t,atr,rg}=r,first=S.last[sym]===undefined;if(t<=(S.last[sym]||0))continue;S.last[sym]=t;
     if(first||now-(t+TFMS)>6e5)continue;
     if(S.pos.some((x:any)=>x.sym===sym))continue;
@@ -231,13 +231,14 @@ async function scanUser(S:any,now:number,syms:string[],style:string){
 async function runRow(row:any,now:number,prices:any){
   const cfg=row.cfg||{},style=['conservative','balanced','active'].includes(cfg.style)?cfg.style:'balanced',risk=Math.min(.02,Math.max(.0025,+cfg.risk||.01));
   const syms=Array.isArray(cfg.syms)?cfg.syms.filter((s:string)=>SYMS.includes(s)):SYMS;if(!syms.length)syms.push(...SYMS);
+  const ids=Brain.STRATS.map((s:any)=>s.id),sel=Array.isArray(cfg.strats)?cfg.strats.filter((x:string)=>ids.includes(x)):[],off=sel.length?ids.filter((x:string)=>!sel.includes(x)):[];
   const stopping=!row.enabled&&row.close_req;
   const S:any=row.state?{...row.state,...(row.journal||{trades:[],dec:[],strat:{}})}:fresh(now,+row.capital);
   S.trades=S.trades||[];S.dec=S.dec||[];S.strat=S.strat||{};S.style=style;S.risk=risk;S.px={...(S.px||{}),...prices};
   if(row.enabled&&now-(S.lastRun||0)<25000)return;
   const rk=S.rk;if(rk.day!==utcDay(now)){rk.day=utcDay(now);rk.d0=equity(S);rk.today=0;}
   if(stopping){for(const p of S.pos.slice())closePos(S,p,S.px[p.sym]||p.entry,'STOPPED BY USER',now,true);}
-  else{await managePositions(S,now);await scanUser(S,now,syms,style);}
+  else{await managePositions(S,now);await scanUser(S,now,syms,style,off);}
   S.eq=equity(S);S.lastRun=now;
   if(!S.curve)S.curve=[];if(!S.curve.length||now-S.curve[S.curve.length-1][0]>=6e5){S.curve.push([now,Math.round(S.eq*100)/100]);if(S.curve.length>300)S.curve.shift();}
   const{trades,dec,strat,_j,...core}=S;
@@ -252,8 +253,8 @@ Deno.serve(async()=>{
     const{data:rows,error}=await sb.from('tos_user_bots').select('user_id,enabled,close_req,capital,cfg,state,journal,rev').or('enabled.eq.true,close_req.eq.true').limit(300);
     if(error)throw error;if(!rows||!rows.length)return json({idle:true});
     const prices:any={};for(const x of await jget('/api/v3/ticker/price?symbols='+encodeURIComponent(JSON.stringify(SYMS))))prices[x.symbol]=+x.price;
-    let ok=0,bad=0;
-    for(const row of rows){if(Date.now()-now>110000)break;try{await runRow(row,now,prices);ok++;}catch(e){bad++;}}
-    return json({users:rows.length,ok,bad});
-  }catch(e){return json({error:String(e)},500);}
+    let ok=0,bad=0,msg='';
+    for(const row of rows){if(Date.now()-now>110000)break;try{await runRow(row,now,prices);ok++;}catch(e){bad++;msg=e&&e.message?e.message:JSON.stringify(e);}}
+    return json({users:rows.length,ok,bad,msg});
+  }catch(e){return json({error:e&&e.message?e.message:JSON.stringify(e)},500);}
 });
