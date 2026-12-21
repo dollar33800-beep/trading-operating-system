@@ -295,7 +295,7 @@ html,body{overflow-x:hidden;max-width:100vw}
 .brand small{font-size:8.5px;letter-spacing:.3em;margin-top:2px}
 .chartcard{height:600px;align-self:start}
 @media(min-width:1180px){.chartcard{height:clamp(520px,calc(100vh - 150px),680px);min-height:0}}
-@media(max-width:700px){.brand small{display:block;font-size:7.5px;letter-spacing:.2em}.brand b{font-size:14px}.chartcard{height:470px}.top-r{max-width:100%;gap:6px;flex-wrap:wrap;justify-content:flex-end}.top .tabs{order:3;flex:1 1 100%}#cloudTx{display:none}.stat{padding:6px 9px}.gtheme{width:38px;height:38px}.user{padding:4px 10px 4px 4px}.user em{display:none}}
+@media(max-width:700px){.top .tabs button{flex:1 1 0;padding:9px 4px;font-size:13px;text-align:center}.brand small{display:block;font-size:7.5px;letter-spacing:.2em}.brand b{font-size:14px}.chartcard{height:470px}.top-r{max-width:100%;gap:6px;flex-wrap:wrap;justify-content:flex-end}.top .tabs{order:3;flex:1 1 100%}#cloudTx{display:none}.stat{padding:6px 9px}.gtheme{width:38px;height:38px}.user{padding:4px 10px 4px 4px}.user em{display:none}}
 .user b{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gavatar img{width:76px;height:76px;border-radius:20px;display:block;box-shadow:4px 5px 10px var(--sh-d),-3px -3px 8px var(--sh-l)}
 .a-trades{grid-area:trades;--d:.3s}
@@ -924,6 +924,8 @@ body:not([data-page=social]) #pgSocial{display:none}
 body[data-page=social] .grid,body[data-page=social] .mkbar{position:absolute!important;left:-12000px!important;top:0;width:calc(100vw - 24px);visibility:hidden;pointer-events:none}
 body[data-page=social] #pgHome{display:none}
 #pgSocial{max-width:1000px;margin:0 auto;padding:2px 2px 40px}
+#pgNews,#pgSocial,#pgVideo{min-width:0;width:100%;max-width:1000px;box-sizing:border-box}
+#pgNews>.nw,#pgSocial>.nw,#pgVideo>.nw{min-width:0;max-width:100%}
 .sc-tag{white-space:normal}
 #sc,#sc *{min-width:0}#pgSocial{overflow-x:clip}#sc{max-width:100%}.sc-card,.sc-pr{max-width:100%}.sc-tx,.sc-tx a,.sc-who small{overflow-wrap:anywhere;word-break:break-word}.sc-who b,.sc-who small{max-width:100%}.nw-h p.sc-tag{color:var(--tx);opacity:.85}
 .sc-card{padding-left:17px}.sc-top{display:flex;align-items:center;gap:10px;margin-bottom:9px}
@@ -944,7 +946,7 @@ body[data-page=video] #pgHome{display:none}
 #pgVideo{max-width:1000px;margin:0 auto;padding:2px 2px 40px}
 #vdQ,#vdUrl{flex:1;min-width:0;border:0;border-radius:13px;padding:12px 14px;color:var(--tx);font:600 14px/1 var(--font,system-ui);background:var(--bg2);box-shadow:inset 2px 2px 5px var(--sh-d),inset -2px -2px 5px var(--sh-l);outline:none}
 .nw-c small{opacity:.6;margin-left:3px;font-weight:700}
-.vd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.vd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:16px}
 .vd-card{border-radius:17px;overflow:hidden;cursor:pointer;background:var(--surf1);box-shadow:4px 5px 12px var(--sh-d),-3px -3px 9px var(--sh-l);outline:none;transition:transform .15s}
 .vd-card:active{transform:scale(.985)}.vd-card:focus-visible{outline:2px solid var(--cyan)}
 .vd-th{position:relative;aspect-ratio:16/9;background:var(--bg2);overflow:hidden}.vd-th img{width:100%;height:100%;object-fit:cover;display:block}
@@ -953,7 +955,6 @@ body[data-page=video] #pgHome{display:none}
 .vd-bd{padding:12px 14px 13px}.vd-bd h3{margin:0 0 5px;font:800 14.5px/1.35 var(--font,system-ui);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .vd-bd p{margin:0 0 8px;color:var(--mut);font:500 12.5px/1.5 var(--font,system-ui);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .vd-mt{display:flex;align-items:center;justify-content:space-between;color:var(--mut);font:700 11px/1 var(--font,system-ui)}.vd-rm{border:0;background:none;color:var(--dn,#f0545b);font:800 11px/1 var(--font,system-ui);cursor:pointer;padding:4px}
-.vd-add{display:flex;flex-direction:column;gap:8px}.vd-addr{display:flex;gap:8px;flex-wrap:wrap}.vd-addr select{border:0;border-radius:13px;padding:11px;color:var(--tx);background:var(--bg2);font:700 13px var(--font,system-ui);box-shadow:inset 2px 2px 5px var(--sh-d),inset -2px -2px 5px var(--sh-l)}
 .vd-btn{border:0;cursor:pointer;padding:11px 16px;border-radius:12px;color:var(--tx);font:800 12.5px/1 var(--font,system-ui);background:linear-gradient(145deg,var(--surf1),var(--surf2));box-shadow:3px 4px 8px var(--sh-d),-2px -2px 6px var(--sh-l);white-space:nowrap}
 .vd-ov{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(5,8,16,.82);backdrop-filter:blur(8px);overflow:auto}
 .vd-ov[hidden],.vd-load[hidden],.vd-err[hidden]{display:none!important}
@@ -965,6 +966,7 @@ body[data-page=video] #pgHome{display:none}
 .vd-sp{width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,255,255,.25);border-top-color:var(--cyan,#7b95ff);animation:nwspin .9s linear infinite}
 .vd-info{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;padding:14px 16px 16px}.vd-info h3{margin:0 0 4px;font:800 16px/1.35 var(--font,system-ui)}.vd-info small{color:var(--mut);font:700 11.5px/1.3 var(--font,system-ui)}.vd-info p{margin:8px 0 0;color:var(--mut);font:500 13px/1.55 var(--font,system-ui)}
 body.vd-lock{overflow:hidden}
+@media(min-width:701px) and (max-width:1100px){.top{flex-wrap:wrap}.top-r{max-width:100%;flex-wrap:wrap;justify-content:flex-end;margin-left:auto}.top .tabs{order:3;flex:1 1 100%}.top .tabs button{flex:1 1 0;text-align:center}}
 </style>
 </head>
 <body class="locked">
@@ -1071,9 +1073,7 @@ body.vd-lock{overflow:hidden}
  <div class="nw-chips" id="vdChips"></div>
  <div class="nw-bar"><input id="vdQ" type="search" placeholder="Search videos…" autocomplete="off"></div>
  <div id="vdGrid" class="vd-grid"></div><button id="vdMore" class="nw-more" hidden>Load more</button>
- <div class="nw-panel vd-add"><b>Add a video</b><span class="nw-mut">Paste a YouTube link or ID. Saved on this device. To publish for everyone, add it to <code>videos.js</code>.</span>
-  <div class="vd-addr"><input id="vdUrl" placeholder="https://www.youtube.com/watch?v=…" autocomplete="off"><select id="vdCat"></select><button id="vdAdd" class="vd-btn">Add</button></div><span id="vdMsg" class="nw-mut"></span></div>
- <p class="nw-note">Videos are hosted and delivered by YouTube and play here through YouTube's official embedded player. The player loads only when you open a video. Only videos whose owners allow embedding can play.</p>
+  <p class="nw-note">Videos are hosted and delivered by YouTube and play here through YouTube's official embedded player. The player loads only when you open a video. Only videos whose owners allow embedding can play.</p>
  <div class="vd-ov" id="vdOv" hidden role="dialog" aria-modal="true" aria-label="Video player"><div class="vd-box">
   <div class="vd-frame" id="vdFrame"><div id="vdPl"></div></div>
   <div class="vd-load" id="vdLoad" hidden><i class="vd-sp"></i><span>Loading player…</span></div>
@@ -3470,7 +3470,7 @@ Christian Stocker|Chancellor of Austria|AT||3|EUR|`;
     if(h==='youtu.be')return (u.pathname.slice(1).match(/^[A-Za-z0-9_-]{11}/)||[])[0]||'';
     if(/youtube(-nocookie)?\.com$/.test(h)){const v=u.searchParams.get('v');if(v&&/^[A-Za-z0-9_-]{11}$/.test(v))return v;const m=u.pathname.match(/\/(embed|shorts|live|v)\/([A-Za-z0-9_-]{11})/);if(m)return m[2];}}catch(e){}return '';};
   let cat=ld(FK,'all'),q='',lim=12;
-  const all=()=>{const base=(window.TOS_VIDEOS||[]).concat(ld(MY,[]));const seen=new Set();return base.filter(v=>v&&idOf(v.id)&&!seen.has(v.id)&&seen.add(v.id)).map(v=>Object.assign({},v,{mine:ld(MY,[]).some(m=>m.id===v.id)})).sort((a,b)=>String(b.date).localeCompare(String(a.date)));};
+  const all=()=>{const base=window.TOS_VIDEOS||[];const seen=new Set();return base.filter(v=>v&&idOf(v.id)&&!seen.has(v.id)&&seen.add(v.id)).sort((a,b)=>String(b.date).localeCompare(String(a.date)));};
   const dfmt=d=>{const t=Date.parse(d);return isNaN(t)?'':new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});};
   const thumb=v=>v.thumb||`https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`;
   function paint(){
@@ -3480,10 +3480,10 @@ Christian Stocker|Chancellor of Austria|AT||3|EUR|`;
     let L=V.filter(v=>(cat==='all'||v.cat===cat)&&(!s||(v.title+' '+(v.desc||'')).toLowerCase().includes(s)));
     g('vdSub').textContent=`${V.length} videos · plays inside this site`;
     const el=g('vdGrid');
-    if(!L.length){el.innerHTML=`<div class="nw-empty">${V.length?'No videos in this category yet.':'No videos yet.'}<br>Add one below, or put it in <b>videos.js</b>.</div>`;g('vdMore').hidden=true;return;}
+    if(!L.length){el.innerHTML=`<div class="nw-empty">${V.length?'No videos in this category yet.':'No videos yet.'}<br>New videos are added by the site owner.</div>`;g('vdMore').hidden=true;return;}
     el.innerHTML=L.slice(0,lim).map(v=>`<article class="vd-card" data-v="${E(v.id)}" tabindex="0" role="button" aria-label="Play ${E(v.title)}">
       <div class="vd-th"><img src="${E(thumb(v))}" alt="" loading="lazy" decoding="async" onerror="if(!this.dataset.f){this.dataset.f=1;this.src='https://i.ytimg.com/vi/${E(v.id)}/mqdefault.jpg'}"><span class="vd-pl"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span><span class="vd-cat">${E(CN[v.cat]||v.cat||'Video')}</span></div>
-      <div class="vd-bd"><h3>${E(v.title)}</h3><p>${E(v.desc||'')}</p><div class="vd-mt"><span>${E(dfmt(v.date))}</span>${v.mine?`<button class="vd-rm" data-rm="${E(v.id)}">Remove</button>`:''}</div></div></article>`).join('');
+      <div class="vd-bd"><h3>${E(v.title)}</h3><p>${E(v.desc||'')}</p><div class="vd-mt"><span>${E(dfmt(v.date))}</span></div></div></article>`).join('');
     g('vdMore').hidden=L.length<=lim;
   }
   /* ---------- player (iframe loaded only on click) ---------- */
@@ -3511,33 +3511,17 @@ Christian Stocker|Chancellor of Austria|AT||3|EUR|`;
     }catch(e){showErr('This video is unavailable.');}
   }
   function close(){cur=null;destroy();g('vdOv').hidden=true;document.body.classList.remove('vd-lock');try{lastFocus&&lastFocus.focus&&lastFocus.focus();}catch(e){}}
-  /* ---------- add by link (saved on this device) ---------- */
-  async function add(){
-    const id=idOf(g('vdUrl').value);const msg=g('vdMsg');
-    if(!id){msg.textContent='Paste a valid YouTube link or 11-character video ID.';return;}
-    const mine=ld(MY,[]);if(all().some(v=>v.id===id)){msg.textContent='That video is already in the list.';return;}
-    msg.textContent='Checking video…';let title='YouTube video '+id,by='';
-    try{const r=await fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent('https://www.youtube.com/watch?v='+id));
-      if(r.status===401||r.status===403){msg.textContent='This video does not allow embedding on other sites.';return;}
-      if(r.status===404){msg.textContent='Video not found or private.';return;}
-      if(r.ok){const j=await r.json();title=j.title||title;by=j.author_name||'';}}catch(e){}
-    const c=g('vdCat').value;mine.push({id,cat:c,date:new Date().toISOString().slice(0,10),title,desc:by?'From '+by:'Added by you'});sv(MY,mine);
-    g('vdUrl').value='';msg.textContent='Added. It is saved on this device only — put it in videos.js to publish for everyone.';cat=c;paint();
-  }
   root.addEventListener('click',e=>{
-    const rm=e.target.closest('[data-rm]');if(rm){e.stopPropagation();sv(MY,ld(MY,[]).filter(v=>v.id!==rm.dataset.rm));paint();return;}
     const c=e.target.closest('[data-c]');if(c){cat=c.dataset.c;lim=12;sv(FK,cat);paint();return;}
     const card=e.target.closest('.vd-card');if(card){open(card.dataset.v);return;}
     const t=e.target;
     if(t.id==='vdMore'){lim+=12;paint();return;}
-    if(t.id==='vdAdd'){add();return;}
     if(t.closest('#vdClose')||t.id==='vdOv'){close();return;}
     if(t.closest('#vdRetry')&&cur){open(cur.id);return;}
   });
   root.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('vd-card')){e.preventDefault();open(e.target.dataset.v);}if(e.key==='Escape'&&cur)close();});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cur)close();});
   g('vdQ').addEventListener('input',e=>{q=e.target.value;lim=12;paint();});
-  g('vdCat').innerHTML=CATS.slice(1).map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
   window.__videoOpen=()=>paint();
   window.__videoClose=()=>{if(cur)close();};
 })();
