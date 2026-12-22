@@ -53,7 +53,7 @@ button{cursor:pointer;background:none;border:0}
 .pill{font-size:10px;padding:2px 8px;border-radius:20px;border:1px solid var(--up);color:var(--up);display:inline-flex;gap:5px;align-items:center}
 .pill.live::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--up);animation:pulse 1.4s infinite}
 .body{padding:4px 14px 14px}
-.a-acct{grid-area:acct;--d:.05s}.a-chart{grid-area:chart;--d:0s}.a-sig{grid-area:sig;--d:.1s}.a-pulse{grid-area:pulse;--d:.15s}.a-tick{grid-area:tick;--d:.2s}.a-watch{grid-area:watch;--d:.25s}.a-book{grid-area:book;--d:.3s}.a-bot{grid-area:bot;--d:.32s}
+.a-acct{grid-area:acct;--d:.05s}.a-chart{grid-area:chart;--d:0s}.a-sig{grid-area:tick;--d:.1s}.a-pulse{grid-area:pulse;--d:.15s}.a-tick{grid-area:sig;--d:.2s}.a-watch{grid-area:watch;--d:.25s}.a-book{grid-area:book;--d:.3s}.a-bot{grid-area:bot;--d:.32s}
 .bottom{grid-area:bottom;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(270px,1fr))}
 .bottom .card{height:250px;display:flex;flex-direction:column}
 .bottom .body{flex:1;min-height:0;position:relative;padding-top:0}
@@ -295,7 +295,7 @@ html,body{overflow-x:hidden;max-width:100vw}
 .brand small{font-size:8.5px;letter-spacing:.3em;margin-top:2px}
 .chartcard{height:600px;align-self:start}
 @media(min-width:1180px){.chartcard{height:clamp(520px,calc(100vh - 150px),680px);min-height:0}}
-@media(max-width:700px){.top .tabs button{flex:1 1 0;padding:9px 4px;font-size:13px;text-align:center}.brand small{display:block;font-size:7.5px;letter-spacing:.2em}.brand b{font-size:14px}.chartcard{height:470px}.top-r{max-width:100%;gap:6px;flex-wrap:wrap;justify-content:flex-end}.top .tabs{order:3;flex:1 1 100%}#cloudTx{display:none}.stat{padding:6px 9px}.gtheme{width:38px;height:38px}.user{padding:4px 10px 4px 4px}.user em{display:none}}
+@media(max-width:700px){.top .tabs button{flex:1 1 0;padding:9px 4px;font-size:13px;text-align:center}.brand small{display:block;font-size:7.5px;letter-spacing:.2em}.brand b{font-size:14px}.chartcard{height:540px}.top-r{max-width:100%;gap:6px;flex-wrap:wrap;justify-content:flex-end}.top .tabs{order:3;flex:1 1 100%}#cloudTx{display:none}.stat{padding:6px 9px}.gtheme{width:38px;height:38px}.user{padding:4px 10px 4px 4px}.user em{display:none}}
 .user b{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gavatar img{width:76px;height:76px;border-radius:20px;display:block;box-shadow:4px 5px 10px var(--sh-d),-3px -3px 8px var(--sh-l)}
 .a-trades{grid-area:trades;--d:.3s}
@@ -1223,7 +1223,7 @@ const compact=n=>{const a=Math.abs(n);return a>=1e9?(n/1e9).toFixed(2)+'B':a>=1e
 const pct=x=>(x>=0?'+':'')+x.toFixed(2)+'%';
 const flash=(el,d)=>{if(!el)return;el.classList.remove('fu','fd');void el.offsetWidth;el.classList.add(d>0?'fu':'fd');};
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;$('#toasts').appendChild(t);setTimeout(()=>t.classList.add('out'),3400);setTimeout(()=>t.remove(),3900);}
-const UP='#25e8a8',DN='#ff7b3a';const CROSS=()=>document.documentElement.dataset.theme==='light'?'rgba(40,55,100,.55)':'rgba(190,225,255,.5)';
+const UP='#26b99a',DN='#ef5350';const CROSS=()=>document.documentElement.dataset.theme==='light'?'rgba(40,55,100,.55)':'rgba(190,225,255,.5)';
 const nice=(range,target)=>{const raw=range/target,m=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/m;return(f<1.5?1:f<3?2:f<7?5:10)*m;};
 const TZ=-new Date().getTimezoneOffset()*60000;
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -1345,9 +1345,9 @@ class Chart{
     if(this.ind.ema){line(this.ema200,'rgba(181,123,255,.9)',1.3);line(this.ema50,'rgba(255,207,74,.95)',1.3);}
     if(this.ind.vwap)line(this.vwap,'rgba(255,150,60,.9)',1.2,[5,4]);
     // volume
-    const bw=Math.max(1,Math.floor(sp*0.7));ctx.fillStyle='rgba(37,232,168,.26)';ctx.beginPath();
+    const bw=Math.max(1,Math.floor(sp*0.7));ctx.fillStyle='rgba(38,185,154,.28)';ctx.beginPath();
     for(let i=i0;i<=i1;i++){const k=this.cd(i);if(k.c>=k.o){const h=vmax?k.v/vmax*vH:0;ctx.rect(Math.round(xOf(i)-bw/2),pH-4-h,bw,h);}}ctx.fill();
-    ctx.fillStyle='rgba(255,123,58,.26)';ctx.beginPath();
+    ctx.fillStyle='rgba(239,83,80,.28)';ctx.beginPath();
     for(let i=i0;i<=i1;i++){const k=this.cd(i);if(k.c<k.o){const h=vmax?k.v/vmax*vH:0;ctx.rect(Math.round(xOf(i)-bw/2),pH-4-h,bw,h);}}ctx.fill();
     // candles
     const lastK=this.cd(n-1);
@@ -1355,16 +1355,16 @@ class Chart{
       ctx.strokeStyle='#2ee6ff';ctx.lineWidth=2;ctx.lineJoin='round';ctx.shadowColor='#2ee6ff';ctx.shadowBlur=8;ctx.stroke();ctx.shadowBlur=0;
       ctx.lineTo(xOf(i1),cB);ctx.lineTo(xOf(i0),cB);const g=ctx.createLinearGradient(0,padT,0,cB);g.addColorStop(0,'rgba(46,230,255,.28)');g.addColorStop(1,'rgba(46,230,255,0)');ctx.fillStyle=g;ctx.fill();}
     else{
-      const P=()=>new Path2D(),bu=P(),bd=P(),wu=P(),wd=P(),rr=bw>6?Math.min(2.5,bw/4):0,hasRR=typeof Path2D.prototype.roundRect==='function';
+      const P=()=>new Path2D(),bu=P(),bd=P(),wu=P(),wd=P(),rr=0,hasRR=typeof Path2D.prototype.roundRect==='function';
       for(let i=i0;i<=i1;i++){const k=this.cd(i),x=xOf(i),xs=Math.round(x-bw/2),cx=Math.round(x)+.5,o=yP(k.o),c=yP(k.c),top=Math.min(o,c),h=Math.max(1,Math.abs(o-c)),u=k.c>=k.o,w=u?wu:wd,b=u?bu:bd;
         w.moveTo(cx,yP(k.h));w.lineTo(cx,yP(k.l));if(rr&&hasRR&&h>rr*2)b.roundRect(xs,top,bw,h,rr);else b.rect(xs,top,bw,h);}
       ctx.lineWidth=1;ctx.strokeStyle=UP;ctx.stroke(wu);ctx.strokeStyle=DN;ctx.stroke(wd);
       const gu=ctx.createLinearGradient(0,padT,0,cB),gd=ctx.createLinearGradient(0,padT,0,cB);gu.addColorStop(0,'#4dffc6');gu.addColorStop(1,'#12b585');gd.addColorStop(0,'#ffa05c');gd.addColorStop(1,'#e8531f');
-      if(this.mode==='hollow'){ctx.fillStyle=document.documentElement.dataset.theme==='light'?'#eaeef7':'#272b36';ctx.fill(bu);ctx.lineWidth=1.3;ctx.strokeStyle=UP;ctx.stroke(bu);}else{ctx.fillStyle=gu;ctx.fill(bu);}
-      ctx.fillStyle=gd;ctx.fill(bd);
+      if(this.mode==='hollow'){ctx.fillStyle=document.documentElement.dataset.theme==='light'?'#eaeef7':'#272b36';ctx.fill(bu);ctx.lineWidth=1.3;ctx.strokeStyle=UP;ctx.stroke(bu);}else{ctx.fillStyle=UP;ctx.fill(bu);}
+      ctx.fillStyle=DN;ctx.fill(bd);
       // glow on live candle
       const lx=xOf(n-1),u=lastK.c>=lastK.o,lt=yP(Math.max(lastK.o,lastK.c)),lh=Math.max(2,Math.abs(yP(lastK.o)-yP(lastK.c)));
-      ctx.shadowColor=u?UP:DN;ctx.shadowBlur=14;ctx.fillStyle=u?'#35f5b8':'#ff8f4d';ctx.fillRect(Math.round(lx-bw/2),lt,bw,lh);ctx.shadowBlur=0;}
+      }
     ctx.restore();
     // last price line
     const lp=lastK.c,ly=yP(lp),lu=lastK.c>=lastK.o,lc=lu?UP:DN;
@@ -3731,8 +3731,8 @@ Christian Stocker|Chancellor of Austria|AT||3|EUR|`;
   /* ===== layout + draw ===== */
   let W=0,H=0,dpr=1,LY={};
   function size(){const r=cv.parentNode.getBoundingClientRect();dpr=Math.min(2.5,devicePixelRatio||1);W=Math.max(50,r.width);H=Math.max(50,r.height);cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv.style.width=W+'px';cv.style.height=H+'px';T.dirty=true;}
-  let BGC='#21242d',GRID='rgba(140,152,180,.14)',TXC='#97a1bb',UPC='#22c58b',DNC='#f0545b',CRS='rgba(200,210,240,.5)',STR='#fff';
-  function themeCols(){const l=document.documentElement.dataset.theme==='light';BGC=l?'#f7f9fd':'#21242d';GRID=l?'rgba(110,125,160,.17)':'rgba(140,152,180,.14)';TXC=l?'#6b7794':'#97a1bb';UPC=l?'#12a36b':'#22c58b';DNC=l?'#e2562a':'#f0545b';CRS=l?'rgba(60,75,110,.55)':'rgba(200,210,240,.5)';STR=l?'#1f2a44':'#fff';}
+  let BGC='#21242d',GRID='rgba(140,152,180,.14)',TXC='#97a1bb',UPC='#26b5a0',DNC='#e8534c',CRS='rgba(200,210,240,.5)',STR='#fff';
+  function themeCols(){const l=document.documentElement.dataset.theme==='light';BGC=l?'#f7f9fd':'#21242d';GRID=l?'rgba(110,125,160,.17)':'rgba(140,152,180,.14)';TXC=l?'#6b7794':'#97a1bb';UPC=l?'#12957f':'#26b5a0';DNC=l?'#d9433d':'#e8534c';CRS=l?'rgba(60,75,110,.55)':'rgba(200,210,240,.5)';STR=l?'#1f2a44':'#fff';}
   const nice=v=>{const e=Math.pow(10,Math.floor(Math.log10(v))),f=v/e;return(f<1.5?1:f<3?2:f<7?5:10)*e;};
   const pf2=p=>{const a=Math.abs(p);return p.toLocaleString('en-US',{minimumFractionDigits:a>=1000?2:a>=10?3:a>=1?4:6,maximumFractionDigits:a>=1000?2:a>=10?3:a>=1?4:6});};
   const fmtT=(t,full)=>{const d=new Date(t),m=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()],hh=two(d.getHours())+':'+two(d.getMinutes());return T.tf==='1d'?d.getDate()+' '+m+(full?' '+d.getFullYear():''):(full?d.getDate()+' '+m+' ':'')+hh;};
@@ -3773,11 +3773,11 @@ Christian Stocker|Chancellor of Austria|AT||3|EUR|`;
     ctx.font='11px system-ui,-apple-system,sans-serif';ctx.textBaseline='middle';
     /* grid + price axis */
     const st=nice((hi-lo)/6);ctx.strokeStyle=GRID;ctx.lineWidth=1;ctx.fillStyle=TXC;ctx.textAlign='left';
-    for(let p=Math.ceil(lo/st)*st;p<hi;p+=st){const y=Math.round(Y(p))+.5;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(pw,y);ctx.stroke();ctx.fillText(pf2(p),pw+5,y);}
+    for(let p=Math.ceil(lo/st)*st;p<hi;p+=st){const y=Math.round(Y(p))+.5;ctx.setLineDash([2,4]);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(pw,y);ctx.stroke();ctx.setLineDash([]);ctx.fillText(pf2(p),pw+5,y);}
     /* time axis */
     const every=Math.max(1,Math.round(86/bw));ctx.textAlign='center';let lastDay=-1;
     for(let i=Math.max(0,Math.ceil(LY.left));i<=Math.min(a.length-1+Math.ceil(T.n),Math.floor(T.r));i+=1){
-      const t=i<a.length?a[i].t:tOfIdx(i);if(i%every)continue;const x=Math.round(X(i))+.5;ctx.strokeStyle=GRID;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H-LY.axB);ctx.stroke();
+      const t=i<a.length?a[i].t:tOfIdx(i);if(i%every)continue;const x=Math.round(X(i))+.5;ctx.strokeStyle=GRID;ctx.setLineDash([2,4]);ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H-LY.axB);ctx.stroke();ctx.setLineDash([]);
       const d=Math.floor(t/864e5);ctx.fillStyle=TXC;ctx.fillText(d!==lastDay&&T.tf!=='1d'?fmtT(t,true):fmtT(t),x,H-LY.axB/2);lastDay=d;}
     /* clip to price pane */
     ctx.save();ctx.beginPath();ctx.rect(0,0,pw,LY.mainH);ctx.clip();
@@ -3790,8 +3790,13 @@ Christian Stocker|Chancellor of Austria|AT||3|EUR|`;
     /* candles / line */
     if(cfg.type==='line'){ctx.strokeStyle='#4fa3ff';ctx.lineWidth=1.8;ctx.beginPath();let f=true;for(let i=i0;i<=i1;i++){const x=X(i),y=Y(a[i].c);f?ctx.moveTo(x,y):ctx.lineTo(x,y);f=false;}ctx.stroke();
       const g=ctx.createLinearGradient(0,0,0,LY.mainH);g.addColorStop(0,'rgba(79,163,255,.22)');g.addColorStop(1,'rgba(79,163,255,0)');ctx.lineTo(X(i1),LY.mainH);ctx.lineTo(X(i0),LY.mainH);ctx.closePath();ctx.fillStyle=g;ctx.fill();}
-    else{const w=Math.max(1,Math.min(bw*.8,26));for(let i=i0;i<=i1;i++){const k=a[i],up=k.c>=k.o,col=up?UPC:DNC,x=X(i),yo=Y(k.o),yc=Y(k.c);ctx.strokeStyle=col;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(Math.round(x)+.5,Y(k.h));ctx.lineTo(Math.round(x)+.5,Y(k.l));ctx.stroke();
-      const top=Math.min(yo,yc),hh=Math.max(1,Math.abs(yc-yo));if(cfg.type==='hollow'&&up){ctx.strokeStyle=col;ctx.strokeRect(Math.round(x-w/2)+.5,top,Math.max(1,Math.round(w)),hh);}else{ctx.fillStyle=col;ctx.fillRect(Math.round(x-w/2),top,Math.max(1,Math.round(w)),hh);}}}
+    else{const D=dpr;let bwd=Math.max(1,Math.round(Math.min(bw*.7,30)*D));if(bwd%2===0)bwd++;const hol=cfg.type==='hollow';
+      const sy=v=>Math.round(Y(v)*D);
+      for(let i=i0;i<=i1;i++){const k=a[i],up=k.c>=k.o,col=up?UPC:DNC,xc=Math.round(X(i)*D),yo=sy(k.o),yc=sy(k.c),yh=sy(k.h),yl=sy(k.l);
+        ctx.fillStyle=col;ctx.fillRect(xc/D,yh/D,1/D,Math.max(1,yl-yh+1)/D);
+        const t0=Math.min(yo,yc),hh=Math.max(1,Math.abs(yc-yo)),lx=(xc-(bwd-1)/2)/D;
+        if(hol&&up){ctx.fillRect(lx,t0/D,bwd/D,1/D);ctx.fillRect(lx,(t0+hh-1)/D,bwd/D,1/D);ctx.fillRect(lx,t0/D,1/D,hh/D);ctx.fillRect(lx+(bwd-1)/D,t0/D,1/D,hh/D);}
+        else ctx.fillRect(lx,t0/D,bwd/D,hh/D);}}
     /* overlay lines + dots */
     for(const id of cfg.ind){const c=T.calc[id];if(!c)continue;
       for(const ln of(c.lines||[])){if(REG[id].kind!=='ov')continue;ctx.strokeStyle=ln.col;ctx.lineWidth=ln.w;ctx.setLineDash(ln.dash||[]);ctx.beginPath();let pen=false;for(let i=i0;i<=Math.min(i1+27,ln.v.length-1);i++){const v=ln.v[i];if(v!==v){pen=false;continue;}const x=X(i),y=Y(v);pen?ctx.lineTo(x,y):ctx.moveTo(x,y);pen=true;}ctx.stroke();ctx.setLineDash([]);}
@@ -4028,7 +4033,7 @@ Christian Stocker|Chancellor of Austria|AT||3|EUR|`;
   });
   /* ===== open / close ===== */
   function openTerm(sym,tf){
-    T.sym=sym||S.sym||'BTCUSDT';T.tf=TFL.some(x=>x[0]===(tf||S.tf))?(tf||S.tf):'15m';T.open=true;T.n=innerWidth<600?55:100;el.hidden=false;document.documentElement.classList.add('tm-lock');
+    T.sym=sym||S.sym||'BTCUSDT';T.tf=TFL.some(x=>x[0]===(tf||S.tf))?(tf||S.tf):'15m';T.open=true;T.n=innerWidth<600?42:100;el.hidden=false;document.documentElement.classList.add('tm-lock');
     loadDraws();syncTop();syncTools();size();T.pend={sl:0,tp:0};load();setPage('chart');history.pushState({tm:1},'');T.loop=T.loop||requestAnimationFrame(loop);
   }
   function closeTerm(fromPop){if(!T.open)return;try{if(MODE==='local')Local.unwatch();}catch(e){}T.open=false;el.hidden=true;document.documentElement.classList.remove('tm-lock');T.cross=null;T.cur=null;if(!fromPop&&history.state&&history.state.tm)history.back();}
