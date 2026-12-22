@@ -8,6 +8,9 @@
 window.TOS_TIKTOK={
   categories:[['market','Market News'],['crypto','Crypto'],['forex','Forex'],['india','Indian Market'],['global','Global Markets'],['edu','Education'],['analysis','Analysis'],['funny','Funny'],['sad','Sad'],['motivation','Motivation'],['other','Other']],
   videos:[
+    {url:'https://www.tiktok.com/@charttactix/video/7576375915756653846',category:'edu',title:'Forex for beginners: order blocks and fair value gaps',featured:true,added:'2026-12-22'},
+    {url:'https://www.tiktok.com/@charttactix/video/7609065796555312407',category:'edu',title:'Forex education: BUY or SELL?',added:'2026-12-22'},
+    {url:'https://www.tiktok.com/@charttactix/video/7574900563393907990',category:'edu',title:'Forex tips for beginners',added:'2026-12-22'},
     /* Example (remove the comment markers and use a real public post):
     {url:'https://www.tiktok.com/@username/video/7000000000000000000',category:'edu',title:'My title',featured:true,playlist:'starter',added:'2026-12-22'}, */
   ],
