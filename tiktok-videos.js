@@ -3,10 +3,10 @@
      https://www.tiktok.com/@username/video/1234567890123456789
    (short links such as vm.tiktok.com cannot be used; open the video on tiktok.com and copy the full URL)
    Fields: url (required), category, title, featured (true/false), playlist (playlist id), added (YYYY-MM-DD)
-   Categories: market, crypto, forex, india, global, edu, analysis, other
+   Categories: market, crypto, forex, india, global, edu, analysis, funny, sad, motivation, other
    Videos approved in the admin review queue (Supabase) are merged in automatically, no code change needed. */
 window.TOS_TIKTOK={
-  categories:[['market','Market News'],['crypto','Crypto'],['forex','Forex'],['india','Indian Market'],['global','Global Markets'],['edu','Trading Education'],['analysis','Analysis'],['other','Other']],
+  categories:[['market','Market News'],['crypto','Crypto'],['forex','Forex'],['india','Indian Market'],['global','Global Markets'],['edu','Education'],['analysis','Analysis'],['funny','Funny'],['sad','Sad'],['motivation','Motivation'],['other','Other']],
   videos:[
     /* Example (remove the comment markers and use a real public post):
     {url:'https://www.tiktok.com/@username/video/7000000000000000000',category:'edu',title:'My title',featured:true,playlist:'starter',added:'2026-12-22'}, */
