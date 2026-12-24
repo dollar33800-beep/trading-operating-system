@@ -200,6 +200,17 @@ function openPos(S:any,sym:string,c:any,a:number,rg:string,now:number){const sid
   S.pos.push(p);S.rk.today++;
   logDec(S,{...base,v:'T',r:[c.note].concat(c.also&&c.also.length?['Also agreed: '+c.also.join(', ')]:[]),p:p.p,ev:p.ev,rr:p.rr});
   pushEv(S,{k:'open',sym,side,strategy:c.name,trader:c.trader,why:c.note});}
+/* admin-approved strategy versions (tighten-only filters). Empty by default = engine unchanged. */
+let OVR:any={};
+const sessOf=(t:number)=>{const h=new Date(t).getUTCHours();return h<7?'asia':h<13?'london':h<21?'newyork':'late';};
+function ovBlocks(o:any,f:any){if(!o)return null;if(o.disabled)return 1;if(o.syms_off&&o.syms_off.includes(f.sym))return 1;if(o.regimes_off&&o.regimes_off.includes(f.regime))return 1;if(o.sessions_only&&!o.sessions_only.includes(f.session))return 1;if(o.minRR&&f.rr<o.minRR)return 1;if(o.minScore&&f.score<o.minScore)return 1;if(o.minEV&&f.ev<o.minEV)return 1;return null;}
+function applyOvr(d:any,sym:string){if(!OVR||!Object.keys(OVR).length||!d.cands)return;
+  const f0={sym,regime:d.regime?d.regime.type:'',session:sessOf(d.t)};
+  const good=d.cands.filter((c:any)=>c.ok&&!ovBlocks(OVR[c.id],{...f0,rr:c.rr,score:c.score,ev:c.ev})).sort((x:any,y:any)=>y.ev-x.ev);
+  for(const c of d.cands)if(c.ok&&ovBlocks(OVR[c.id],{...f0,rr:c.rr,score:c.score,ev:c.ev})){c.ok=false;c.why=(c.why||[]).concat(['blocked by approved strategy version']);}
+  if(!good.length){d.best=null;return;}
+  const b=Object.assign({},good[0]);const same=good.slice(1).filter((x:any)=>x.side===b.side);
+  if(same.length){b.score+=1;b.also=same.map((x:any)=>x.name);b.concepts=b.concepts.concat(['Multi-strategy consensus']);}d.best=b;}
 /* one market analysis per coin per candle, shared by every user */
 const prepCache:any={},decCache:any={};
 function getPrep(sym:string,now:number){
@@ -215,7 +226,7 @@ function getPrep(sym:string,now:number){
 async function getDec(sym:string,style:string,now:number,off:string[]){
   const k=sym+'|'+style+'|'+off.join(',');if(decCache[k])return decCache[k];
   const pr=await getPrep(sym,now);if(!pr)return null;
-  const d=Brain.decide(pr.P,pr.P.n-1,pr.H,{style,off},{bt:{},live:{}});
+  const d=Brain.decide(pr.P,pr.P.n-1,pr.H,{style,off},{bt:{},live:{}});applyOvr(d,sym);
   return decCache[k]={d,t:pr.t,atr:pr.P.atr[pr.P.n-1],rg:d.regime?d.regime.type+' / '+d.regime.vol+' vol':''};}
 async function scanUser(S:any,now:number,syms:string[],style:string,off:string[]){
   const want=Math.floor(now/TFMS)*TFMS-TFMS;
@@ -252,6 +263,7 @@ Deno.serve(async()=>{
   try{
     const{data:rows,error}=await sb.from('tos_user_bots').select('user_id,enabled,close_req,capital,cfg,state,journal,rev').or('enabled.eq.true,close_req.eq.true').limit(300);
     if(error)throw error;if(!rows||!rows.length)return json({idle:true});
+    try{const{data:ov}=await sb.rpc('strategy_active_overrides');OVR=ov&&typeof ov==='object'?ov:{};}catch(_){OVR={};}
     const prices:any={};for(const x of await jget('/api/v3/ticker/price?symbols='+encodeURIComponent(JSON.stringify(SYMS))))prices[x.symbol]=+x.price;
     let ok=0,bad=0,msg='';
     for(const row of rows){if(Date.now()-now>110000)break;try{await runRow(row,now,prices);ok++;}catch(e){bad++;msg=e&&e.message?e.message:JSON.stringify(e);}}

@@ -63,7 +63,7 @@ function mount(){
   document.body.appendChild(root);
   panel=document.createElement('div');panel.id='rxp';panel.setAttribute('role','dialog');panel.setAttribute('aria-label','Ruoxi chat');
   panel.innerHTML=`<div class="rxh"><div class="av">${ART}</div><div><b>Ruoxi 若曦</b><small id="rxSub">Trading assistant</small></div><span class="sp"></span><button id="rxMenuB" aria-label="Menu">&#8943;</button><button id="rxMin" aria-label="Minimize">&#8211;</button></div>
-  <div class="rxm" id="rxMenu"><button data-a="new">New conversation</button><button data-a="clear">Clear this conversation</button><button data-a="local">On-device mode (experimental)</button><button data-a="admin" style="display:none">AI provider status</button></div>
+  <div class="rxm" id="rxMenu"><button data-a="new">New conversation</button><button data-a="clear">Clear this conversation</button><button data-a="local">On-device mode (experimental)</button><button data-a="lab">Strategy Lab</button><button data-a="admin" style="display:none">AI provider status</button></div>
   <div class="rxl" id="rxList"></div><div class="rxq" id="rxQ"></div>
   <form class="rxf" id="rxForm"><textarea id="rxIn" rows="1" placeholder="Ask Ruoxi…" maxlength="1200" aria-label="Message"></textarea><button id="rxSend" aria-label="Send">&#10148;</button></form>
   <div class="rxs">Simulated account data only. Not financial advice.</div>`;
@@ -75,7 +75,7 @@ function mount(){
   panel.querySelector('#rxMin').onclick=()=>toggle(false);
   panel.querySelector('#rxMenuB').onclick=e=>{e.stopPropagation();panel.querySelector('#rxMenu').classList.toggle('on');};
   panel.addEventListener('click',e=>{if(!e.target.closest('#rxMenu')&&!e.target.closest('#rxMenuB'))panel.querySelector('#rxMenu').classList.remove('on');});
-  panel.querySelector('#rxMenu').onclick=e=>{const b=e.target.closest('button');if(!b)return;panel.querySelector('#rxMenu').classList.remove('on');({new:newChat,clear:clearChat,local:toggleLocal,admin:adminStatus})[b.dataset.a]();};
+  panel.querySelector('#rxMenu').onclick=e=>{const b=e.target.closest('button');if(!b)return;panel.querySelector('#rxMenu').classList.remove('on');({new:newChat,clear:clearChat,local:toggleLocal,admin:adminStatus,lab:()=>{toggle(false);window.__rxLab&&window.__rxLab();}})[b.dataset.a]();};
   panel.querySelector('#rxQ').onclick=e=>{const b=e.target.closest('button');if(b){input.value=b.textContent;send();}};
   drag();pos();window.addEventListener('resize',()=>{pos(true);place();});
   setTimeout(()=>{try{const u=CL()&&CL().user&&CL().user();if(u)checkAdmin();}catch(e){}},2500);
@@ -106,7 +106,7 @@ function addMsg(role,text,meta){const d=document.createElement('div');d.classNam
   list.appendChild(d);list.scrollTop=list.scrollHeight;return d;}
 function typeOut(el,text){return new Promise(res=>{const t=el.querySelector('.t');if(matchMedia('(prefers-reduced-motion:reduce)').matches||text.length>900){t.innerHTML=md(text);res();return;}
   let i=0;const step=Math.max(2,Math.ceil(text.length/90));const iv=setInterval(()=>{i+=step;t.innerHTML=md(text.slice(0,i));list.scrollTop=list.scrollHeight;if(i>=text.length){clearInterval(iv);res();}},18);});}
-function quick(){const q=panel.querySelector('#rxQ');q.innerHTML=S.msgs.length?'':['Check my trading account','Why did my last trades lose?','Check my open trades','Analyze BTC','Latest market news'].map(x=>'<button type="button">'+x+'</button>').join('');}
+function quick(){const q=panel.querySelector('#rxQ');q.innerHTML=S.msgs.length?'':['Check my trading account','Why did my last trades lose?','Check my open trades','Which strategy performs best?','Analyze BTC','Latest market news'].map(x=>'<button type="button">'+x+'</button>').join('');}
 function typing(on){let t=list.querySelector('.rxt');if(on&&!t){t=document.createElement('div');t.className='rxb a rxt';t.innerHTML='<i></i><i></i><i></i>';list.appendChild(t);list.scrollTop=list.scrollHeight;}else if(!on&&t)t.remove();root.classList.toggle('busy',on);}
 async function token(){try{const c=CL()&&CL().sb();if(!c)return null;const{data}=await c.auth.getSession();return data&&data.session?data.session.access_token:null;}catch(e){return null;}}
 async function rest(path,o){const t=await token();if(!t)return null;const r=await fetch(SU().url+'/rest/v1/'+path,{method:(o&&o.method)||'GET',headers:{apikey:SU().key,authorization:'Bearer '+t}});if(!r.ok)return null;return r.status===204?[]:r.json();}
