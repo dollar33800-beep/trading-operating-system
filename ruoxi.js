@@ -6,24 +6,9 @@ const SU=()=>window.__SUPA||{},CL=()=>window.__cloud;
 const E=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){}return null;};
 const S={open:false,cid:null,busy:false,msgs:[],local:false,eng:null,admin:null,loaded:false};
-const ART=`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-<defs><linearGradient id="rxH" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2b2f7a"/><stop offset="1" stop-color="#1b8fb4"/></linearGradient>
-<linearGradient id="rxS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9dc"/><stop offset="1" stop-color="#f6cdb9"/></linearGradient>
-<linearGradient id="rxC" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e9f3ff"/><stop offset="1" stop-color="#bfd8f5"/></linearGradient>
-<radialGradient id="rxG" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#7fe6ff" stop-opacity=".9"/><stop offset="1" stop-color="#7fe6ff" stop-opacity="0"/></radialGradient></defs>
-<circle cx="50" cy="50" r="48" fill="url(#rxG)" opacity=".45"/>
-<path d="M14 96c2-18 16-26 36-26s34 8 36 26z" fill="url(#rxC)"/><path d="M38 72l12 14 12-14" fill="none" stroke="#6fb4e8" stroke-width="2.2" stroke-linecap="round"/><circle cx="50" cy="84" r="3" fill="#35d0ff"/>
-<path d="M12 56c-4-30 12-46 38-46s42 16 38 46c-2 14-8 22-12 28-1-14-4-30-4-30H28s-3 16-4 30c-4-6-10-14-12-28z" fill="url(#rxH)"/>
-<rect x="42" y="64" width="16" height="12" rx="6" fill="#f6cdb9"/>
-<ellipse cx="50" cy="48" rx="25" ry="27" fill="url(#rxS)"/>
-<path d="M25 44c2-20 14-27 27-26 14 1 23 10 23 26-9-3-16-9-20-17-5 9-17 15-30 17z" fill="url(#rxH)"/>
-<path d="M30 28c6-8 14-11 22-11" stroke="#9be7ff" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".7"/>
-<g class="rx-eyes"><ellipse cx="39" cy="50" rx="5.2" ry="6.4" fill="#fff"/><ellipse cx="61" cy="50" rx="5.2" ry="6.4" fill="#fff"/>
-<g class="rx-pupil"><ellipse cx="39.4" cy="51" rx="3.6" ry="4.9" fill="#2a5fb8"/><ellipse cx="61.4" cy="51" rx="3.6" ry="4.9" fill="#2a5fb8"/><circle cx="39.4" cy="51.4" r="2" fill="#10204a"/><circle cx="61.4" cy="51.4" r="2" fill="#10204a"/><circle cx="40.8" cy="49.2" r="1.3" fill="#fff"/><circle cx="62.8" cy="49.2" r="1.3" fill="#fff"/></g></g>
-<path d="M33 44q6-4 12 0M55 44q6-4 12 0" stroke="#2b2f7a" stroke-width="1.8" fill="none" stroke-linecap="round"/>
-<ellipse cx="32" cy="60" rx="4" ry="2.4" fill="#ff9fb0" opacity=".45"/><ellipse cx="68" cy="60" rx="4" ry="2.4" fill="#ff9fb0" opacity=".45"/>
-<path d="M44 64q6 5 12 0" stroke="#c4566d" stroke-width="1.8" fill="none" stroke-linecap="round"/>
-<path d="M70 26l3-7 3 7 7 3-7 3-3 7-3-7-7-3z" fill="#fff" stroke="#8fe3ff" stroke-width="1"/></svg>`;
+const CMD=/(close|exit|square|band kar|bund kar|kaat|liquidate|\bopen\b.*\b(long|short|buy|sell|trade)|\b(buy|sell|long|short)\b.*\b(btc|eth|sol|bnb|xrp|doge|ada|avax|link|gold|bitcoin|ethereum)|\bsl\b|stop[ -]?loss|\btp\b|take[ -]?profit|trail|break[ -]?even|nazar|najar|watch|monitor|guard|kill ?switch|emergency|should i (hold|exit|close)|hold or (exit|close)|trade (open|kar)|review (my )?(trade|position))/i;
+const artEl=o=>window.__rxArt?window.__rxArt(o):document.createElement('span');
+const HJ=tk=>({'content-type':'application/json',apikey:SU().key,authorization:'Bearer '+tk});
 const CSS=`
 #rx{position:fixed;z-index:850;left:0;top:0;width:72px;height:72px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;transition:transform .25s cubic-bezier(.2,.9,.3,1.2),opacity .2s}
 #rx.drag{cursor:grabbing;transition:none}#rx.min{transform:scale(.55)!important}
@@ -54,20 +39,41 @@ body[data-page=reels] #rx,body[data-page=reels] #rxp{display:none}
 .rxf button{flex:none;width:42px;border:0;border-radius:14px;background:linear-gradient(135deg,#2a6df4,#1b8fb4);color:#fff;font:800 17px var(--font);cursor:pointer}.rxf button:disabled{opacity:.5}
 .rxs{padding:6px 14px;font:600 11px var(--font);color:var(--mut,#8a93a8);text-align:center}
 .rxst{width:100%;border-collapse:collapse;font:500 11px var(--font)}.rxst td,.rxst th{padding:5px 4px;border-bottom:1px solid #ffffff12;text-align:left}
+.rx-btn svg{display:none}
+.rxh .av{position:relative}
+.rxH{display:flex;align-items:center;gap:8px;margin:6px 0 4px;padding:6px 10px;border-radius:10px;font:800 13px/1.3 var(--font);color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);border-left:3px solid var(--c)}
+.rxb .rxH:first-child{margin-top:0}
+.rxP{margin:2px 0}.rxGap{height:6px}
+.rxLi{position:relative;margin:3px 0;padding-left:16px}.rxLi:before{content:"";position:absolute;left:4px;top:.62em;width:6px;height:6px;border-radius:50%;background:#35d0ff;box-shadow:0 0 8px #35d0ff88}
+.rxLn{margin:4px 0;padding:6px 9px;border-radius:9px;font-size:13px;line-height:1.45}
+.rxLn.ok{background:#2fd68a1c;border:1px solid #2fd68a40}.rxLn.wn{background:#ffb04a1a;border:1px solid #ffb04a40}
+.rxb b{color:#cfe3ff}.rxb.u b{color:#fff}
+.chip{display:inline-block;padding:1px 7px;border-radius:999px;font:800 11px/1.5 var(--font);letter-spacing:.3px}
+.chip.g{background:#2fd68a26;color:#43e8a0}.chip.r{background:#ff5d6e26;color:#ff7d8b}.chip.a{background:#ffb04a26;color:#ffc069}
+.rxpos{color:#43e8a0;font-weight:700}.rxneg{color:#ff7d8b;font-weight:700}
+.rxbar{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+.rxbar button{border:0;border-radius:12px;padding:9px 14px;font:800 13px var(--font);cursor:pointer;color:#fff}
+.rxbar .go{background:linear-gradient(135deg,#1fcf86,#17a6d6);box-shadow:0 4px 14px #1fcf8655}.rxbar .no{background:#ffffff18}
+.rxbar button:disabled{opacity:.55}.rxbar .cd{font:600 11px var(--font);color:var(--mut,#8a93a8)}
+.rxhero{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:18px;background:linear-gradient(135deg,#2b2f7a55,#1b8fb455);border:1px solid #ffffff14}
+.rxhero .hm{position:relative;width:96px;height:108px;flex:none;border-radius:16px;overflow:hidden;background:radial-gradient(circle at 50% 40%,#3b3f9a66,#12162a)}
+.rxhero .ht b{display:block;font:800 17px var(--font)}.rxhero .ht span{color:var(--mut,#8a93a8);font:600 12px var(--font)}
+.rxb.a{background:linear-gradient(160deg,color-mix(in srgb,var(--bg2,#222a3a) 92%,#6f8cff),var(--bg2,#222a3a));border:1px solid #ffffff10}
 @media(max-width:560px){#rxp{left:10px!important;right:10px!important;width:auto;height:min(78dvh,640px);top:auto!important;bottom:max(10px,env(safe-area-inset-bottom))!important}}
 `;
 let root,panel,list,input,sendBtn;
 function mount(){
   const st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
-  root=document.createElement('div');root.id='rx';root.innerHTML='<button class="rx-btn" aria-label="Open Ruoxi">'+ART+'</button><span class="rx-dot"></span>';
+  root=document.createElement('div');root.id='rx';root.innerHTML='<button class="rx-btn" aria-label="Open Ruoxi"></button><span class="rx-dot"></span>';
+  root.querySelector('.rx-btn').appendChild(artEl({s:.42,tx:-65,ty:-52}));
   document.body.appendChild(root);
   panel=document.createElement('div');panel.id='rxp';panel.setAttribute('role','dialog');panel.setAttribute('aria-label','Ruoxi chat');
-  panel.innerHTML=`<div class="rxh"><div class="av">${ART}</div><div><b>Ruoxi 若曦</b><small id="rxSub">Trading assistant</small></div><span class="sp"></span><button id="rxMenuB" aria-label="Menu">&#8943;</button><button id="rxMin" aria-label="Minimize">&#8211;</button></div>
-  <div class="rxm" id="rxMenu"><button data-a="new">New conversation</button><button data-a="clear">Clear this conversation</button><button data-a="local">On-device mode (experimental)</button><button data-a="lab">Strategy Lab</button><button data-a="admin" style="display:none">AI provider status</button></div>
+  panel.innerHTML=`<div class="rxh"><div class="av"></div><div><b>Ruoxi 若曦</b><small id="rxSub">Trading assistant</small></div><span class="sp"></span><button id="rxMenuB" aria-label="Menu">&#8943;</button><button id="rxMin" aria-label="Minimize">&#8211;</button></div>
+  <div class="rxm" id="rxMenu"><button data-a="new">New conversation</button><button data-a="clear">Clear this conversation</button><button data-a="local">On-device mode (experimental)</button><button data-a="lab">Strategy Lab</button><button data-a="admin" style="display:none">AI provider status</button><button data-a="kill" style="display:none">Emergency stop (admin)</button></div>
   <div class="rxl" id="rxList"></div><div class="rxq" id="rxQ"></div>
   <form class="rxf" id="rxForm"><textarea id="rxIn" rows="1" placeholder="Ask Ruoxi…" maxlength="1200" aria-label="Message"></textarea><button id="rxSend" aria-label="Send">&#10148;</button></form>
-  <div class="rxs">Simulated account data only. Not financial advice.</div>`;
-  document.body.appendChild(panel);
+  <div class="rxs">Simulated account. Trades run only after you tap Confirm. Not financial advice.</div>`;
+  document.body.appendChild(panel);panel.querySelector('.av').appendChild(artEl({s:.22,tx:-65,ty:-52}));
   list=panel.querySelector('#rxList');input=panel.querySelector('#rxIn');sendBtn=panel.querySelector('#rxSend');
   panel.querySelector('#rxForm').onsubmit=e=>{e.preventDefault();send();};
   input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
@@ -75,7 +81,7 @@ function mount(){
   panel.querySelector('#rxMin').onclick=()=>toggle(false);
   panel.querySelector('#rxMenuB').onclick=e=>{e.stopPropagation();panel.querySelector('#rxMenu').classList.toggle('on');};
   panel.addEventListener('click',e=>{if(!e.target.closest('#rxMenu')&&!e.target.closest('#rxMenuB'))panel.querySelector('#rxMenu').classList.remove('on');});
-  panel.querySelector('#rxMenu').onclick=e=>{const b=e.target.closest('button');if(!b)return;panel.querySelector('#rxMenu').classList.remove('on');({new:newChat,clear:clearChat,local:toggleLocal,admin:adminStatus,lab:()=>{toggle(false);window.__rxLab&&window.__rxLab();}})[b.dataset.a]();};
+  panel.querySelector('#rxMenu').onclick=e=>{const b=e.target.closest('button');if(!b)return;panel.querySelector('#rxMenu').classList.remove('on');({new:newChat,clear:clearChat,local:toggleLocal,admin:adminStatus,kill:killMenu,lab:()=>{toggle(false);window.__rxLab&&window.__rxLab();}})[b.dataset.a]();};
   panel.querySelector('#rxQ').onclick=e=>{const b=e.target.closest('button');if(b){input.value=b.textContent;send();}};
   drag();pos();window.addEventListener('resize',()=>{pos(true);place();});
   setTimeout(()=>{try{const u=CL()&&CL().user&&CL().user();if(u)checkAdmin();}catch(e){}},2500);
@@ -99,29 +105,40 @@ function place(){if(innerWidth<=560)return;const r=root.getBoundingClientRect(),
 /* ---------- chat ---------- */
 async function toggle(on){S.open=on;panel.classList.toggle('on',on);root.classList.toggle('min',false);
   if(on){place();root.querySelector('.rx-dot').style.display='none';if(!S.loaded){S.loaded=true;await loadLast();}setTimeout(()=>input.focus({preventScroll:true}),150);}}
-function md(t){return E(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^[-•*] (.+)$/gm,'• $1').replace(/\n/g,'<br>');}
+const HC=[[/plan|⚡/i,'#9b7bff'],[/done|✅|confirmed|profit|best/i,'#2fd68a'],[/interpret|possible|💭|explanation/i,'#c9a6ff'],[/against|⚠️|risk|loss|lose|stop|emergency|🔒|no open|no .* position|📭|unavailable|❓|which|paused|stopped|⏸/i,'#ffb04a'],[/check|🧭|verdict|trade/i,'#35d0ff'],[/market|analysis|price/i,'#4ea1ff'],[/news/i,'#ff7bc2'],[/strateg|lab/i,'#27d3c3']];
+const hcol=t=>{for(const[r,c]of HC)if(r.test(t))return c;return '#6f8cff';};
+function inl(x){return E(x).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\bEXIT CANDIDATE\b/g,'<span class="chip r">EXIT CANDIDATE</span>').replace(/\bREVIEW\b/g,'<span class="chip a">REVIEW</span>').replace(/\bHOLD\b/g,'<span class="chip g">HOLD</span>').replace(/\b(LONG|BUY)\b/g,'<span class="chip g">$1</span>').replace(/\b(SHORT|SELL)\b/g,'<span class="chip r">$1</span>').replace(/(^|[\s(·])([+\-−]\d[\d,]*(?:\.\d+)?)(\s?(?:USDT|%|R)\b)?/g,(m,p,n,u)=>p+'<span class="'+(n[0]==='+'?'rxpos':'rxneg')+'">'+n+(u||'')+'</span>');}
+function md(t){let o='';for(const ln of String(t==null?'':t).split('\n')){const h=ln.match(/^#{1,3}\s+(.*)$/);
+  if(h){o+='<div class="rxH" style="--c:'+hcol(h[1])+'">'+inl(h[1])+'</div>';continue;}
+  if(/^\s*[-•*]\s+/.test(ln)){o+='<div class="rxLi">'+inl(ln.replace(/^\s*[-•*]\s+/,''))+'</div>';continue;}
+  if(ln.startsWith('✅')||ln.startsWith('⚠')){o+='<div class="rxLn '+(ln.startsWith('✅')?'ok':'wn')+'">'+inl(ln)+'</div>';continue;}
+  if(!ln.trim()){o+='<div class="rxGap"></div>';continue;}
+  o+='<div class="rxP">'+inl(ln)+'</div>';}return o;}
 function addMsg(role,text,meta){const d=document.createElement('div');d.className='rxb '+(role==='user'?'u':role==='error'?'e':'a');
   if(role==='assistant'){d.innerHTML='<div class="t">'+md(text)+'</div><div class="meta"><button data-c>Copy</button>'+(meta?'<span>'+E(meta)+'</span>':'')+'</div>';d.querySelector('[data-c]').onclick=async e=>{try{await navigator.clipboard.writeText(text);e.target.textContent='Copied';setTimeout(()=>e.target.textContent='Copy',1200);}catch(x){}};}
   else d.textContent=text;
   list.appendChild(d);list.scrollTop=list.scrollHeight;return d;}
-function typeOut(el,text){return new Promise(res=>{const t=el.querySelector('.t');if(matchMedia('(prefers-reduced-motion:reduce)').matches||text.length>900){t.innerHTML=md(text);res();return;}
+function typeOut(el,text){window.__rxMood&&window.__rxMood('talk');return new Promise(res0=>{const res=()=>{window.__rxMood&&window.__rxMood(/✅|Done/.test(text)?'happy':null,1800);res0();};const t=el.querySelector('.t');if(matchMedia('(prefers-reduced-motion:reduce)').matches||text.length>900){t.innerHTML=md(text);res();return;}
   let i=0;const step=Math.max(2,Math.ceil(text.length/90));const iv=setInterval(()=>{i+=step;t.innerHTML=md(text.slice(0,i));list.scrollTop=list.scrollHeight;if(i>=text.length){clearInterval(iv);res();}},18);});}
-function quick(){const q=panel.querySelector('#rxQ');q.innerHTML=S.msgs.length?'':['Check my trading account','Why did my last trades lose?','Check my open trades','Which strategy performs best?','Analyze BTC','Latest market news'].map(x=>'<button type="button">'+x+'</button>').join('');}
-function typing(on){let t=list.querySelector('.rxt');if(on&&!t){t=document.createElement('div');t.className='rxb a rxt';t.innerHTML='<i></i><i></i><i></i>';list.appendChild(t);list.scrollTop=list.scrollHeight;}else if(!on&&t)t.remove();root.classList.toggle('busy',on);}
+function quick(){const q=panel.querySelector('#rxQ');q.innerHTML=S.msgs.length?'':['Check my trading account','Should I hold or exit?','Put a trailing stop and watch my trade','Close my losing trades','Which strategy performs best?','Analyze BTC'].map(x=>'<button type="button">'+x+'</button>').join('');}
+function typing(on){window.__rxMood&&(on?window.__rxMood('think'):window.__rxMood(null));let t=list.querySelector('.rxt');if(on&&!t){t=document.createElement('div');t.className='rxb a rxt';t.innerHTML='<i></i><i></i><i></i>';list.appendChild(t);list.scrollTop=list.scrollHeight;}else if(!on&&t)t.remove();root.classList.toggle('busy',on);}
 async function token(){try{const c=CL()&&CL().sb();if(!c)return null;const{data}=await c.auth.getSession();return data&&data.session?data.session.access_token:null;}catch(e){return null;}}
 async function rest(path,o){const t=await token();if(!t)return null;const r=await fetch(SU().url+'/rest/v1/'+path,{method:(o&&o.method)||'GET',headers:{apikey:SU().key,authorization:'Bearer '+t}});if(!r.ok)return null;return r.status===204?[]:r.json();}
 async function loadLast(){list.innerHTML='';S.msgs=[];S.cid=null;
   const c=await rest('ai_conversations?select=id&order=updated_at.desc&limit=1');
   if(c&&c[0]){const m=await rest('ai_messages?select=role,content,meta&conversation_id=eq.'+c[0].id+'&order=id.asc&limit=40');if(m&&m.length){S.cid=c[0].id;m.forEach(x=>{S.msgs.push(x);addMsg(x.role,x.content,x.meta&&x.meta.provider&&x.meta.provider!=='local'?'via '+x.meta.provider:'');});}}
-  if(!S.msgs.length)addMsg('assistant','Hi, I am Ruoxi. I can read your AI Auto Trader account, explain your trades, check open positions, analyse crypto markets and summarise the news. What would you like to know?');
+  if(!S.msgs.length)hero();addMsg('assistant','## 👋 Hi, I am Ruoxi\nI can read your AI Auto Trader account, explain your trades, check open positions, analyse crypto markets and summarise the news. I can also **manage your open trades**: close, set stop loss / take profit, add a trailing stop, open a new trade, or watch a trade and close it if the trend turns. Every action shows a plan first and runs only after you tap Confirm.');
   quick();}
-function newChat(){S.cid=null;S.msgs=[];list.innerHTML='';addMsg('assistant','New conversation started. What would you like to check?');quick();}
+function newChat(){S.cid=null;S.msgs=[];list.innerHTML='';hero();addMsg('assistant','## ✨ New conversation\nWhat would you like to check or do?');quick();}
 async function clearChat(){if(S.cid)await rest('ai_conversations?id=eq.'+S.cid,{method:'DELETE'});newChat();}
 async function send(){const text=input.value.trim();if(!text||S.busy)return;input.value='';input.style.height='auto';S.busy=true;sendBtn.disabled=true;
   addMsg('user',text);S.msgs.push({role:'user',content:text});quick();typing(true);
   try{
     if(S.local){const t=await localChat(text);typing(false);const el=addMsg('assistant','','on-device');await typeOut(el,t);el.querySelector('.meta [data-c]').onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(t);S.msgs.push({role:'assistant',content:t});}
     else{const tk=await token();if(!tk){typing(false);addMsg('error','Please sign in to chat with Ruoxi. Your account data stays private to you.');return;}
+      if(CMD.test(text)){try{const rp=await fetch(SU().url+'/functions/v1/ruoxi-trade',{method:'POST',headers:HJ(tk),body:JSON.stringify({action:'plan',message:text,conversation_id:S.cid})});const pj=await rp.json().catch(()=>({}));
+        if(rp.status===429){typing(false);addMsg('error',pj.error||'Too many requests. Please wait a moment.');return;}
+        if(rp.ok&&pj.handled){typing(false);S.cid=pj.conversation_id||S.cid;const el=addMsg('assistant','','trade control');await typeOut(el,pj.reply);S.msgs.push({role:'assistant',content:pj.reply});if(pj.proposal)attachBar(el,pj.proposal);return;}}catch(e){}}
       const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),70000);
       const r=await fetch(SU().url+'/functions/v1/ruoxi',{method:'POST',signal:ctl.signal,headers:{'content-type':'application/json',apikey:SU().key,authorization:'Bearer '+tk},body:JSON.stringify({message:text,conversation_id:S.cid})});clearTimeout(tm);
       const j=await r.json().catch(()=>({}));typing(false);
@@ -129,6 +146,20 @@ async function send(){const text=input.value.trim();if(!text||S.busy)return;inpu
       S.cid=j.conversation_id;const el=addMsg('assistant','',j.provider&&j.provider!=='local'?'via '+j.provider:'');await typeOut(el,j.reply);el.querySelector('[data-c]').onclick=async e=>{try{await navigator.clipboard.writeText(j.reply);e.target.textContent='Copied';setTimeout(()=>e.target.textContent='Copy',1200);}catch(x){}};S.msgs.push({role:'assistant',content:j.reply});}
   }catch(e){typing(false);addMsg('error',e&&e.name==='AbortError'?'That took too long. Please try again.':'Could not reach Ruoxi. Check your connection and try again.');}
   finally{S.busy=false;sendBtn.disabled=false;typing(false);}}
+/* ---------- trade confirmation bar, hero, emergency stop ---------- */
+function hero(){const d=document.createElement('div');d.className='rxhero';const m=document.createElement('div');m.className='hm';m.appendChild(artEl({s:.5,tx:0,ty:0}));d.appendChild(m);const t=document.createElement('div');t.className='ht';t.innerHTML='<b>若曦 Ruoxi</b><span>Your trading assistant</span>';d.appendChild(t);list.appendChild(d);}
+function attachBar(el,pr){const bar=document.createElement('div');bar.className='rxbar';bar.innerHTML='<button class="go" type="button">'+(pr.kill?'Confirm':'Confirm &amp; run')+'</button><button class="no" type="button">Cancel</button><span class="cd"></span>';el.insertBefore(bar,el.querySelector('.meta'));list.scrollTop=list.scrollHeight;
+  const go=bar.querySelector('.go'),no=bar.querySelector('.no'),cd=bar.querySelector('.cd');const end=new Date(pr.expires_at).getTime();
+  const iv=setInterval(()=>{const left=Math.max(0,Math.round((end-Date.now())/1000));cd.textContent='expires in '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0');if(!left){clearInterval(iv);bar.innerHTML='<span class="cd">Plan expired. Ask me again.</span>';}},500);
+  const done=txt=>{clearInterval(iv);bar.innerHTML='<span class="cd">'+E(txt)+'</span>';};
+  no.onclick=async()=>{go.disabled=no.disabled=true;const tk=await token();try{await fetch(SU().url+'/functions/v1/ruoxi-trade',{method:'POST',headers:HJ(tk),body:JSON.stringify({action:'cancel',id:pr.id})});}catch(e){}done('Cancelled. Nothing was changed.');};
+  go.onclick=async()=>{go.disabled=no.disabled=true;go.textContent='Running…';const tk=await token();if(!tk){done('Please sign in again.');return;}
+    try{const r=await fetch(SU().url+'/functions/v1/ruoxi-trade',{method:'POST',headers:HJ(tk),body:JSON.stringify({action:'confirm',id:pr.id})});const j=await r.json().catch(()=>({}));
+      if(!r.ok){done(j.error||'Could not run this plan.');return;}done(j.changed?'Confirmed and executed.':'Nothing changed.');
+      const e2=addMsg('assistant','','trade control');await typeOut(e2,j.reply);list.scrollTop=list.scrollHeight;S.msgs.push({role:'assistant',content:j.reply});
+      try{window.dispatchEvent(new CustomEvent('rx-trade-done'));}catch(x){}
+    }catch(e){done('Network problem. Check your open trades before retrying.');}};}
+async function killMenu(){const tk=await token();if(!tk)return;try{const r=await fetch(SU().url+'/functions/v1/ruoxi-trade',{method:'POST',headers:HJ(tk),body:JSON.stringify({action:'status'})});const j=await r.json();input.value=j.kill?'kill switch off':'kill switch on';send();}catch(e){addMsg('error','Could not read the emergency stop status.');}}
 /* ---------- on-device (WebLLM) ---------- */
 async function toggleLocal(){S.local=!S.local;const sub=panel.querySelector('#rxSub');
   if(!S.local){sub.textContent='Trading assistant';addMsg('assistant','Back to the online assistant. It can use your account data.');return;}
@@ -142,7 +173,7 @@ async function localChat(text){
   const r=await S.eng.chat.completions.create({messages:[{role:'system',content:'You are Ruoxi, a concise trading-education assistant. You have no access to the user account or live prices. Do not invent numbers. Not financial advice.'},...hist],max_tokens:400,temperature:0.5});
   const out=r.choices[0].message.content;try{const tk=await token();if(tk)fetch(SU().url+'/functions/v1/ruoxi',{method:'POST',headers:{'content-type':'application/json',apikey:SU().key,authorization:'Bearer '+tk},body:JSON.stringify({action:'log_local',ok:true,ms:Date.now()-t0,model:'Llama-3.2-1B'})});}catch(e){}return out;}
 /* ---------- admin ---------- */
-async function checkAdmin(){const a=await rest('bi_admins?select=user_id');S.admin=!!(a&&a.length);panel.querySelector('[data-a=admin]').style.display=S.admin?'':'none';}
+async function checkAdmin(){const a=await rest('bi_admins?select=user_id');S.admin=!!(a&&a.length);panel.querySelector('[data-a=admin]').style.display=S.admin?'':'none';panel.querySelector('[data-a=kill]').style.display=S.admin?'':'none';}
 async function adminStatus(){const tk=await token();if(!tk)return;typing(true);try{const r=await fetch(SU().url+'/functions/v1/ruoxi',{method:'POST',headers:{'content-type':'application/json',apikey:SU().key,authorization:'Bearer '+tk},body:JSON.stringify({action:'status'})});const j=await r.json();typing(false);
   if(!r.ok){addMsg('error',j.error||'Not allowed');return;}
   const d=document.createElement('div');d.className='rxb a';d.style.maxWidth='100%';d.innerHTML='<b>AI providers</b><table class="rxst"><tr><th>Provider</th><th>Status</th><th>24h req/err</th><th>ms</th></tr>'+j.providers.map(p=>`<tr><td>${E(p.name)}</td><td>${E(p.last_status||'-')}${p.cooldown_until&&new Date(p.cooldown_until)>new Date()?' (cooldown)':''}</td><td>${p.last_24h.requests}/${p.last_24h.errors}</td><td>${p.avg_ms||'-'}</td></tr>`).join('')+'</table><div class="meta" style="margin-top:6px"><span>'+j.models.length+' models in registry: '+j.models.filter(m=>m.status==='ok').length+' ok</span></div>';list.appendChild(d);list.scrollTop=list.scrollHeight;}catch(e){typing(false);addMsg('error','Status unavailable.');}}

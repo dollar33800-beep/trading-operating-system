@@ -164,13 +164,22 @@ function partial(S:any,p:any,price:number){const h=p.qty/2,gross=(price-p.entry)
 function manageCandle(S:any,p:any,c:any){const sd=p.side,ts=c.t+60000;
   if(p.sl&&(sd>0?c.l<=p.sl:c.h>=p.sl)){closePos(S,p,p.sl,p.partial?'TRAILING / BREAK-EVEN STOP':'STOP LOSS',ts,true);return true;}
   if(p.tp&&(sd>0?c.h>=p.tp:c.l<=p.tp)){closePos(S,p,p.tp,'TAKE PROFIT',ts,false);return true;}
-  if(!p.partial&&(sd>0?c.h>=p.entry+p.r0:c.l<=p.entry-p.r0))partial(S,p,p.entry+sd*p.r0);
+  if(!p.partial&&!p.noPartial&&(sd>0?c.h>=p.entry+p.r0:c.l<=p.entry-p.r0))partial(S,p,p.entry+sd*p.r0);
+  if(p.trail){p.peak=sd>0?Math.max(p.peak,c.h):Math.min(p.peak,c.l);const dist=p.trail.pct?p.peak*p.trail.pct:p.trail.atr*p.atr0,tr=p.peak-sd*dist;if(!p.sl||(sd>0?tr>p.sl:tr<p.sl))p.sl=tr;}
   if(p.partial){p.peak=sd>0?Math.max(p.peak,c.h):Math.min(p.peak,c.l);const tr=p.peak-sd*1.5*p.atr0;p.sl=sd>0?Math.max(p.sl,tr):Math.min(p.sl,tr);}
-  else if(c.t-p.opened>48*TFMS&&Math.abs(c.c-p.entry)<.3*p.r0){closePos(S,p,c.c,'TIME EXIT (setup expired)',ts,true);return true;}
+  else if(!p.manual&&c.t-p.opened>48*TFMS&&Math.abs(c.c-p.entry)<.3*p.r0){closePos(S,p,c.c,'TIME EXIT (setup expired)',ts,true);return true;}
   return false;}
 /* shared market data, fetched once per run for all users */
 const m1Cache:any={};
 const m1=(sym:string,from:number)=>{const k=sym+'|'+from;if(!m1Cache[k])m1Cache[k]=jget(`/api/v3/klines?symbol=${sym}&interval=1m&startTime=${from}&limit=1000`).then((r:any)=>r.map(mkc)).catch(()=>null);return m1Cache[k];};
+/* Ruoxi watch rule: close a position only when the trend has turned against it on two consecutive new 15m bars (same signals as Ruoxi's trade check). */
+function trendState(P:any,H:any,side:number){const i=P.n-1,c=P.c[i],K=P.K,sh:number[]=[],sl:number[]=[];
+  for(let j=i-K;j>=Math.max(0,i-220)&&(sh.length<2||sl.length<2);j--){if(P.swH[j]&&sh.length<2)sh.push(P.h[j]);if(P.swL[j]&&sl.length<2)sl.push(P.l[j]);}
+  const st=sh.length>1&&sl.length>1?(sh[0]>sh[1]&&sl[0]>sl[1]?1:sh[0]<sh[1]&&sl[0]<sl[1]?-1:0):0;
+  const chk=[['4H trend',H.b4*side<0],['1H trend',H.b1*side<0],['15m structure',st*side<0],['price vs 50 EMA',(c-P.e50[i])*side<0],['momentum',P.mh[i]*side<0]];
+  const why=chk.filter(x=>x[1]).map(x=>x[0]);return{against:why.length,why};}
+async function guardCheck(S:any,p:any,now:number){const g=p.guard;if(!g||!g.on)return;const pr=await getPrep(p.sym,now);if(!pr||pr.t<=(g.bar||0))return;g.bar=pr.t;
+  const ts=trendState(pr.P,pr.H,p.side);if(ts.against>=3){g.hits=(g.hits||0)+1;if(g.hits>=2)closePos(S,p,S.px[p.sym]||p.entry,'WATCH RULE: trend turned against the trade ('+ts.why.join(', ')+')',now,true);}else g.hits=0;}
 async function managePositions(S:any,now:number){
   for(const p of S.pos.slice()){
     const from=Math.max(Math.ceil(p.opened/60000)*60000,Math.floor((p.chk||p.opened)/60000)*60000,Math.floor((now-16*36e5)/60000)*60000);
@@ -179,6 +188,7 @@ async function managePositions(S:any,now:number){
     if(!S.pos.includes(p))continue;
     p.chk=now;
     const px=S.px[p.sym];if(px){if(p.sl&&(p.side>0?px<=p.sl:px>=p.sl))closePos(S,p,p.sl,p.partial?'TRAILING / BREAK-EVEN STOP':'STOP LOSS',now,true);else if(p.tp&&(p.side>0?px>=p.tp:px<=p.tp))closePos(S,p,p.tp,'TAKE PROFIT',now,false);}
+    if(S.pos.includes(p))await guardCheck(S,p,now);
   }}
 function riskCheck(S:any,sym:string,side:number,now:number){const rk=S.rk,eq=equity(S);
   if(eq>rk.peak)rk.peak=eq;if(eq<rk.peak*(1-RK.dd)){rk.pause=Math.max(rk.pause,now+24*36e5);rk.peak=eq;}
@@ -201,7 +211,7 @@ function openPos(S:any,sym:string,c:any,a:number,rg:string,now:number){const sid
   logDec(S,{...base,v:'T',r:[c.note].concat(c.also&&c.also.length?['Also agreed: '+c.also.join(', ')]:[]),p:p.p,ev:p.ev,rr:p.rr});
   pushEv(S,{k:'open',sym,side,strategy:c.name,trader:c.trader,why:c.note});}
 /* admin-approved strategy versions (tighten-only filters). Empty by default = engine unchanged. */
-let OVR:any={};
+let OVR:any={};let KILL=false;
 const sessOf=(t:number)=>{const h=new Date(t).getUTCHours();return h<7?'asia':h<13?'london':h<21?'newyork':'late';};
 function ovBlocks(o:any,f:any){if(!o)return null;if(o.disabled)return 1;if(o.syms_off&&o.syms_off.includes(f.sym))return 1;if(o.regimes_off&&o.regimes_off.includes(f.regime))return 1;if(o.sessions_only&&!o.sessions_only.includes(f.session))return 1;if(o.minRR&&f.rr<o.minRR)return 1;if(o.minScore&&f.score<o.minScore)return 1;if(o.minEV&&f.ev<o.minEV)return 1;return null;}
 function applyOvr(d:any,sym:string){if(!OVR||!Object.keys(OVR).length||!d.cands)return;
@@ -249,7 +259,7 @@ async function runRow(row:any,now:number,prices:any){
   if(row.enabled&&now-(S.lastRun||0)<25000)return;
   const rk=S.rk;if(rk.day!==utcDay(now)){rk.day=utcDay(now);rk.d0=equity(S);rk.today=0;}
   if(stopping){for(const p of S.pos.slice())closePos(S,p,S.px[p.sym]||p.entry,'STOPPED BY USER',now,true);}
-  else{await managePositions(S,now);await scanUser(S,now,syms,style,off);}
+  else{await managePositions(S,now);if(!KILL)await scanUser(S,now,syms,style,off);}
   S.eq=equity(S);S.lastRun=now;
   if(!S.curve)S.curve=[];if(!S.curve.length||now-S.curve[S.curve.length-1][0]>=6e5){S.curve.push([now,Math.round(S.eq*100)/100]);if(S.curve.length>300)S.curve.shift();}
   const{trades,dec,strat,_j,...core}=S;
@@ -263,6 +273,7 @@ Deno.serve(async()=>{
   try{
     const{data:rows,error}=await sb.from('tos_user_bots').select('user_id,enabled,close_req,capital,cfg,state,journal,rev').or('enabled.eq.true,close_req.eq.true').limit(300);
     if(error)throw error;if(!rows||!rows.length)return json({idle:true});
+    try{const{data:k}=await sb.from('ai_controls').select('value').eq('key','trade_kill_switch').maybeSingle();KILL=!!(k&&k.value&&k.value.on);}catch(_){KILL=false;}
     try{const{data:ov}=await sb.rpc('strategy_active_overrides');OVR=ov&&typeof ov==='object'?ov:{};}catch(_){OVR={};}
     const prices:any={};for(const x of await jget('/api/v3/ticker/price?symbols='+encodeURIComponent(JSON.stringify(SYMS))))prices[x.symbol]=+x.price;
     let ok=0,bad=0,msg='';
