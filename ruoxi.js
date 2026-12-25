@@ -82,7 +82,6 @@ body[data-page=reels] #rx,body[data-page=reels] #rxp{display:none}
 .rxf{display:flex;align-items:flex-end;gap:8px;margin:2px 10px 6px;padding:6px 6px 6px 14px;border-radius:26px;background:#ffffffeb;box-shadow:0 6px 20px #b07be045,0 0 0 1px #fff inset}
 .rxf textarea{flex:1;resize:none;border:0;padding:9px 0;background:transparent;color:var(--ink);font:500 16px/1.35 var(--font);max-height:110px;outline:0}.rxf textarea::placeholder{color:#b79ac9}
 .rxf button{flex:none;width:42px;height:42px;border:0;border-radius:50%;background:linear-gradient(135deg,#ff7aa8,#ff4f84);color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 5px 14px #ff4f8466}.rxf button svg{width:19px;height:19px;fill:#fff;margin-left:2px}.rxf button:disabled{opacity:.5}.rxf button:active{transform:scale(.92)}
-.rxs{padding:2px 14px calc(8px + env(safe-area-inset-bottom,0px));font:600 10.5px var(--font);color:var(--soft);text-align:center}
 .rxst{width:100%;border-collapse:collapse;font:500 11px var(--font)}.rxst td,.rxst th{padding:5px 4px;border-bottom:1px solid #ecd6f5;text-align:left}
 .rxH{display:flex;align-items:center;gap:8px;margin:8px 0 5px;padding:6px 11px;border-radius:12px;font:italic 800 14px/1.3 Georgia,'Times New Roman',serif;color:var(--c);background:color-mix(in srgb,var(--c) 12%,#fff);border-left:3.5px solid var(--c);letter-spacing:.15px}
 .rxb .rxH:first-child{margin-top:0}
@@ -117,8 +116,7 @@ function mount(){
   <div class="rxh"><div class="av">${BOW}</div><div class="ti"><b>Ruoxi 若曦</b><small id="rxSub">Online</small></div><span class="sp"></span><button id="rxFull" aria-label="Full screen" title="Full screen">${IC.full}</button><button id="rxMin" aria-label="Minimize" title="Minimize">${IC.min}</button><button id="rxMenuB" aria-label="Menu">${IC.more}</button></div>
   <div class="rxm" id="rxMenu"><button data-a="new">New conversation</button><button data-a="clear">Clear this conversation</button><hr><button data-a="sz-s">Small window</button><button data-a="sz-m">Normal window</button><button data-a="sz-f">Full screen</button><hr><button data-a="local">On-device mode (experimental)</button><button data-a="lab">Strategy Lab</button><button data-a="admin" style="display:none">AI provider status</button><button data-a="kill" style="display:none">Emergency stop (admin)</button></div>
   <div class="rxl" id="rxList"></div><div class="rxq" id="rxQ"></div>
-  <form class="rxf" id="rxForm"><textarea id="rxIn" rows="1" placeholder="Message Ruoxi…" maxlength="1200" aria-label="Message"></textarea><button id="rxSend" aria-label="Send">${IC.send}</button></form>
-  <div class="rxs">Simulated money only. Trades run only after you tap Confirm. Not financial advice.</div>`;
+  <form class="rxf" id="rxForm"><textarea id="rxIn" rows="1" placeholder="Message Ruoxi…" maxlength="1200" aria-label="Message"></textarea><button id="rxSend" aria-label="Send">${IC.send}</button></form>`;
   document.body.appendChild(panel);panel.querySelector('.av').appendChild(artEl());
   list=panel.querySelector('#rxList');input=panel.querySelector('#rxIn');sendBtn=panel.querySelector('#rxSend');
   try{const z=JSON.parse(LS('tosRuoxiSize')||'null');if(z&&['s','m','c'].includes(z.size)){S.size=z.size;S.h=z.h||0;}}catch(e){}

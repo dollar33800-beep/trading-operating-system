@@ -1078,6 +1078,28 @@ body[data-page=video] #pgHome{display:none}
 .vd-info{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;padding:14px 16px 16px}.vd-info h3{margin:0 0 4px;font:800 16px/1.35 var(--font,system-ui)}.vd-info small{color:var(--mut);font:700 11.5px/1.3 var(--font,system-ui)}.vd-info p{margin:8px 0 0;color:var(--mut);font:500 13px/1.55 var(--font,system-ui)}
 body.vd-lock{overflow:hidden}
 @media(min-width:701px) and (max-width:1400px){.top{flex-wrap:wrap}.top-r{max-width:100%;flex-wrap:wrap;justify-content:flex-end;margin-left:auto}.top .tabs{order:3;flex:1 1 100%}.top .tabs button{flex:1 1 0;text-align:center}}
+
+/* shared history table: 5 rows per page, columns, pager */
+.ht{padding:4px 14px 2px;min-width:0}
+.ht .hh,.ht .r1{display:grid;grid-template-columns:var(--c);gap:8px;align-items:center;min-width:0}
+.ht .hh{font:700 10px var(--font,system-ui);letter-spacing:.07em;text-transform:uppercase;color:var(--mut);padding:7px 6px;border-bottom:1px solid var(--ln,#2b3350)}
+.ht .hr{border-bottom:1px solid var(--ln,#2b3350)}.ht .hr:last-child{border-bottom:0}
+.ht .r1{padding:11px 6px 4px;font:600 11.5px var(--mono,ui-monospace,monospace);color:var(--tx)}
+.ht .r1>*{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ht .n{text-align:right}.ht .r1 b{font-weight:700}
+.ht .pair{display:flex;align-items:center;gap:6px;font:800 13px var(--font,system-ui)}
+.ht .chip{font:800 9.5px var(--mono,ui-monospace,monospace);padding:2px 7px;border-radius:7px;background:rgba(120,130,170,.18);color:var(--mut);letter-spacing:.03em}
+.ht .chip.up{background:rgba(46,230,160,.16);color:var(--up,#2ee6a0)}.ht .chip.dn{background:rgba(255,90,110,.16);color:var(--dn,#ff5a6e)}
+.ht .s{padding:0 6px 11px;font:500 11px/1.45 var(--font,system-ui);color:var(--mut);white-space:normal;overflow-wrap:anywhere}
+.ht .tw{margin:0 6px 11px;padding:9px 11px;border-radius:11px;background:rgba(120,130,170,.1);font:500 12px/1.55 var(--font,system-ui);color:var(--tx)}
+.ht .hr.pr2,.ht details.hr summary{cursor:pointer}
+.ht details.hr summary{list-style:none}.ht details.hr summary::-webkit-details-marker{display:none}
+.ht details.hr summary .r1{padding-bottom:3px}
+.ht .hr .d{margin:2px 6px 12px;padding:9px 11px;border-radius:11px;background:rgba(120,130,170,.1);font:500 12px/1.55 var(--font,system-ui);color:var(--tx)}
+.ht .hr .d p{margin:6px 0 0}.ht .hr .d p:first-child{margin-top:0}
+.ht .hr .d .hv-chips{margin-top:8px}
+.ht .empty{padding:22px 6px;text-align:center;color:var(--mut);font-size:12px}
+.ht+.pager,.hv-box .pager{padding:10px 6px 4px}
 </style>
 </head>
 <body class="locked">
@@ -1275,6 +1297,14 @@ body.vd-lock{overflow:hidden}
 <div class="modal" id="cloudModal" hidden><div class="mbox" id="cloudBox"></div></div>
 <div class="modal" id="posModal" hidden><div class="mbox" id="posBox"></div></div>
 <div class="toasts" id="toasts"></div>
+<script>
+/* shared pager used by every history list: 5 rows per page */
+window.TOSPG={per:5,pages:function(n){return Math.max(1,Math.ceil(n/5));},
+ clamp:function(n,pg){return Math.min(Math.max(1,(pg|0)||1),this.pages(n));},
+ bar:function(n,pg){var P=5;if(n<=P)return '';var pages=this.pages(n),lo=Math.max(1,Math.min(pg-2,pages-4)),hi=Math.min(pages,lo+4),h='';
+  for(var i=lo;i<=hi;i++)h+='<button data-pg="'+i+'" class="'+(i===pg?'on':'')+'" aria-label="Page '+i+'">'+i+'</button>';
+  return '<div class="pager"><span class="info">'+((pg-1)*P+1)+'–'+Math.min(n,pg*P)+' of '+n+'</span><span class="pg"><button data-pg="'+(pg-1)+'"'+(pg<=1?' disabled':'')+'>‹ Prev</button>'+(lo>1?'<button data-pg="1">1</button><span class="mut">…</span>':'')+h+(hi<pages?'<span class="mut">…</span><button data-pg="'+pages+'">'+pages+'</button>':'')+'<button data-pg="'+(pg+1)+'"'+(pg>=pages?' disabled':'')+'>Next ›</button></span></div>';}};
+</script>
 <script>
 (()=>{
 'use strict';
@@ -2229,7 +2259,7 @@ const Local=(()=>{
 
 /* ---------- trade book: open positions (click to modify S/L and T/P) + paged histories, manual and AI auto kept apart ---------- */
 (function(){
-  const PS=10,st={tab:'pos',page:{man:1,bot:1,dec:1},man:[],bot:[],mn:-2,bn:-2,mod:0,open:0,strat:null,sErr:'',dec:[],sn:-2,dn:-2,busy:false};
+  const PS=5,st={tab:'pos',page:{man:1,bot:1,dec:1},man:[],bot:[],mn:-2,bn:-2,mod:0,open:0,strat:null,sErr:'',dec:[],sn:-2,dn:-2,busy:false};
   const $c=$('#tbBody'),$pm=$('#posModal'),$pb=$('#posBox');
   const sg=n=>(n>=0?'+':'−')+'$'+fmtN(Math.abs(n)),cl=n=>n>=0?'up':'dn';
   const dts=t=>{const d=loc(t);return d.getUTCFullYear()+'.'+two(d.getUTCMonth()+1)+'.'+two(d.getUTCDate())+' '+two(d.getUTCHours())+':'+two(d.getUTCMinutes())+':'+two(d.getUTCSeconds());};
@@ -2261,7 +2291,7 @@ const Local=(()=>{
   function decView(){
     const a=st.dec,n=a.length,pages=Math.max(1,Math.ceil(n/PS));let pg=Math.min(st.page.dec,pages);st.page.dec=pg;const sl=a.slice((pg-1)*PS,pg*PS);
     let h=tiles([['Decisions',n],['Trades taken',a.filter(x=>x.v==='T').length],['Skipped',a.filter(x=>x.v!=='T').length]]);
-    h+=sl.length?`<div class="tcg">`+sl.map(x=>`<div class="tc"><div class="tc1"><span class="coin">${x.sym?base(x.sym):'—'}</span><span class="sd ${x.v==='T'?'up':''}">${x.v==='T'?'TRADE':'SKIP'}</span><span class="st">${esc2(x.st||'')}</span></div><div class="tc3" style="margin-top:6px;white-space:normal">${esc2((x.r||[]).join(' · '))}</div><div class="tc3" style="margin-top:4px">${dts(x.ts)}${x.sc==null?'':' · score '+x.sc}${x.rg?' · '+esc2(x.rg):''}</div></div>`).join('')+'</div>':empty('Nothing yet. The bot checks every coin when a 15-minute candle closes and logs each trade and near-miss here.');
+    h+=sl.length?`<div class="ht" style="--c:minmax(0,1fr) minmax(0,1.3fr) auto"><div class="hh"><span>Coin</span><span>Strategy</span><span class="n">Score</span></div>`+sl.map(x=>`<div class="hr"><div class="r1"><span class="pair">${x.sym?base(x.sym):'—'} <span class="chip ${x.v==='T'?'up':''}">${x.v==='T'?'TRADE':'SKIP'}</span></span><span>${esc2(x.st||'—')}</span><span class="n">${x.sc==null?'—':x.sc}</span></div><div class="s">${esc2((x.r||[]).join(' · '))}<br>${dts(x.ts)}${x.rg?' · '+esc2(x.rg):''}</div></div>`).join('')+'</div>':empty('Nothing yet. The bot checks every coin when a 15-minute candle closes and logs each trade and near-miss here.');
     return h+pager(n,pg,pages);}
   const loadStrat=()=>api('/api/bot/strategies').then(r=>{st.strat=r;st.sErr='';if(st.tab==='strat')render();}).catch(e=>{st.sErr='Strategy statistics will appear after the bot has closed trades.';});
   const loadDec=()=>api('/api/bot/decisions').then(r=>{st.dec=r.items||[];render();}).catch(()=>{});
@@ -2269,7 +2299,7 @@ const Local=(()=>{
     const a=st[k],n=a.length,pages=Math.max(1,Math.ceil(n/PS));let pg=Math.min(st.page[k],pages);st.page[k]=pg;
     const net=a.reduce((s,x)=>s+x.pnl,0),w=a.filter(x=>x.pnl>0).length,fee=a.reduce((s,x)=>s+(x.fee||0),0),sl=a.slice((pg-1)*PS,pg*PS);
     let h=tiles([['Trades',n],['Won / Lost',w+' / '+(n-w)],['Win rate',n?Math.round(w/n*100)+'%':'—'],['Net profit',sg(net),cl(net)]]);
-    h+=sl.length?`<div class="tcg">`+sl.map(x=>`<div class="tc${k==='bot'?' pr2':''}" ${k==='bot'?`data-o="${x.id}" title="Tap to see why this trade was taken"`:''}><div class="tc1"><span class="coin">${base(x.sym)}</span><span class="sd ${x.side>0?'up':'dn'}">${x.side>0?'BUY':'SELL'}</span><span class="st">${k==='bot'?(x.strategy?esc2(x.strategy):'older trade'):vol(x.qty)}</span><b class="amt ${cl(x.pnl)}">${sg(x.pnl)}</b></div><div class="tc2"><span><i>Open</i>${fmt(x.entry)}</span><span><i>Close</i>${fmt(x.exit)}</span><span><i>${k==='bot'?'Result':'Volume'}</i>${k==='bot'?(x.R==null?'—':sR(x.R)):vol(x.qty)}</span><span><i>Fee</i>$${fmtN(x.fee||0)}</span></div><div class="tc3">${dts(x.closed)} · ${esc2(x.reason||'')}</div>${k==='bot'&&st.open===x.id?`<div class="tw">${whyHtml(x)}</div>`:''}</div>`).join('')+'</div>':empty(k==='man'?'No closed manual trades yet.':'No closed AI trades yet.');
+    h+=sl.length?`<div class="ht" style="--c:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)"><div class="hh"><span>Pair</span><span class="n">Open</span><span class="n">Close</span><span class="n">P&amp;L</span></div>`+sl.map(x=>`<div class="hr${k==='bot'?' pr2':''}" ${k==='bot'?`data-o="${x.id}" title="Tap to see why this trade was taken"`:''}><div class="r1"><span class="pair">${base(x.sym)} <span class="chip ${x.side>0?'up':'dn'}">${x.side>0?'BUY':'SELL'}</span></span><span class="n">${fmt(x.entry)}</span><span class="n">${fmt(x.exit)}</span><b class="n ${cl(x.pnl)}">${sg(x.pnl)}</b></div><div class="s">${dts(x.closed)} · ${k==='bot'?(x.strategy?esc2(x.strategy):'older trade')+(x.R==null?'':' · '+sR(x.R)):'vol '+vol(x.qty)} · fee $${fmtN(x.fee||0)} · ${esc2(x.reason||'')}</div>${k==='bot'&&st.open===x.id?`<div class="tw">${whyHtml(x)}</div>`:''}</div>`).join('')+'</div>':empty(k==='man'?'No closed manual trades yet.':'No closed AI trades yet.');
     return h+pager(n,pg,pages);
   }
   function render(){
@@ -2756,14 +2786,15 @@ setInterval(()=>{const d=new Date(),o=-d.getTimezoneOffset(),sg=o>=0?'+':'−',a
     const sr=Object.entries((J&&J.strat)||{}).map(([id,v])=>({name:sm[id]||id,...v})).sort((a,b)=>b.n-a.n);
     $('#hvStrat').innerHTML=sr.length?`<table class="hv-st"><tr><th>Strategy</th><th>Trades</th><th>Win%</th><th>P&amp;L</th></tr>`+sr.map(r=>`<tr><td>${esc(r.name)}</td><td>${r.n}</td><td>${r.n?Math.round(r.w/r.n*100)+'%':'—'}</td><td style="color:${cl(r.pnl)}">${sgn(r.pnl)}</td></tr>`).join('')+'</table>':'<div class="hv-empty">No closed trade yet. Each strategy appears here once it has traded.</div>';
     /* trade log */
-    const shown=tr.slice(0,H.page*10);
-    $('#hvLog').innerHTML=(shown.length?shown.map(t=>{const w=t.pnl>=0;
-      return `<details class="hv-tr" data-id="${t.id}"${H.open[t.id]?' open':''}><summary><span class="a">${esc(base(t.sym))} <span class="hv-dir ${t.side>0?'':'s'}">${t.side>0?'LONG':'SHORT'}</span> ${w?'✅':'❌'} <span style="color:#fff;font-weight:700">${esc(t.strategy)}</span></span><span class="p" style="color:${cl(t.pnl)}">${sgn(t.pnl)}</span>
-       <span class="b">${esc(t.trader||'')} · ${ago(t.closed)}</span><span class="q">${(t.R>=0?'+':'')+(t.R||0).toFixed(2)}R · RR 1:${t.rr}</span></summary>
-       <div class="d"><p><b>Why this trade:</b> ${esc(t.why)}</p><p><b>Entry</b> ${pf(t.entry)} → <b>Exit</b> ${pf(t.exit)} · <b>Result:</b> ${esc(t.reason)}</p><p><b>Market regime:</b> ${esc(t.regime||'')} · <b>Confluence score:</b> ${t.score||'—'} · <b>Fees:</b> ${usd(t.fee||0)}</p>${(t.also&&t.also.length)?`<p><b>Also agreed:</b> ${esc(t.also.join(', '))}</p>`:''}<div class="hv-chips">${(t.concepts||[]).map(c=>`<span>${esc(c)}</span>`).join('')}</div></div></details>`;}).join('')+(tr.length>shown.length?`<button class="hv-more" id="hvMore">Show more (${tr.length-shown.length} older)</button>`:''):'<div class="hv-empty">No closed trade yet. Every closed trade will be listed here with the strategy, the reason it was taken and the result.</div>');
-    const mb=$('#hvMore');if(mb)mb.onclick=()=>{H.page++;render();};
+    H.pg=TOSPG.clamp(tr.length,H.pg||1);const shown=tr.slice((H.pg-1)*5,H.pg*5);
+    $('#hvLog').innerHTML=shown.length?`<div class="ht" style="--c:minmax(0,1.6fr) minmax(0,1fr) auto"><div class="hh"><span>Trade</span><span class="n">P&amp;L</span><span class="n">RR</span></div>`+shown.map(t=>{const w=t.pnl>=0;
+      return `<details class="hr" data-id="${t.id}"${H.open[t.id]?' open':''}><summary><div class="r1"><span class="pair">${esc(base(t.sym))} <span class="chip ${t.side>0?'up':'dn'}">${t.side>0?'LONG':'SHORT'}</span> ${w?'✅':'❌'}</span><b class="n" style="color:${cl(t.pnl)}">${sgn(t.pnl)}</b><span class="n">1:${t.rr}</span></div>
+       <div class="s"><b style="color:var(--tx)">${esc(t.strategy)}</b> · ${esc(t.trader||'')} · ${ago(t.closed)} · ${(t.R>=0?'+':'')+(t.R||0).toFixed(2)}R</div></summary>
+       <div class="d"><p><b>Why this trade:</b> ${esc(t.why)}</p><p><b>Entry</b> ${pf(t.entry)} → <b>Exit</b> ${pf(t.exit)} · <b>Result:</b> ${esc(t.reason)}</p><p><b>Market regime:</b> ${esc(t.regime||'')} · <b>Confluence score:</b> ${t.score||'—'} · <b>Fees:</b> ${usd(t.fee||0)}</p>${(t.also&&t.also.length)?`<p><b>Also agreed:</b> ${esc(t.also.join(', '))}</p>`:''}<div class="hv-chips">${(t.concepts||[]).map(c=>`<span>${esc(c)}</span>`).join('')}</div></div></details>`;}).join('')+`</div>`+TOSPG.bar(tr.length,H.pg):'<div class="hv-empty">No closed trade yet. Every closed trade will be listed here with the strategy, the reason it was taken and the result.</div>';
+
     baseline(S);watchPrices();
   }
+  $('#hvLog').addEventListener('click',e=>{const b=e.target.closest('button[data-pg]');if(!b||b.disabled)return;H.pg=+b.dataset.pg;render();});
   $('#hvLog').addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.id)H.open[d.dataset.id]=d.open;},true);
   /* ---------- chart ---------- */
   function fit(cv){const r=cv.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1),w=Math.max(10,Math.round(r.width*dpr)),h=Math.max(10,Math.round(r.height*dpr));if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}return[cv.getContext('2d'),w,h,dpr];}
@@ -4083,13 +4114,13 @@ Christian Stocker|Chancellor of Austria|AT||3|EUR|`;
     }else if(pg==='trade'){
       B.innerHTML='<div class="tm-h">Trade</div><div class="tm-acc"><span>Balance<b>'+usd(pf.cash||0)+'</b></span><span>Equity<b>'+usd(eq)+'</b></span><span>Margin<b>'+usd(pf.margin||0)+'</b></span><span>Free margin<b>'+usd(eq-(pf.margin||0))+'</b></span></div><div class="tm-pl">Profit <b class="'+clz(upl)+'">'+sgn(upl)+'</b></div>'+(ps.length?'<div class="tm-list">'+ps.map(p=>`<div class="tc"><div class="tc1"><span class="coin">${esc(p.sym)}</span><span class="sd ${p.side>0?'up':'dn'}">${p.side>0?'buy':'sell'} ${+(+p.qty).toFixed(4)}</span><b class="amt ${clz(p.pl)}">${sgn(p.pl)}</b></div><div class="tc2"><span><i>Open</i>${pf2(p.entry)}</span><span><i>Now</i>${pf2(p.px)}</span><span><i>S/L</i><input class="tm-in" data-f="sl" data-id="${p.id}" inputmode="decimal" value="${p.sl||''}" placeholder="—"></span><span><i>T/P</i><input class="tm-in" data-f="tp" data-id="${p.id}" inputmode="decimal" value="${p.tp||''}" placeholder="—"></span></div><div class="tc3"><button class="tm-sm" data-go="${p.sym}">Chart</button><button class="tm-sm" data-mod="${p.id}">Save S/L T/P</button><button class="tm-sm dn" data-x="${p.id}">Close</button></div></div>`).join('')+'</div>':'<div class="tbempty2">No open positions.<br>Tap SELL or BUY on the Charts page.</div>');
     }else{
-      const a=T.hist,n=a.length,sl=a.slice(0,T.pg*10),tot=a.reduce((s,x)=>s+x.pnl,0);
-      B.innerHTML='<div class="tm-h">History</div><div class="tm-pl">Total profit <b class="'+clz(tot)+'">'+sgn(tot)+'</b> · '+n+' deals</div>'+(n?'<div class="tm-list">'+sl.map(x=>`<div class="tc"><div class="tc1"><span class="coin">${esc(x.sym)}</span><span class="sd ${x.side>0?'up':'dn'}">${x.side>0?'buy':'sell'} ${+(+x.qty).toFixed(4)}</span><b class="amt ${clz(x.pnl)}">${sgn(x.pnl)}</b></div><div class="tc2"><span><i>Open</i>${pf2(x.entry)}</span><span><i>Close</i>${pf2(x.exit)}</span><span><i>Fee</i>$${fmtN(x.fee||0)}</span><span><i>Reason</i>${esc(x.reason||'')}</span></div><div class="tc3">${dts(x.closed)}</div></div>`).join('')+(n>sl.length?`<button class="tm-more" id="tmMore">Show more (${n-sl.length} left)</button>`:'')+'</div>':'<div class="tbempty2">No closed trades yet.</div>');
-      const m=$t('tmMore');if(m)m.onclick=()=>{T.pg++;panelKey='';renderPage(true);};
+      const a=T.hist,n=a.length,tot=a.reduce((s,x)=>s+x.pnl,0);T.pg=TOSPG.clamp(n,T.pg||1);const sl=a.slice((T.pg-1)*5,T.pg*5);
+      B.innerHTML='<div class="tm-h">History</div><div class="tm-pl">Total profit <b class="'+clz(tot)+'">'+sgn(tot)+'</b> · '+n+' deals</div>'+(n?`<div class="ht" style="--c:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)"><div class="hh"><span>Pair</span><span class="n">Open</span><span class="n">Close</span><span class="n">Profit</span></div>`+sl.map(x=>`<div class="hr"><div class="r1"><span class="pair">${esc(x.sym)} <span class="chip ${x.side>0?'up':'dn'}">${x.side>0?'BUY':'SELL'}</span></span><span class="n">${pf2(x.entry)}</span><span class="n">${pf2(x.exit)}</span><b class="n ${clz(x.pnl)}">${sgn(x.pnl)}</b></div><div class="s">${dts(x.closed)} · vol ${+(+x.qty).toFixed(4)} · fee $${fmtN(x.fee||0)} · ${esc(x.reason||'')}</div></div>`).join('')+'</div>'+TOSPG.bar(n,T.pg):'<div class="tbempty2">No closed trades yet.</div>');
     }
   }
   $t('tmPg').addEventListener('click',async e=>{
     const q=e.target.closest('button[data-sym]');if(q){pickSym(q.dataset.sym);setPage('chart');return;}
+    const pgb=e.target.closest('button[data-pg]');if(pgb){if(!pgb.disabled){T.pg=+pgb.dataset.pg;panelKey='';renderPage(true);}return;}
     const x=e.target.closest('button[data-x]');
     if(x){try{const r=await api('/api/position/'+x.dataset.x,{method:'DELETE'});S.pf=r.pf;toast('Closed '+(r.net>=0?'+':'−')+'$'+fmtN(Math.abs(r.net))+' (after fees)');T.histN=-2;panelKey='';renderPage(true);}catch(er){toast(er.message);}return;}
     const m=e.target.closest('button[data-mod]');
