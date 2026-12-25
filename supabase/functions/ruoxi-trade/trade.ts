@@ -13,12 +13,12 @@ const un=(u:string)=>!u?'':/^(%|percent|pct)$/i.test(u)?'%':u.toLowerCase();
 const nm=(s:string)=>{const m=s.replace(/,/g,'').match(/-?\d+(\.\d+)?/);return m?+m[0]:NaN;};
 
 /* ---------------- account helpers (same maths as the cloud bot) ---------------- */
-export function equity(S:any){let eq=S.cash;for(const p of S.pos){const px=S.px[p.sym]||p.entry;eq+=p.entry*p.qty+(px-p.entry)*p.qty*p.side;}return eq;}
+export function equity(S:any){let eq=S.cash;for(const p of S.pos){const px=S.px[p.sym]||p.entry;eq+=(S.mg?0:p.entry*p.qty)+(px-p.entry)*p.qty*p.side;}return eq;}
 function pushEv(S:any,e:any){e.n=++S.evn;e.ts=Date.now();S.ev=S.ev||[];S.ev.unshift(e);if(S.ev.length>10)S.ev.pop();}
 export function closePos(S:any,p:any,price:number,reason:string,ts:number){
   price=price*(1-p.side*SLIP);
   const gross=(price-p.entry)*p.qty*p.side,fx=price*p.qty*FEE,net=gross-p.fee-fx,total=net+(p.pnlAcc||0),R=p.risk?total/p.risk:null;
-  S.cash+=p.entry*p.qty+gross-fx;S.realized+=net;
+  S.cash+=(S.mg?0:p.entry*p.qty)+gross-fx;S.realized+=net;
   const t={id:S.nid++,ts,sym:p.sym,side:p.side,qty:p.qty0,entry:p.entry,exit:price,pnl:total,fee:p.fee+fx+(p.feeAcc||0),reason,opened:p.opened,closed:ts,sid:p.sid,strategy:p.strategy,trader:p.trader,concepts:p.concepts,why:p.why,also:p.also,score:p.score,rr:p.rr,p:p.p,ev:p.ev,R,regime:p.regime,partial:!!p.partial,tf:'15m'};
   S.trades.unshift(t);if(S.trades.length>200)S.trades.pop();S._j=1;
   const st=S.stats;st.n++;if(total>0){st.w++;st.gp+=total;}else st.gl+=-total;st.pnl+=total;
@@ -52,7 +52,7 @@ export function applyStep(S:any,step:any,px:any,now:number,o:any={}){
     if(o.kill)return fail('Emergency stop is ON, so no new trades can be opened right now.');
     const sym=step.sym,mid=px[sym];if(!mid)return fail('No live price for '+sym+'.');
     if(S.pos.some((p:any)=>p.sym===sym))return fail('You already have an open '+base(sym)+' position. Modify or close it first.');
-    if(S.pos.length>=BMAX)return fail('Maximum open positions ('+BMAX+') reached.');
+    const MX=o.max||BMAX;if(S.pos.length>=MX)return fail('Maximum open positions ('+MX+') reached.');
     const side=step.side,e=mid*(1+side*SLIP),a=o.atr&&o.atr[sym]||0;
     let sl=NaN,tp=NaN;
     if(step.sl){sl=step.sl.u==='%'?e*(1-side*step.sl.v/100):step.sl.u==='atr'?e-side*step.sl.v*a:step.sl.v;}else if(a)sl=e-side*1.5*a;else return fail('Could not compute a default stop loss (no volatility data). Please give an SL.');
@@ -61,12 +61,15 @@ export function applyStep(S:any,step:any,px:any,now:number,o:any={}){
     if(step.tp){tp=step.tp.u==='%'?e*(1+side*step.tp.v/100):step.tp.u==='r'?e+side*step.tp.v*sd:step.tp.v;}else tp=e+side*2*sd;
     if(!(side>0?tp>e:tp<e))return fail('Take profit must be '+(side>0?'above':'below')+' the entry.');
     const eq=equity(S),risk=Math.min(MAXRISK,Math.max(.0025,step.risk?step.risk/100:(o.risk||.01)));
-    let qty=eq*risk/sd,size=qty*e;const cap=Math.min(eq*NOTIONAL,S.cash/(1+FEE)*.999);if(size>cap){size=cap;qty=size/e;}
+    let qty=eq*risk/sd,size=qty*e;const hf=S.mg?(S.cash-S.pos.reduce((a:number,q:any)=>a+q.entry*q.qty/20,0))*20/(1+FEE)*.999:S.cash/(1+FEE)*.999,cap=Math.min(eq*NOTIONAL,hf);
+    if(step.size>0||step.qty>0){/* size chosen by the user: only limited by free cash */
+      size=step.size>0?step.size:step.qty*e;qty=size/e;if(size>hf)return fail('That size is too large for your free balance (max about '+fp(Math.max(0,hf))+' USDT).');}
+    else if(size>cap){size=cap;qty=size/e;}
     if(size<10)return fail('Not enough free cash for a position (need at least 10 USDT).');
-    const fee=size*FEE;S.cash-=size+fee;const rr=Math.abs(tp-e)/sd;
+    const fee=size*FEE;S.cash-=(S.mg?0:size)+fee;const rr=Math.abs(tp-e)/sd;
     const p={id:S.nid++,sym,side,qty,qty0:qty,entry:e,sl,tp,fee,opened:now,chk:now,sid:'manual',strategy:'Manual (Ruoxi)',trader:'You',concepts:['Opened on your confirmed request via Ruoxi'],why:'Manual order via Ruoxi',also:[],score:0,rr:+rr.toFixed(2),p:0,ev:0,r0:sd,atr0:a||sd/1.5,risk:qty*sd,partial:false,peak:e,pnlAcc:0,feeAcc:0,regime:'manual',manual:true,noPartial:true};
     S.pos.push(p);S.rk.today=(S.rk.today||0)+1;S.px[sym]=mid;pushEv(S,{k:'open',sym,side,strategy:p.strategy,trader:'You',why:p.why});
-    return{ok:true,lines:[{ok:true,text:`Opened ${tag(p)} at ${fp(e)}  ·  SL ${fp(sl)}  ·  TP ${fp(tp)}  ·  size ${fp(size)} USDT  ·  risk ${(risk*100).toFixed(2)}% (${fp(qty*sd)} USDT)  ·  R:R ${rr.toFixed(2)}`}],pos:p};}
+    return{ok:true,lines:[{ok:true,text:`Opened ${tag(p)} at ${fp(e)}  ·  SL ${fp(sl)}  ·  TP ${fp(tp)}  ·  size ${fp(size)} USDT  ·  risk ${(qty*sd/eq*100).toFixed(2)}% (${fp(qty*sd)} USDT)  ·  R:R ${rr.toFixed(2)}`}],pos:p};}
   const ps=need(S,step.ids||[]);if(!ps.length)return fail('That position is no longer open.');
   const eq=equity(S);
   for(const p of ps){const cur=px[p.sym]||p.entry,sd=p.side;
@@ -107,6 +110,8 @@ const RX={
   be:/(break[ -]?even|\bbe\b|cost to cost|entry (par|pe|price)|no[ -]?loss)/i,
   sl:/(?:\bsl\b|stop[ -]?loss|\bstop\b)\s*(?:to|at|=|:|@|ko|par|pe|lagao|laga do)?\s*\$?(\d[\d,]*(?:\.\d+)?)\s*(%|percent|pct|atr)?/i,
   tp:/(?:\btp\b|take[ -]?profit|\btarget\b)\s*(?:to|at|=|:|@|ko|par|pe)?\s*\$?(\d[\d,]*(?:\.\d+)?)\s*(%|percent|pct|r)?/i,
+  size:/(\d[\d,]*(?:\.\d+)?)\s*(?:usdt|usd|dollars?|dollar|\$)|\$\s*(\d[\d,]*(?:\.\d+)?)|\b(?:size|amount)\s*(?:of|=|:)?\s*(\d[\d,]*(?:\.\d+)?)/i,
+  qty:/\b(?:qty|quantity|lots?)\s*(?:of|=|:)?\s*(\d+(?:\.\d+)?)/i,
   risk:/\brisk\s*(?:of|=|:)?\s*(\d+(?:\.\d+)?)\s*%/i,
   all:/\b(all|sab|saari|saare|sabhi|every|everything)\b/i,
   losing:/\b(losing|loss|losses|loser|losers|ghate|nuksan|red|negative)\b/i,
@@ -139,6 +144,7 @@ export function parseCommand(qRaw:string,S:any,px:any,isAdmin:boolean){
     const mS=q.replace(RX.trail,' ').match(RX.sl);if(mS){const v=nm(mS[1]);st.sl=un(mS[2])==='%'?{u:'%',v}:un(mS[2])==='atr'?{u:'atr',v}:{u:'p',v};}
     const mT=q.match(RX.tp);if(mT){const v=nm(mT[1]);st.tp=un(mT[2])==='%'?{u:'%',v}:un(mT[2])==='r'?{u:'r',v}:{u:'p',v};}
     const mR=q.match(RX.risk);if(mR)st.risk=nm(mR[1]);
+    const mZ=q.match(RX.size);if(mZ)st.size=nm(mZ[1]||mZ[2]||mZ[3]);else{const mQ=q.match(RX.qty);if(mQ)st.qty=nm(mQ[1]);}
     steps.push(st);
     if(hasTrail){/* trailing is applied right after opening */steps.push({t:'trail_new',sym:syms[0],...(trM&&trM[1]?(un(trM[2])==='%'?{pct:+trM[1]}:{atr:+trM[1]}):{atr:1.5})});}
     return{handled:true,steps,title:`Open ${sideW>0?'LONG':'SHORT'} ${base(syms[0])}`};}

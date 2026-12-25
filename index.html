@@ -1476,6 +1476,8 @@ async function klinesAPI(sym,tf,limit,endTime){
 async function api(path,opt={}){
   if(MODE==='local')return Local.api(path,opt);const r=await fetch(API_BASE+path,{...opt,headers:{'content-type':'application/json','x-client-id':CID,...(opt.headers||{})}});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('Server error '+r.status));return j;}
 
+/* bridge for Ruoxi (manual-account control): the page script is a closure, so expose only what is needed */
+window.__tosManual={rx:()=>Local.rx,api:(p,o)=>api(p,o),pf:()=>S.pf,refresh:()=>{try{renderTicket();}catch(e){}}};
 const chart=new Chart($('#cv'),$('#host'));
 const tfMs=()=>TFS.find(t=>t[0]===S.tf)[1];
 chart.intervalMs=60000;
@@ -2101,7 +2103,7 @@ const Local=(()=>{
   function unwake(){try{wl&&wl.release();}catch(e){}wl=null;}
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake();});
   /* stop loss / take profit watch; also runs from websocket messages so it keeps working in background tabs */
-  function watch(){for(const p of DB.acct.pos.slice()){const px=M[p.sym].last;if(!px)continue;let h=null;
+  function watch(){for(const p of DB.acct.pos.slice()){const px=M[p.sym].last;if(!px)continue;let h=null;if(p.trail)rxTrail(p,px);
       if(p.sl&&(p.side>0?px<=p.sl:px>=p.sl))h=['SL',p.sl];else if(p.tp&&(p.side>0?px>=p.tp:px<=p.tp))h=['TP',p.tp];
       if(h){const net=closeManual(p,h[1],h[0]);emit({t:'evt',msg:`${h[0]==='SL'?'Stop loss':'Take profit'} hit on ${base2(p.sym)} (${money(net)})`});}}
     const b=active();if(b)for(const p of b.pos.slice()){const px=M[p.sym].last;if(!px)continue;botManage(b,p,px);}}
@@ -2114,6 +2116,25 @@ const Local=(()=>{
       for(const c of k){for(const it of items.filter(x=>x.p.sym===sym)){const p=it.p;if(!(it.m?DB.acct.pos.includes(p):it.b.pos.includes(p)))continue;if(c.t+ivms<=from||p.opened>c.t+ivms)continue;
           let h=null;if(p.sl&&(p.side>0?c.l<=p.sl:c.h>=p.sl))h=['STOP LOSS',p.sl];else if(p.tp&&(p.side>0?c.h>=p.tp:c.l<=p.tp))h=['TAKE PROFIT',p.tp];
           if(h){const why=h[0]+' (while page was closed)';if(it.m)closeManual(p,h[1],why);else botClose(it.b,p,h[1],why);}}}}}
+  /* ----- Ruoxi controls for the manual account: trailing stop + trend watch (run while this page is open) ----- */
+  function rxTrail(p,px){const t=p.trail,dist=t.pct?px*t.pct:t.atr*(p.atr0||0);if(!(dist>0))return;
+    p.peak=p.side>0?Math.max(p.peak||px,px):Math.min(p.peak||px,px);const tr=p.peak-p.side*dist;
+    if(p.side>0?(tr>(p.sl||0)&&tr<px):((!p.sl||tr<p.sl)&&tr>px))p.sl=tr;}
+  const RXC=new Map();
+  async function rxPrep(sym){const c=RXC.get(sym),now=Date.now();if(c&&now-c.at<60000)return c;
+    const[a,b,d]=await Promise.all([deep(sym,'15m',320),deep(sym,'1h',320),deep(sym,'4h',320)]);
+    const P=Brain.prepare(a),p1=Brain.prepare(b),p4=Brain.prepare(d),o={at:now,P,t:a[a.length-1].t,H:{b1:Brain.htfBiasArr(p1)[p1.n-1],b4:Brain.htfBiasArr(p4)[p4.n-1]}};RXC.set(sym,o);return o;}
+  let rxBusy=false;
+  async function rxGuardTick(){if(rxBusy||!window.RxTrade)return;rxBusy=true;
+    try{for(const p of DB.acct.pos.slice()){const g=p.guard;if(!g||!g.on)continue;const r=await rxPrep(p.sym);if(!r||r.t<=(g.bar||0))continue;g.bar=r.t;
+        const ts=RxTrade.trendState(r.P,r.H,p.side);
+        if(ts.against>=3){g.hits=(g.hits||0)+1;if(g.hits>=2&&DB.acct.pos.includes(p)){const px=fillPx(p.sym,p.side,false)||M[p.sym].last,net=closeManual(p,px,'WATCH RULE: trend turned against the trade ('+ts.why.join(', ')+')');emit({t:'evt',msg:`Ruoxi closed ${base2(p.sym)}: the trend turned against it (${money(net)})`});}}
+        else g.hits=0;save(true);}}catch(e){}finally{rxBusy=false;}}
+  setInterval(rxGuardTick,20000);
+  const rx={mode:()=>MODE,pos:()=>DB.acct.pos,last:s=>(M[s]&&M[s].last)||0,
+    flags:(id,o)=>{const p=DB.acct.pos.find(x=>x.id===id);if(!p)return false;for(const k in o){if(o[k]===null)delete p[k];else p[k]=o[k];}save();return true;},
+    atr:async s=>{const r=await rxPrep(s);return r.P.atr[r.P.n-1];},
+    review:async(s,side)=>{const r=await rxPrep(s);return RxTrade.trendState(r.P,r.H,side);}};
   /* ----- corr / sparkline, funding, tickers ----- */
   const c1h={};async function loadCorr(){try{await Promise.all(CORR.map(async s=>{c1h[s]=(await rest(`/api/v3/klines?symbol=${s}&interval=1h&limit=101`)).map(k=>+k[4]);}));}catch(e){return;}
     let len=1e9;const R={};for(const s of CORR){const cl=c1h[s];if(!cl||cl.length<60)return;R[s]=cl.slice(1).map((v,i)=>Math.log(v/cl[i]));len=Math.min(len,R[s].length);}
@@ -2156,7 +2177,7 @@ const Local=(()=>{
   const hasData=()=>DB.acct.fills.length>0||DB.acct.pos.length>0||DB.bots.length>0||DB.acct.realized!==0;
   function importDB(d){if(!d||!d.acct||!Array.isArray(d.acct.pos))throw err('Cloud data is not valid');DB=d;DB.nid=DB.nid||1;DB.bots=DB.bots||[];DB.sigs=DB.sigs||[];stratInit();PC.clear();statCache.clear();botCool.clear();lastSig.clear();try{localStorage.setItem(KEY,JSON.stringify(DB));}catch(e){}if(active())wake();}
   function resetDB(){DB={acct:{cash:CASH0,realized:0,hold:{...HOLD0},pos:[],fills:[]},bots:[],nid:1,sigs:[],lastSeen:Date.now()};stratInit();PC.clear();statCache.clear();botCool.clear();lastSig.clear();try{localStorage.setItem(KEY,JSON.stringify(DB));}catch(e){}}
-  return{watch:sy=>{if(!M[sy])return;if(WSYM&&WSYM!==sy&&WSYM!==cur.sym)wsUnsub([WSYM.toLowerCase()+'@aggTrade']);WSYM=sy;if(sy!==cur.sym)wsSub([sy.toLowerCase()+'@aggTrade']);},unwatch:()=>{if(WSYM&&WSYM!==cur.sym)wsUnsub([WSYM.toLowerCase()+'@aggTrade']);WSYM=null;},last:sy=>(M[sy]&&M[sy].last)||0,setCloudBot:(row,j)=>{if(!CBON&&active()){try{stopBot();}catch(e){}}CBON=true;CB=row;if(j!==undefined)CBJ=j;},cloudOff:()=>{CBON=false;CB=null;CBJ=null;},cloudJournal:()=>CBJ,start,sub,api,klines,hasData,importDB,reset:resetDB,exportDB:()=>{DB.lastSeen=Date.now();return JSON.parse(JSON.stringify(DB));},onSave:f=>{hook=f;},gap:()=>gapCheck().catch(()=>{}),hasOpen:()=>DB.acct.pos.length>0||!!active()};
+  return{rx,watch:sy=>{if(!M[sy])return;if(WSYM&&WSYM!==sy&&WSYM!==cur.sym)wsUnsub([WSYM.toLowerCase()+'@aggTrade']);WSYM=sy;if(sy!==cur.sym)wsSub([sy.toLowerCase()+'@aggTrade']);},unwatch:()=>{if(WSYM&&WSYM!==cur.sym)wsUnsub([WSYM.toLowerCase()+'@aggTrade']);WSYM=null;},last:sy=>(M[sy]&&M[sy].last)||0,setCloudBot:(row,j)=>{if(!CBON&&active()){try{stopBot();}catch(e){}}CBON=true;CB=row;if(j!==undefined)CBJ=j;},cloudOff:()=>{CBON=false;CB=null;CBJ=null;},cloudJournal:()=>CBJ,start,sub,api,klines,hasData,importDB,reset:resetDB,exportDB:()=>{DB.lastSeen=Date.now();return JSON.parse(JSON.stringify(DB));},onSave:f=>{hook=f;},gap:()=>gapCheck().catch(()=>{}),hasOpen:()=>DB.acct.pos.length>0||!!active()};
 })();
 
 /* ---------- AI auto trader UI (server-side bot; this page only shows it and sends commands) ---------- */
@@ -4125,7 +4146,8 @@ Christian Stocker|Chancellor of Austria|AT||3|EUR|`;
 <script src="tiktok.js"></script>
 <script src="reels.js"></script>
 <script src="strategylab.js"></script>
-<script src="ruoxi-mascot.js"></script>
+<script src="ruoxi-engine.js"></script>
+<script src="ruoxi-manual.js"></script>
 <script src="ruoxi.js"></script>
 </body>
 </html>
