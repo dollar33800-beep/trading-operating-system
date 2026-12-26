@@ -139,13 +139,26 @@ function plan(text){const raw=String(text||'').trim();if(!raw)return null;const 
   return null;}
 
 /* ---------- AI agent: reads the visible screen, plans steps, performs them with the arrow ---------- */
-const BLOCK=/(confirm|\bbuy\b|\bsell\b|\blong\b|\bshort\b|place order|close position|close all|cancel order|log ?out|sign ?out|delete|remove account|withdraw|deposit|password|reset all|clear all)/i;
+const ROADMAP=`PAGES (nav bar tabs): Home, Market, News, Social, Video, Platform, Reels. A logged-out visitor sees only Home and a "Login / Register" button; other pages need login.
+HOME: AI Trader room (AI Brain globe), live chart (symbol select + 15m/1H/4H/1D), my account/equity, Open positions, AI analysis, Strategy, "Trade log" (trade history table, 5 rows per page, Prev/Next/page-number buttons).
+MARKET: trading terminal. Top tabs: Chart, Trade, Trade book, Analytics, AI Engine, Portfolio, Research, Auto Trader, Tools. Symbol select, timeframes 1m..1D, chart types Candles/Hollow/Line, indicators EMA/VWAP/Profile/Delta, Zoom in/out. "Open chart" opens the full MT5-style terminal (tabs Quotes, Chart, Trade, History; Back button). Trade book tabs: Open, My trades (my manual trade history), AI bot (AI trader trades), Strategies, AI log. "Auto trader settings" button.
+NEWS: tabs News / Impact radar / Calendar; search box; category chips All, Crypto, Forex, India, US & Global, Commodities, Community; impact chips; Filters; Refresh news.
+SOCIAL: tabs All / Following / People; chips Everyone, Business, Presidents & leaders; sort Top / Latest; search box (posts) and People search; Refresh. Each person row has a Follow button.
+VIDEO: category chips (Market News, Crypto News, Forex News, Indian Market, Global Markets, Trading Education, Market Analysis), search box, Load more; tap a video card to play it.
+PLATFORM: broker intelligence tabs Overview, Forex Brokers, Prop Firms, Funded Accounts, Trading Platforms, Compare.
+REELS: tabs Trending/Latest/Discover, topic chips, Close.
+ACCOUNT: header has "Toggle theme" (dark/light) and the "My account" chip (opens profile: Personal details, Account settings tab with Dark/Light, Sync now, Reset account, "Sign out", plus a "Logout" button on the details tab). To log out: open My account, then press Logout or Sign out. To log in: press "Login / Register" (auth screen with Login and Register tabs; fill the email box; the user must type the password themselves). Voice assistant Ruoxi lives in the floating button; ignore it.
+Items of kind "section" are parts of the page without buttons: tapping one scrolls to it and points at it (use for "show me my trade log / open positions / account").
+If the thing you need is not in CONTROLS, go to the page that has it (tap its nav control) and set more:true, then continue.`;
+const SECTIONS=[['#hvRoom','AI Trader room (AI Brain)'],['#hvAcct','My account, balance and equity'],['#hvOpen','Open positions'],['#hvLog','Trade log (history)'],['#hvAna','AI analysis'],['#hvStrat','Strategy'],['#hvLevels','Support and resistance levels'],['#portfolio','Portfolio / account card'],['#chart','Chart card'],['#signals','AI signal engine'],['#tradebook','Trade book'],['#autobot','AI Auto Trader bot'],['#markets','Markets watchlist'],['#orderflow','Order book'],['#heatmap','Market heatmap'],['#corr','Correlation matrix']];
+let CMD='';
+const BLOCK=/(confirm|\bbuy\b|\bsell\b|\blong\b|\bshort\b|place order|close position|close all|cancel order|delete|remove account|withdraw|deposit|password|reset all|clear all)/i;
 let SNAP=[];
 function vis2(el){if(!el||!el.getClientRects().length)return false;const r=el.getBoundingClientRect();if(r.width<2||r.height<2||r.left<-3000||r.left>9000)return false;const cs=getComputedStyle(el);if(cs.visibility==='hidden'||cs.display==='none'||+cs.opacity===0)return false;for(let p=el.parentElement;p&&p!==document.body;p=p.parentElement){const c=getComputedStyle(p);if(c.display==='none'||c.visibility==='hidden')return false;}return true;}
 function labelOf2(el){let t=el.getAttribute('aria-label')||el.getAttribute('title')||el.placeholder||'';if(!t)t=(el.innerText||el.textContent||el.value||'');return t.replace(/\s+/g,' ').trim().slice(0,56);}
 function snapshot(){SNAP=[];const rows=[];const skip=el=>el.closest('#rx,#rxp,#rxDock,#rxPtr,.rxring');
   const navSel=$$('#tabs button[data-p]').some(vis)?'#tabs button[data-p]':'#side button[data-p]';
-  const add=(el,kind,lab)=>{if(SNAP.length>=95)return;SNAP.push(el);rows.push(`${SNAP.length-1}|${kind}|${lab}`);};
+  const add=(el,kind,lab)=>{if(SNAP.length>=130)return;SNAP.push(el);rows.push(`${SNAP.length-1}|${kind}|${lab}`);};
   $$(navSel).filter(vis2).forEach(b=>add(b,'nav',labelOf2(b)));
   const seen=new Set();let cards=0,vcards=0;
   $$('button,a[href],input,select,textarea,[role=button],[role=tab],.sc-pr,.sc-card,.vd-card,.nw-card,[data-t],[data-tf],[data-s]').forEach(el=>{
@@ -156,6 +169,8 @@ function snapshot(){SNAP=[];const rows=[];const skip=el=>el.closest('#rx,#rxp,#r
     if(el.matches('.sc-card,.vd-card,.nw-card')){if(el.matches('.vd-card')?vcards++>=6:cards++>=6)return;add(el,'card',labelOf2(el).slice(0,70));return;}
     if(el.closest('.sc-card,.vd-card,.nw-card'))return;
     const lab=labelOf2(el);if(!lab&&!el.matches('.sc-pr'))return;add(el,el.matches('.sc-pr')?'person':tg==='A'?'link':'button'+(el.classList.contains('on')||el.getAttribute('aria-selected')==='true'?'*':''),lab);});
+  SECTIONS.forEach(([sel,n])=>{const e=$(sel);if(e&&vis2(e)&&!skip(e))add(e,'section',n);});
+  const uc=$('#userChip');if(uc&&vis2(uc)&&!seen.has(uc))add(uc,'button','My account (profile, settings, logout)');
   return rows.join('\n');}
 async function pressEnter(el){for(const t of['keydown','keypress','keyup'])el.dispatchEvent(new KeyboardEvent(t,{key:'Enter',code:'Enter',keyCode:13,which:13,bubbles:true}));const f=el.form;if(f&&f.requestSubmit)try{f.requestSubmit();}catch(e){}await sleep(300);}
 async function doStep(st,log){const el=SNAP[+st.id];
@@ -163,15 +178,18 @@ async function doStep(st,log){const el=SNAP[+st.id];
   if(st.a==='wait'){await sleep(1200);log.push('waited');return;}
   if(!el||!document.contains(el)||!vis2(el)){log.push(`id ${st.id} is no longer visible`);return;}
   const lab=labelOf2(el);
-  if(st.a==='tap'){if(BLOCK.test(lab)&&!el.matches('#tabs button,#side button')){log.push(`refused to press "${lab}" (needs the user)`);return;}await tap(el,lab.slice(0,22)||'Tap');await sleep(500);log.push('tapped '+lab);return;}
-  if(st.a==='type'){if(!/^(INPUT|TEXTAREA)$/.test(el.tagName)){log.push('not a text box: '+lab);return;}await typeInto(el,String(st.text||'').slice(0,80),'Typing');if(st.enter)await pressEnter(el);await sleep(500);log.push(`typed "${st.text}" in ${lab}`);return;}
+  if(st.a==='tap'){if(el.matches('[id^=hv],#portfolio,#chart,#signals,#tradebook,#autobot,#markets,#orderflow,#heatmap,#corr')&&!el.matches('button')){await point(el,lab.slice(0,24));log.push('showed '+lab);return;}
+    const LO=/(log ?out|sign ?out)/i,LOC=/(log ?out|sign ?out|logout|लॉग ?आउट|लॉगआउट|साइन ?आउट|साइनआउट|ログアウト|サインアウト|退出登录|登出)/i;
+    if(BLOCK.test(lab)&&!(LO.test(lab)&&LOC.test(CMD))&&!el.matches('#tabs button,#side button')){log.push(`refused to press "${lab}" (needs the user)`);return;}await tap(el,lab.slice(0,22)||'Tap');await sleep(500);log.push('tapped '+lab);return;}
+  if(st.a==='type'){if(!/^(INPUT|TEXTAREA)$/.test(el.tagName)){log.push('not a text box: '+lab);return;}
+    if(el.type==='password'){await point(el,'Type your password');log.push('PASSWORD: I never type passwords, please type it yourself');return;}await typeInto(el,String(st.text||'').slice(0,80),'Typing');if(st.enter)await pressEnter(el);await sleep(500);log.push(`typed "${st.text}" in ${lab}`);return;}
   if(st.a==='select'){if(el.tagName!=='SELECT'){log.push('not a select');return;}const v=norm(st.value);const o=[...el.options].find(o=>norm(o.text)===v||norm(o.value)===v)||[...el.options].find(o=>norm(o.text).includes(v)||norm(o.value).includes(v));
     if(!o){log.push('option not found: '+st.value);return;}await point(el,lab.slice(0,22));el.value=o.value;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));await sleep(600);log.push('selected '+o.text);return;}
   log.push('unknown step');}
 async function agent(text,opts){const A=window.__rxAPI;if(!A||!A.fn)return null;const done=[];let say='',started=false;
-  for(let round=0;round<5;round++){
+  for(let round=0;round<6;round++){
     const screen=snapshot();
-    const msg=`COMMAND: ${text}\nCURRENT PAGE: ${curPage()}\n${done.length?'DONE SO FAR: '+done.join('; ')+'\nContinue only what is still needed. If the command is already fulfilled, return steps [] and more false.\n':''}CONTROLS:\n${screen}`;
+    CMD=String(text);const msg=`SITE ROADMAP:\n${ROADMAP}\n\nCOMMAND: ${text}\nCURRENT PAGE: ${curPage()}\n${done.length?'DONE SO FAR: '+done.join('; ')+'\nContinue only what is still needed. If the command is already fulfilled, return steps [] and more false.\n':''}CONTROLS:\n${screen.slice(0,4300)}`;
     let r;try{const res=await A.fn('ruoxi-act',{message:msg});r=await res.json();}catch(e){return round?{say:say||'Done.'}:null;}
     const pl=r&&r.plan;if(!pl||!Array.isArray(pl.steps))return round?{say:say||'Done.'}:null;
     if(pl.say)say=String(pl.say).slice(0,300);

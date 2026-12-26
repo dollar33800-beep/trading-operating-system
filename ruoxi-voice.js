@@ -77,10 +77,10 @@ function prepare(text,hasBar){const t=plain(text);let S=sentences(t),more=false;
 
 /* ---------- speaking: natural cloud voice when configured, else the phone's female voice ---------- */
 function clip(txt){const A=window.__rxAPI;return A.fn('ruoxi-tts',{text:txt}).then(async r=>{if(!r.ok)throw new Error('tts '+r.status);return URL.createObjectURL(await r.blob());});}
-function say(parts,done){const my=++gen;spoken=parts.join(' ').toLowerCase();setState('speaking');mode='speak';startRec();
+function say(parts,done){const my=++gen;spoken=parts.join(' ').toLowerCase();setState('speaking');mode='speak';stopRec(); /* mic stays OFF while she talks: phone speakers would otherwise feed her own voice back as a question. Tap the picture to interrupt. */
   try{TTS&&TTS.cancel();}catch(e){}if(aud){try{aud.pause();}catch(e){}aud=null;}
   const useCloud=premium===true&&fails<2;let i=0;const pre=useCloud?parts.map((p,k)=>k<2?clip(p):null):[];
-  const end=()=>{stopRec();spoken='';setTimeout(()=>{if(my===gen)done&&done();},300);};
+  const end=()=>{stopRec();spoken='';setTimeout(()=>{if(my===gen)done&&done();},900);};
   const device=txt=>new Promise(res=>{if(!TTS){res();return;}const L=langOf(txt),u=new SpeechSynthesisUtterance(txt),v=pick(L==='en-IN'&&cfg.lang!=='en-IN'?'en-US':L);
     if(v){u.voice=v;u.lang=v.lang;}else u.lang=L;u.pitch=1.08;u.rate=.96;u.volume=1;u.onend=()=>res();u.onerror=()=>res();try{TTS.speak(u);}catch(e){res();}});
   const next=async()=>{if(my!==gen)return;if(i>=parts.length){end();return;}
@@ -148,7 +148,7 @@ function mount(){panel=document.getElementById('rxp');if(!panel||panel.querySele
   <div class="orb" role="button" aria-label="Tap to interrupt"><i></i><i></i><i></i><img alt="" src="ruoxi-avatar.jpg"></div>
   <div class="st"></div><div class="tx"></div>
   <div class="ctl"><button type="button" class="mu">Mute mic</button><select class="lg" aria-label="I speak"><option value="en-IN">I speak: English</option><option value="hi-IN">I speak: हिंदी / Hinglish</option><option value="ja-JP">I speak: 日本語</option><option value="zh-CN">I speak: 中文</option></select></div>
-  <div class="hint">Speak normally and take your time: she answers only after you stop. To interrupt her, just talk or tap her picture. Trades are never placed by voice: you always tap Confirm.</div>`;
+  <div class="hint">Speak normally and take your time: she answers only after you stop. To interrupt her, tap her picture. Trades are never placed by voice: you always tap Confirm.</div>`;
   panel.appendChild(ov);
   const vm=document.createElement('button');vm.type='button';vm.className='vm';vm.textContent='▾ Minimise';vm.onclick=minimize;ov.appendChild(vm);
   dock=document.createElement('div');dock.id='rxDock';dock.hidden=true;dock.innerHTML='<div class="o" role="button" aria-label="Open voice chat"><i></i><img alt="" src="ruoxi-avatar.jpg"></div><div class="t"><b>Voice chat</b><span></span></div><button type="button" class="dm" aria-label="Mute mic">🎙</button><button type="button" class="dx" aria-label="End voice chat">✕</button>';document.body.appendChild(dock);
