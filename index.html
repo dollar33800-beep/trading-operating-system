@@ -3670,7 +3670,7 @@ Christian Stocker|Chancellor of Austria|AT||3|EUR|`;
     if(h==='youtu.be')return (u.pathname.slice(1).match(/^[A-Za-z0-9_-]{11}/)||[])[0]||'';
     if(/youtube(-nocookie)?\.com$/.test(h)){const v=u.searchParams.get('v');if(v&&/^[A-Za-z0-9_-]{11}$/.test(v))return v;const m=u.pathname.match(/\/(embed|shorts|live|v)\/([A-Za-z0-9_-]{11})/);if(m)return m[2];}}catch(e){}return '';};
   let cat=ld(FK,'all'),q='',lim=12;
-  const all=()=>{const base=window.TOS_VIDEOS||[];const seen=new Set();return base.filter(v=>v&&idOf(v.id)&&!seen.has(v.id)&&seen.add(v.id)).sort((a,b)=>String(b.date).localeCompare(String(a.date)));};
+  const all=()=>{const base=window.TOS_VIDEOS||[];const seen=new Set();return base.filter(v=>v&&idOf(v.id)&&!seen.has(v.id)&&seen.add(v.id)).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));};
   const dfmt=d=>{const t=Date.parse(d);return isNaN(t)?'':new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});};
   const thumb=v=>v.thumb||`https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`;
   function paint(){
@@ -3682,7 +3682,7 @@ Christian Stocker|Chancellor of Austria|AT||3|EUR|`;
     const el=g('vdGrid');
     if(!L.length){el.innerHTML=`<div class="nw-empty">${V.length?'No videos in this category yet.':'No videos yet.'}<br>New videos are added by the site owner.</div>`;g('vdMore').hidden=true;return;}
     el.innerHTML=L.slice(0,lim).map(v=>`<article class="vd-card" data-v="${E(v.id)}" tabindex="0" role="button" aria-label="Play ${E(v.title)}">
-      <div class="vd-th"><img src="${E(thumb(v))}" alt="" loading="lazy" decoding="async" onerror="if(!this.dataset.f){this.dataset.f=1;this.src='https://i.ytimg.com/vi/${E(v.id)}/mqdefault.jpg'}"><span class="vd-pl"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span><span class="vd-cat">${E(CN[v.cat]||v.cat||'Video')}</span></div>
+      <div class="vd-th"><img src="${E(thumb(v))}" alt="" loading="lazy" decoding="async" onerror="if(!this.dataset.f){this.dataset.f=1;this.src='https://i.ytimg.com/vi/${E(v.id)}/mqdefault.jpg'}else{var c=this.closest('.vd-card');if(c)c.remove();}"><span class="vd-pl"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span><span class="vd-cat">${E(CN[v.cat]||v.cat||'Video')}</span></div>
       <div class="vd-bd"><h3>${E(v.title)}</h3><p>${E(v.desc||'')}</p><div class="vd-mt"><span>${E(dfmt(v.date))}</span></div></div></article>`).join('');
     g('vdMore').hidden=L.length<=lim;
   }
