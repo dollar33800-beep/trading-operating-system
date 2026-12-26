@@ -5,6 +5,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 const SB_URL=Deno.env.get('SUPABASE_URL')!;
 const sb=createClient(SB_URL,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth:{persistSession:false}});
 const CORS={'access-control-allow-origin':'*','access-control-allow-headers':'authorization, content-type, apikey, x-client-info','access-control-allow-methods':'POST, OPTIONS','content-type':'application/json'};
+let _ork:string|null=null,_orT=0;async function orKey(){const e=Deno.env.get('OPENROUTER_API_KEY');if(e)return e;if(_ork&&Date.now()-_orT<300000)return _ork;const{data}=await sb.from('ai_secrets').select('value').eq('name','OPENROUTER_API_KEY').maybeSingle();_ork=data?.value||null;_orT=Date.now();return _ork;}
 const J=(o:any,s=200)=>new Response(JSON.stringify(o),{status:s,headers:CORS});
 const num=(x:any,d=2)=>typeof x==='number'&&isFinite(x)?+x.toFixed(d):null;
 async function ft(url:string,opt:any={},ms=15000){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{return await fetch(url,{...opt,signal:c.signal});}finally{clearTimeout(t);}}
@@ -128,7 +129,8 @@ async function markOk(prov:any,mod:any,ms:number){const a=mod.avg_ms?Math.round(
   await sb.from('ai_providers').update({last_status:'ok',avg_ms:a,last_error:null,last_check:new Date().toISOString(),cooldown_until:null}).eq('id',prov.id);}
 const strip=(s:string)=>String(s||'').replace(/<think>[\s\S]*?<\/think>/gi,'').trim();
 async function callOpenAI(prov:any,mod:any,msgs:any[]){
-  const r=await ft(mod.endpoint,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({model:mod.model,messages:msgs,max_tokens:700,temperature:0.4})},prov.id==='ovh'?30000:25000);
+  const hd:any={'content-type':'application/json'};if(prov.id==='openrouter'){const k=await orKey();if(!k)throw Object.assign(new Error('no key'),{status:401});hd.authorization='Bearer '+k;hd['x-title']='Trading Operating System';}
+  const r=await ft(mod.endpoint,{method:'POST',headers:hd,body:JSON.stringify({model:mod.model,messages:msgs,max_tokens:700,temperature:0.4})},prov.id==='ovh'?30000:25000);
   if(!r.ok){const e:any=new Error('HTTP '+r.status);e.status=r.status;e.retry=+(r.headers.get('retry-after')||0)||undefined;try{e.body=(await r.text()).slice(0,120);}catch(_){}throw e;}
   const j=await r.json();const t=strip(j?.choices?.[0]?.message?.content);if(!t)throw Object.assign(new Error('empty reply'),{status:502});return t;}
 async function callHorde(msgs:any[]){
@@ -142,13 +144,13 @@ async function candidates(complex:boolean,personal:boolean){
   const[{data:P},{data:M}]=await Promise.all([sb.from('ai_providers').select('*'),sb.from('ai_models').select('*')]);const now=Date.now();const pm:any=Object.fromEntries((P||[]).map((p:any)=>[p.id,p]));
   const ok=(M||[]).filter((m:any)=>{const p=pm[m.provider_id];if(!p||!p.enabled||p.id==='webllm')return false;if(personal&&p.id==='horde')return false;
     if(p.cooldown_until&&new Date(p.cooldown_until).getTime()>now)return false;if(m.cooldown_until&&new Date(m.cooldown_until).getTime()>now)return false;return true;});
-  const rank=(m:any)=>{const s=m.status==='ok'?0:m.status==='unverified'?1:2;const tier=(complex?(m.tier==='strong'?0:1):(m.tier==='fast'?0:1));const prov={kilo:0,ovh:1,horde:2}[m.provider_id]??3;return[s,tier,prov,m.avg_ms||5000];};
+  const rank=(m:any)=>{const s=m.status==='ok'?0:m.status==='unverified'?1:2;const tier=(complex?(m.tier==='strong'?0:1):(m.tier==='fast'?0:1));const prov={openrouter:-1,pollinations:0,kilo:1,ovh:2,horde:3}[m.provider_id]??4;return[prov===-1?-1:s,tier,prov,m.avg_ms||5000];};
   ok.sort((a:any,b:any)=>{const x=rank(a),y=rank(b);for(let i=0;i<4;i++)if(x[i]!==y[i])return x[i]-y[i];return 0;});
   return{list:ok.map((m:any)=>({mod:m,prov:pm[m.provider_id]})),providers:P||[]};}
 async function generate(uid:string,msgs:any[],complex:boolean,personal:boolean){
   const{list,providers}=await candidates(complex,personal);let tries=0;const failed:string[]=[];
   bgDiscover(providers);
-  for(const{mod,prov}of list){if(tries>=4)break;tries++;const t0=Date.now();
+  for(const{mod,prov}of list){if(tries>=6)break;tries++;const t0=Date.now();
     try{const text=prov.id==='horde'?await callHorde(msgs):await callOpenAI(prov,mod,msgs);const ms=Date.now()-t0;await markOk(prov,mod,ms);await logUse(uid,prov.id,mod.model,true,ms,200,null);return{text,provider:prov.id,model:mod.model,ms};}
     catch(e:any){const ms=Date.now()-t0,st=e?.status||(e?.name==='AbortError'?504:null);failed.push(prov.id+':'+(st||'err'));await markFail(prov,mod,st,e?.message||'error',e?.retry);await logUse(uid,prov.id,mod.model,false,ms,st,e?.message||'error');}}
   return{text:null,failed};}

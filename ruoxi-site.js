@@ -191,7 +191,7 @@ async function agent(text,opts){const A=window.__rxAPI;if(!A||!A.fn)return null;
     const screen=snapshot();
     CMD=String(text);const msg=`SITE ROADMAP:\n${ROADMAP}\n\nCOMMAND: ${text}\nCURRENT PAGE: ${curPage()}\n${done.length?'DONE SO FAR: '+done.join('; ')+'\nContinue only what is still needed. If the command is already fulfilled, return steps [] and more false.\n':''}CONTROLS:\n${screen.slice(0,4300)}`;
     let r;try{const res=await A.fn('ruoxi-act',{message:msg});r=await res.json();}catch(e){return round?{say:say||'Done.'}:null;}
-    const pl=r&&r.plan;if(!pl||!Array.isArray(pl.steps))return round?{say:say||'Done.'}:null;
+    const pl=r&&r.plan;if(pl&&pl.chat&&!round)return{chat:true};if(!pl||!Array.isArray(pl.steps))return round?{say:say||'Done.'}:null;
     if(pl.say)say=String(pl.say).slice(0,300);
     if(!pl.steps.length)break;
     if(!started){started=true;try{if(opts&&opts.before)await opts.before();}catch(e){}}
@@ -202,6 +202,7 @@ async function agent(text,opts){const A=window.__rxAPI;if(!A||!A.fn)return null;
 async function run(text,opts){const raw=String(text||'');
   if(TRADEW.test(raw)&&!/\b(history|log|chart|search|news|video|page)\b/i.test(raw))return{handled:false};
   let a=null;try{a=await agent(raw,opts);}catch(e){a=null;}
+  if(a&&a.chat)return{handled:false};
   if(a&&a.done&&a.done.length)return{handled:true,say:a.say};
   const p=plan(raw);if(!p){return a&&a.say?{handled:true,say:a.say}:{handled:false};}
   try{if(opts&&opts.before)await opts.before();}catch(e){}

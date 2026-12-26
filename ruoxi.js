@@ -211,9 +211,16 @@ async function clearChat(){if(S.cid)await rest('ai_conversations?id=eq.'+S.cid,{
 function addChips(el,chips){const c=document.createElement('div');c.className='rxchips';c.innerHTML=chips.map(x=>'<button type="button">'+E(x)+'</button>').join('');el.insertBefore(c,el.querySelector('.meta'));list.scrollTop=list.scrollHeight;}
 async function reply(r,meta){typing(false);const el=addMsg('assistant','',meta);await typeOut(el,r.reply);S.msgs.push({role:'assistant',content:r.reply});
   if(r.chips)addChips(el,r.chips);if(r.plan)attachBar(el,{local:r.plan});S.ask=r.ask||null;return el;}
+const AIN={openrouter:'OpenAI GPT',kilo:'Kilo free gateway',ovh:'OVHcloud',pollinations:'Pollinations',horde:'AI Horde',local:'data-only'};
+function aiName(a){if(!a||!a.model)return 'AI';const m=String(a.model).split('/').pop().replace(/:free$/,'').replace(/^gpt-/i,'GPT-').replace(/-mini$/i,' mini');return a.provider==='openrouter'?m:m+' ('+(AIN[a.provider]||a.provider)+')';}
 async function send(){const text=input.value.trim();if(!text||S.busy)return;input.value='';input.style.height='auto';S.busy=true;sendBtn.disabled=true;
   addMsg('user',text);S.msgs.push({role:'user',content:text});quick();typing(true);
   try{
+    if(/^\s*(hey |hi |ok |ok, )?(captain|कैप्टन|कप्तान|キャプテン|船长)\b/i.test(text)&&text.split(/\s+/).length<=7&&!/(buy|sell|long|short|trade)/i.test(text)){
+      let ai=S.lastAI||null;try{const tk0=await token();if(tk0){const pr=await fetch(SU().url+'/functions/v1/ruoxi-act',{method:'POST',headers:HJ(tk0),body:JSON.stringify({message:'COMMAND: hello\nCURRENT PAGE: home\nCONTROLS:\n0|nav|Home'})});const pj=await pr.json().catch(()=>({}));if(pj&&pj.model)ai={provider:pj.provider,model:pj.model};}}catch(e){}
+      typing(false);const nm=aiName(ai);const hi=/[\u0900-\u097F]/.test(text)||/\b(kya|kaun|kon|abhi|batao|ruoxi)\b/i.test(text)||true;
+      const msg=ai?`Captain, abhi main **${nm}** use kar rahi hu${ai.provider==='openrouter'?' (OpenAI GPT, OpenRouter ke through, sabse pehli choice)':''}. Agar ye busy ya band ho gaya to free backup models apne aap chalu ho jayenge.`:'Captain, abhi mujhe pata nahi chal raha ki kaun sa model chal raha hai. Ek sawal pucho, phir main bata dungi.';
+      const el=addMsg('assistant','','model');await typeOut(el,msg);S.msgs.push({role:'assistant',content:msg});return;}
     if(window.__rxSite&&!S.local){const R=await window.__rxSite.run(text,{before:()=>toggle(false)});if(R.handled){typing(false);const e=addMsg('assistant','','on the site');await typeOut(e,R.say);S.msgs.push({role:'assistant',content:R.say});return;}}
     if(S.local){const t=await localChat(text);typing(false);const el=addMsg('assistant','','on-device');await typeOut(el,t);S.msgs.push({role:'assistant',content:t});return;}
     /* 1) manual account (Market section), unless the user names the AI Auto Trader */
@@ -234,7 +241,7 @@ async function send(){const text=input.value.trim();if(!text||S.busy)return;inpu
     const j=await r.json().catch(()=>({}));typing(false);
     if(!r.ok){addMsg('error',j.error||('Ruoxi is unavailable right now (HTTP '+r.status+').'));return;}
     let out=j.reply||'';if(CMD.test(text)&&/(cannot|can't|unable to|not able to|not available in this simulation).{0,40}(place|open|close|trade|order)/i.test(out))out+='\n\n## ⚡ You can say it like this\n- “BTC long open karo”\n- “close my losing trades”\n- “BTC sl 64000 tp 68000”';
-    S.cid=j.conversation_id;const el=addMsg('assistant','',j.provider&&j.provider!=='local'?'via '+j.provider:'');await typeOut(el,out);S.msgs.push({role:'assistant',content:out});
+    S.cid=j.conversation_id;if(j.provider&&j.provider!=='local')S.lastAI={provider:j.provider,model:j.model};const el=addMsg('assistant','',j.provider&&j.provider!=='local'?'via '+aiName({provider:j.provider,model:j.model}):'');await typeOut(el,out);S.msgs.push({role:'assistant',content:out});
   }catch(e){typing(false);addMsg('error',e&&e.name==='AbortError'?'That took too long. Please try again.':'Could not reach Ruoxi. Check your connection and try again.');}
   finally{S.busy=false;sendBtn.disabled=false;typing(false);}}
 /* ---------- trade confirmation bar, hero, emergency stop ---------- */
