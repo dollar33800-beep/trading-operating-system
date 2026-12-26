@@ -175,7 +175,7 @@ function drag(){let sx,sy,ox,oy,moved=false,id=null;
   root.addEventListener('pointerup',end);root.addEventListener('pointercancel',e=>{id=null;root.classList.remove('drag');});
   root.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle(!S.open);}});}
 /* ---------- chat ---------- */
-async function toggle(on){S.open=on;panel.classList.toggle('on',on);root.classList.toggle('min',false);document.body.classList.toggle('rx-open',on);
+async function toggle(on){S.open=on;if(!on){try{panel.dispatchEvent(new Event('rx-close'));}catch(e){}}panel.classList.toggle('on',on);root.classList.toggle('min',false);document.body.classList.toggle('rx-open',on);
   if(on){fit();root.querySelector('.rx-dot').style.display='none';if(!S.loaded){S.loaded=true;await loadLast();}setTimeout(()=>{if(S.size!=='f'||matchMedia('(pointer:fine)').matches)input.focus({preventScroll:true});},180);}
   else{try{document.body.style.overflow='';}catch(e){}}}
 const HC=[[/plan|⚡/i,'#7c4dff'],[/done|✅|confirmed|profit|best|yes, i can/i,'#0f9d6a'],[/interpret|possible|💭|explanation/i,'#a05ce6'],[/against|⚠️|risk|loss|lose|stop|emergency|🔒|no open|no .* position|📭|unavailable|❓|which|paused|stopped|⏸|cannot|expired|⌛/i,'#d9770a'],[/check|🧭|verdict|trade|📋/i,'#0a8fb8'],[/market|analysis|price/i,'#2f6fe0'],[/news/i,'#d6338a'],[/strateg|lab/i,'#0e9c94']];
@@ -229,7 +229,7 @@ async function send(){const text=input.value.trim();if(!text||S.busy)return;inpu
       if(rp.ok&&pj.handled){S.cid=pj.conversation_id||S.cid;typing(false);const el=addMsg('assistant','','AI Auto Trader');await typeOut(el,pj.reply);S.msgs.push({role:'assistant',content:pj.reply});if(pj.proposal)attachBar(el,pj.proposal);return;}}catch(e){}}
     /* 3) normal chat */
     const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),70000);
-    const r=await fetch(SU().url+'/functions/v1/ruoxi',{method:'POST',signal:ctl.signal,headers:{'content-type':'application/json',apikey:SU().key,authorization:'Bearer '+tk},body:JSON.stringify({message:text,conversation_id:S.cid})});clearTimeout(tm);
+    const r=await fetch(SU().url+'/functions/v1/ruoxi',{method:'POST',signal:ctl.signal,headers:{'content-type':'application/json',apikey:SU().key,authorization:'Bearer '+tk},body:JSON.stringify({message:S.voice?text+'\n\n(Voice mode: reply in at most 3 short, plain spoken sentences. No lists, headings or emoji.)':text,conversation_id:S.cid})});clearTimeout(tm);
     const j=await r.json().catch(()=>({}));typing(false);
     if(!r.ok){addMsg('error',j.error||('Ruoxi is unavailable right now (HTTP '+r.status+').'));return;}
     let out=j.reply||'';if(CMD.test(text)&&/(cannot|can't|unable to|not able to|not available in this simulation).{0,40}(place|open|close|trade|order)/i.test(out))out+='\n\n## ⚡ You can say it like this\n- “BTC long open karo”\n- “close my losing trades”\n- “BTC sl 64000 tp 68000”';
@@ -269,6 +269,7 @@ async function checkAdmin(){const a=await rest('bi_admins?select=user_id');S.adm
 async function adminStatus(){const tk=await token();if(!tk)return;typing(true);try{const r=await fetch(SU().url+'/functions/v1/ruoxi',{method:'POST',headers:{'content-type':'application/json',apikey:SU().key,authorization:'Bearer '+tk},body:JSON.stringify({action:'status'})});const j=await r.json();typing(false);
   if(!r.ok){addMsg('error',j.error||'Not allowed');return;}
   const d=document.createElement('div');d.className='rxb a';d.style.maxWidth='100%';d.innerHTML='<b>AI providers</b><table class="rxst"><tr><th>Provider</th><th>Status</th><th>24h req/err</th><th>ms</th></tr>'+j.providers.map(p=>`<tr><td>${E(p.name)}</td><td>${E(p.last_status||'-')}${p.cooldown_until&&new Date(p.cooldown_until)>new Date()?' (cooldown)':''}</td><td>${p.last_24h.requests}/${p.last_24h.errors}</td><td>${p.avg_ms||'-'}</td></tr>`).join('')+'</table><div class="meta" style="margin-top:6px"><span>'+j.models.length+' models in registry: '+j.models.filter(m=>m.status==='ok').length+' ok</span></div>';list.appendChild(d);list.scrollTop=list.scrollHeight;}catch(e){typing(false);addMsg('error','Status unavailable.');}}
+window.__rxAPI={ask:async t=>{if(S.busy)return null;const n=S.msgs.length;input.value=t;await send();return S.msgs.slice(n).filter(x=>x.role==='assistant').map(x=>x.content).join(' ')||null;},voice:v=>{S.voice=!!v;},scroll:()=>{try{list.scrollTop=list.scrollHeight;}catch(e){}}};
 function boot(){if(document.getElementById('rx'))return;mount();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 window.__rxMood=mood;
