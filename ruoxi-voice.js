@@ -45,7 +45,7 @@ const CSS=`
 #rxp .rxmic{width:34px;height:34px;border:0;border-radius:50%;background:linear-gradient(135deg,#d9b8ff,#ffb8e0);display:grid;place-items:center;cursor:pointer;flex:none}
 #rxp .rxmic svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}`;
 const MIC='<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
-let dock,mini=false,panel,ov,orb,stEl,txEl,sel,mbtn,rec=null,state='off',muted=false,mode='listen',spoken='',cfg={lang:LS('tosRxVLang')||'en-IN'},wake=null,gen=0,premium=null,aud=null,acc='',cur='',tm=0,fails=0;
+let dock,mini=false,panel,ov,orb,stEl,txEl,sel,mbtn,rec=null,state='off',muted=false,mode='listen',spoken='',cfg={lang:LS('tosRxVLang')||'hi-IN'},wake=null,gen=0,premium=null,aud=null,acc='',cur='',tm=0,fails=0;
 const SIL=1700; /* she answers only after you have been quiet for this long (ms) */
 const dev=/[\u0900-\u097F]/;
 const T={st:{listening:'Listening…',thinking:'Thinking…',speaking:'Speaking… tap to interrupt',muted:'Mic is off'}};
@@ -147,7 +147,7 @@ function mount(){panel=document.getElementById('rxp');if(!panel||panel.querySele
   ov.innerHTML=`<button class="vx" type="button" aria-label="End voice chat">✕</button><div class="vt">Voice chat with Ruoxi</div>
   <div class="orb" role="button" aria-label="Tap to interrupt"><i></i><i></i><i></i><img alt="" src="ruoxi-avatar.jpg"></div>
   <div class="st"></div><div class="tx"></div>
-  <div class="ctl"><button type="button" class="mu">Mute mic</button><select class="lg" aria-label="I speak"><option value="en-IN">I speak: English / Hinglish</option><option value="hi-IN">I speak: हिंदी</option><option value="ja-JP">I speak: 日本語</option><option value="zh-CN">I speak: 中文</option></select></div>
+  <div class="ctl"><button type="button" class="mu">Mute mic</button><select class="lg" aria-label="I speak"><option value="en-IN">I speak: English</option><option value="hi-IN">I speak: हिंदी / Hinglish</option><option value="ja-JP">I speak: 日本語</option><option value="zh-CN">I speak: 中文</option></select></div>
   <div class="hint">Speak normally and take your time: she answers only after you stop. To interrupt her, just talk or tap her picture. Trades are never placed by voice: you always tap Confirm.</div>`;
   panel.appendChild(ov);
   const vm=document.createElement('button');vm.type='button';vm.className='vm';vm.textContent='▾ Minimise';vm.onclick=minimize;ov.appendChild(vm);

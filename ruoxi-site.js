@@ -138,9 +138,56 @@ function plan(text){const raw=String(text||'').trim();if(!raw)return null;const 
     if(label.length>=3&&!TRADEW.test(raw)){const f=findControl(label);if(f&&f.score>=.85)return async()=>{await tap(f.el,labelOf(f.el).slice(0,24));return T('done',l);};}}
   return null;}
 
-async function run(text,opts){const p=plan(text);if(!p)return{handled:false};
+/* ---------- AI agent: reads the visible screen, plans steps, performs them with the arrow ---------- */
+const BLOCK=/(confirm|\bbuy\b|\bsell\b|\blong\b|\bshort\b|place order|close position|close all|cancel order|log ?out|sign ?out|delete|remove account|withdraw|deposit|password|reset all|clear all)/i;
+let SNAP=[];
+function vis2(el){if(!el||!el.getClientRects().length)return false;const r=el.getBoundingClientRect();if(r.width<2||r.height<2||r.left<-3000||r.left>9000)return false;const cs=getComputedStyle(el);if(cs.visibility==='hidden'||cs.display==='none'||+cs.opacity===0)return false;for(let p=el.parentElement;p&&p!==document.body;p=p.parentElement){const c=getComputedStyle(p);if(c.display==='none'||c.visibility==='hidden')return false;}return true;}
+function labelOf2(el){let t=el.getAttribute('aria-label')||el.getAttribute('title')||el.placeholder||'';if(!t)t=(el.innerText||el.textContent||el.value||'');return t.replace(/\s+/g,' ').trim().slice(0,56);}
+function snapshot(){SNAP=[];const rows=[];const skip=el=>el.closest('#rx,#rxp,#rxDock,#rxPtr,.rxring');
+  const navSel=$$('#tabs button[data-p]').some(vis)?'#tabs button[data-p]':'#side button[data-p]';
+  const add=(el,kind,lab)=>{if(SNAP.length>=95)return;SNAP.push(el);rows.push(`${SNAP.length-1}|${kind}|${lab}`);};
+  $$(navSel).filter(vis2).forEach(b=>add(b,'nav',labelOf2(b)));
+  const seen=new Set();let cards=0,vcards=0;
+  $$('button,a[href],input,select,textarea,[role=button],[role=tab],.sc-pr,.sc-card,.vd-card,.nw-card,[data-t],[data-tf],[data-s]').forEach(el=>{
+    if(seen.has(el)||skip(el)||!vis2(el)||el.matches(navSel))return;seen.add(el);const tg=el.tagName;
+    if(tg==='INPUT'){if(/hidden|checkbox|radio/.test(el.type))return;add(el,(el.type==='search'||/search/i.test(el.placeholder))?'searchbox':'input',labelOf2(el)||el.name||el.id);return;}
+    if(tg==='SELECT'){add(el,'select',(labelOf2(el)||el.id)+' ['+[...el.options].slice(0,14).map(o=>o.text.trim()).join(', ')+'] now='+(el.selectedOptions[0]?el.selectedOptions[0].text.trim():''));return;}
+    if(tg==='TEXTAREA'){add(el,'input',labelOf2(el));return;}
+    if(el.matches('.sc-card,.vd-card,.nw-card')){if(el.matches('.vd-card')?vcards++>=6:cards++>=6)return;add(el,'card',labelOf2(el).slice(0,70));return;}
+    if(el.closest('.sc-card,.vd-card,.nw-card'))return;
+    const lab=labelOf2(el);if(!lab&&!el.matches('.sc-pr'))return;add(el,el.matches('.sc-pr')?'person':tg==='A'?'link':'button'+(el.classList.contains('on')||el.getAttribute('aria-selected')==='true'?'*':''),lab);});
+  return rows.join('\n');}
+async function pressEnter(el){for(const t of['keydown','keypress','keyup'])el.dispatchEvent(new KeyboardEvent(t,{key:'Enter',code:'Enter',keyCode:13,which:13,bubbles:true}));const f=el.form;if(f&&f.requestSubmit)try{f.requestSubmit();}catch(e){}await sleep(300);}
+async function doStep(st,log){const el=SNAP[+st.id];
+  if(st.a==='scroll'){const d=st.d||'down';ensure();if(d==='top')scrollTo({top:0,behavior:'smooth'});else if(d==='bottom')scrollTo({top:document.body.scrollHeight,behavior:'smooth'});else scrollBy({top:(d==='up'?-1:1)*innerHeight*.75,behavior:'smooth'});await sleep(700);log.push('scrolled '+d);return;}
+  if(st.a==='wait'){await sleep(1200);log.push('waited');return;}
+  if(!el||!document.contains(el)||!vis2(el)){log.push(`id ${st.id} is no longer visible`);return;}
+  const lab=labelOf2(el);
+  if(st.a==='tap'){if(BLOCK.test(lab)&&!el.matches('#tabs button,#side button')){log.push(`refused to press "${lab}" (needs the user)`);return;}await tap(el,lab.slice(0,22)||'Tap');await sleep(500);log.push('tapped '+lab);return;}
+  if(st.a==='type'){if(!/^(INPUT|TEXTAREA)$/.test(el.tagName)){log.push('not a text box: '+lab);return;}await typeInto(el,String(st.text||'').slice(0,80),'Typing');if(st.enter)await pressEnter(el);await sleep(500);log.push(`typed "${st.text}" in ${lab}`);return;}
+  if(st.a==='select'){if(el.tagName!=='SELECT'){log.push('not a select');return;}const v=norm(st.value);const o=[...el.options].find(o=>norm(o.text)===v||norm(o.value)===v)||[...el.options].find(o=>norm(o.text).includes(v)||norm(o.value).includes(v));
+    if(!o){log.push('option not found: '+st.value);return;}await point(el,lab.slice(0,22));el.value=o.value;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));await sleep(600);log.push('selected '+o.text);return;}
+  log.push('unknown step');}
+async function agent(text,opts){const A=window.__rxAPI;if(!A||!A.fn)return null;const done=[];let say='',started=false;
+  for(let round=0;round<5;round++){
+    const screen=snapshot();
+    const msg=`COMMAND: ${text}\nCURRENT PAGE: ${curPage()}\n${done.length?'DONE SO FAR: '+done.join('; ')+'\nContinue only what is still needed. If the command is already fulfilled, return steps [] and more false.\n':''}CONTROLS:\n${screen}`;
+    let r;try{const res=await A.fn('ruoxi-act',{message:msg});r=await res.json();}catch(e){return round?{say:say||'Done.'}:null;}
+    const pl=r&&r.plan;if(!pl||!Array.isArray(pl.steps))return round?{say:say||'Done.'}:null;
+    if(pl.say)say=String(pl.say).slice(0,300);
+    if(!pl.steps.length)break;
+    if(!started){started=true;try{if(opts&&opts.before)await opts.before();}catch(e){}}
+    for(const st of pl.steps.slice(0,6)){try{await doStep(st,done);}catch(e){done.push('step failed');}}
+    if(!pl.more)break;await sleep(500);}
+  hidePtr();return{say:say||'Done.',done};}
+
+async function run(text,opts){const raw=String(text||'');
+  if(TRADEW.test(raw)&&!/\b(history|log|chart|search|news|video|page)\b/i.test(raw))return{handled:false};
+  let a=null;try{a=await agent(raw,opts);}catch(e){a=null;}
+  if(a&&a.done&&a.done.length)return{handled:true,say:a.say};
+  const p=plan(raw);if(!p){return a&&a.say?{handled:true,say:a.say}:{handled:false};}
   try{if(opts&&opts.before)await opts.before();}catch(e){}
   let say='';try{say=await p();}catch(e){say='Sorry, I could not do that.';}
   hidePtr();return{handled:true,say};}
-window.__rxSite={plan,run,point,tap,typeInto,goPage};
+window.__rxSite={plan,run,agent,snapshot,point,tap,typeInto,goPage};
 })();
