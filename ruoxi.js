@@ -24,8 +24,7 @@ function mood(m,ms){if(!rxRoot)return;rxRoot.classList.remove('talk','think','ha
 const BOW='<svg class="bow" viewBox="0 0 48 32"><path d="M24 16C16 4 3 2 2 12c-1 9 12 11 22 4zM24 16c8-12 21-14 22-4 1 9-12 11-22 4z" fill="#ff8fbf"/><path d="M24 16c-6 3-10 12-13 14 5 0 9-6 13-14zM24 16c6 3 10 12 13 14-5 0-9-6-13-14z" fill="#ff6fa8"/><circle cx="24" cy="16" r="4.2" fill="#ff5c9a"/><circle cx="23" cy="15" r="1.4" fill="#ffd3e6"/></svg>';
 const BF='<svg class="bf" viewBox="0 0 64 48"><g fill="#ffffff99" stroke="#f08fc4" stroke-width="1.4"><path d="M32 24C26 8 8 2 4 12c-3 8 6 16 18 14-8 2-14 8-10 14 5 7 17 0 20-16z"/><path d="M32 24c6-16 24-22 28-12 3 8-6 16-18 14 8 2 14 8 10 14-5 7-17 0-20-16z"/></g><path d="M32 14v22" stroke="#d98fc0" stroke-width="1.6" stroke-linecap="round"/></svg>';
 const IC={full:'<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"/></svg>',norm:'<svg viewBox="0 0 24 24"><path d="M10 4v6H4M14 20v-6h6M10 10L4 4M14 14l6 6"/></svg>',min:'<svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg>',more:'<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>',chev:'<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',send:'<svg viewBox="0 0 24 24"><path d="M3.4 20.4l17.4-7.7a.8.8 0 000-1.4L3.4 3.6a.8.8 0 00-1.1.9L4 10.5l9 1.5-9 1.5-1.7 6a.8.8 0 001.1.9z"/></svg>'};
-const CSS=`.rxod{display:block;margin:10px 0 2px;padding:9px 14px;border:0;border-radius:999px;font-weight:700;font-size:12.5px;font-family:inherit;background:linear-gradient(135deg,#c9b6ff,#ffb8e0);color:#3a2a5c;cursor:pointer}.rxod:disabled{opacity:.7}
-
+const CSS=`
 #rx{position:fixed;z-index:850;left:0;top:0;width:72px;height:72px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;transition:transform .25s cubic-bezier(.2,.9,.3,1.2),opacity .2s}
 #rx.drag{cursor:grabbing;transition:none}#rx.min{transform:scale(.55)!important}
 body[data-page=reels] #rx,body[data-page=reels] #rxp{display:none}
@@ -212,7 +211,6 @@ async function clearChat(){if(S.cid)await rest('ai_conversations?id=eq.'+S.cid,{
 function addChips(el,chips){const c=document.createElement('div');c.className='rxchips';c.innerHTML=chips.map(x=>'<button type="button">'+E(x)+'</button>').join('');el.insertBefore(c,el.querySelector('.meta'));list.scrollTop=list.scrollHeight;}
 async function reply(r,meta){typing(false);const el=addMsg('assistant','',meta);await typeOut(el,r.reply);S.msgs.push({role:'assistant',content:r.reply});
   if(r.chips)addChips(el,r.chips);if(r.plan)attachBar(el,{local:r.plan});S.ask=r.ask||null;return el;}
-const lsGet=k=>{try{return localStorage.getItem(k);}catch(e){return null;}},lsSet=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
 async function send(){const text=input.value.trim();if(!text||S.busy)return;input.value='';input.style.height='auto';S.busy=true;sendBtn.disabled=true;
   addMsg('user',text);S.msgs.push({role:'user',content:text});quick();typing(true);
   try{
@@ -235,15 +233,7 @@ async function send(){const text=input.value.trim();if(!text||S.busy)return;inpu
     const j=await r.json().catch(()=>({}));typing(false);
     if(!r.ok){addMsg('error',j.error||('Ruoxi is unavailable right now (HTTP '+r.status+').'));return;}
     let out=j.reply||'';if(CMD.test(text)&&/(cannot|can't|unable to|not able to|not available in this simulation).{0,40}(place|open|close|trade|order)/i.test(out))out+='\n\n## ⚡ You can say it like this\n- “BTC long open karo”\n- “close my losing trades”\n- “BTC sl 64000 tp 68000”';
-    S.cid=j.conversation_id;
-    /* every online model busy -> unlimited backup: the model that runs on the user's own device */
-    if(j.provider==='local'&&navigator.gpu){
-      if(lsGet('tosRxOD')==='1'){try{const t=await localChat(text);const e2=addMsg('assistant','','on-device backup');await typeOut(e2,t);S.msgs.push({role:'assistant',content:t});return;}catch(x){}}
-      else{const e3=addMsg('assistant','',''); await typeOut(e3,out);S.msgs.push({role:'assistant',content:out});
-        const b=document.createElement('button');b.type='button';b.className='rxod';b.textContent='Use on-device AI (unlimited, runs on this phone)';
-        b.onclick=async()=>{b.disabled=true;b.textContent='Loading… keep this open';try{lsSet('tosRxOD','1');const t=await localChat(text);b.remove();const e4=addMsg('assistant','','on-device');await typeOut(e4,t);S.msgs.push({role:'assistant',content:t});}catch(x){b.disabled=false;b.textContent='On-device AI is not available here';lsSet('tosRxOD','0');}};
-        e3.appendChild(b);list.scrollTop=list.scrollHeight;return;}}
-    const el=addMsg('assistant','',j.provider&&j.provider!=='local'?'via '+j.provider:'');await typeOut(el,out);S.msgs.push({role:'assistant',content:out});
+    S.cid=j.conversation_id;const el=addMsg('assistant','',j.provider&&j.provider!=='local'?'via '+j.provider:'');await typeOut(el,out);S.msgs.push({role:'assistant',content:out});
   }catch(e){typing(false);addMsg('error',e&&e.name==='AbortError'?'That took too long. Please try again.':'Could not reach Ruoxi. Check your connection and try again.');}
   finally{S.busy=false;sendBtn.disabled=false;typing(false);}}
 /* ---------- trade confirmation bar, hero, emergency stop ---------- */
