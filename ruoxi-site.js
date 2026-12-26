@@ -199,8 +199,10 @@ async function agent(text,opts){const A=window.__rxAPI;if(!A||!A.fn)return null;
     if(!pl.more)break;await sleep(500);}
   hidePtr();return{say:say||'Done.',done};}
 
+const UIHINT=/(open|go to|goto|take me|show|visit|switch|navigate|click|tap|press|scroll|search|find|look for|type|select|choose|filter|sort|play|close|back|refresh|reload|log ?in|log ?out|sign ?(in|out)|register|theme|dark|light|mode|page|tab|section|chart|history|log|news|social|video|reels|platform|market|home|profile|account|setting|kholo|khol|jao|jaao|chalo|dikha|dikhao|dekh|khojo|khoj|dhundo|dhoondo|badlo|band|dabao|karo|kar do|upar|neeche|wapas|खोल|जाओ|जाइए|दिखा|दिखाओ|खोज|ढूंढ|बदल|बंद|दबाओ|स्क्रॉल|सर्च|लॉग|開|見せ|検索|移動|ログ|戻|切り替|打开|显示|搜索|转到|返回|切换|退出|登录)/i;
 async function run(text,opts){const raw=String(text||'');
   if(TRADEW.test(raw)&&!/\b(history|log|chart|search|news|video|page)\b/i.test(raw))return{handled:false};
+  if(!UIHINT.test(raw))return{handled:false};
   let a=null;try{a=await agent(raw,opts);}catch(e){a=null;}
   if(a&&a.chat)return{handled:false};
   if(a&&a.done&&a.done.length)return{handled:true,say:a.say};

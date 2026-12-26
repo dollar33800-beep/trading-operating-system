@@ -46,7 +46,7 @@ const CSS=`
 #rxp .rxmic svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}`;
 const MIC='<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 let dock,mini=false,panel,ov,orb,stEl,txEl,sel,mbtn,rec=null,state='off',muted=false,mode='listen',spoken='',cfg={lang:LS('tosRxVLang')||'hi-IN'},wake=null,gen=0,premium=null,aud=null,acc='',cur='',tm=0,fails=0;
-const SIL=1700; /* she answers only after you have been quiet for this long (ms) */
+const SIL=1300; /* she answers only after you have been quiet for this long (ms) */
 const dev=/[\u0900-\u097F]/;
 const T={st:{listening:'Listening…',thinking:'Thinking…',speaking:'Speaking… tap to interrupt',muted:'Mic is off'}};
 const HELLO={'en-IN':'Hi, I am Ruoxi. Go ahead, I am listening.','hi-IN':'नमस्ते, मैं रुओशी हूँ। बोलिए, मैं सुन रही हूँ।','ja-JP':'こんにちは、若曦です。どうぞ話してください。','zh-CN':'你好，我是若曦。请说，我在听。'};
