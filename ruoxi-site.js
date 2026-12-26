@@ -1,0 +1,146 @@
+/* Ruoxi site control: she can open pages, press buttons, type into search boxes and open people on Social,
+   with a visible arrow that shows what she is doing. Works from voice or from typed chat.
+   Trades are NOT done here (those still go through the plan + Confirm flow). */
+(()=>{
+'use strict';
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const CSS=`
+#rxPtr{position:fixed;left:0;top:0;z-index:2147483600;pointer-events:none;transform:translate(-100px,-100px);transition:transform .75s cubic-bezier(.22,.8,.25,1);filter:drop-shadow(0 4px 10px #7b4bd855)}
+#rxPtr svg{width:34px;height:34px;display:block}
+#rxPtr b{position:absolute;left:30px;top:22px;white-space:nowrap;background:linear-gradient(135deg,#8d5cf6,#ff7bb8);color:#fff;font:700 12px/1 system-ui,sans-serif;padding:6px 10px;border-radius:999px;box-shadow:0 4px 14px #8d5cf655}
+#rxPtr.tap svg{animation:rxptap .35s ease}
+@keyframes rxptap{50%{transform:scale(.78)}}
+.rxring{position:fixed;z-index:2147483590;pointer-events:none;border-radius:14px;border:3px solid #ff7bb8;box-shadow:0 0 0 4px #8d5cf633,0 0 24px #ff7bb888;animation:rxring 1.5s ease-out forwards}
+@keyframes rxring{0%{opacity:0;transform:scale(1.12)}15%{opacity:1}70%{opacity:1;transform:scale(1)}100%{opacity:0}}
+.rxrip{position:fixed;z-index:2147483595;pointer-events:none;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#ff7bb899;animation:rxrip .6s ease-out forwards}
+@keyframes rxrip{to{transform:scale(3.2);opacity:0}}`;
+let ptr=null,lastPerson=null,lastCard=null;
+function ensure(){if(ptr)return;const st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
+  ptr=document.createElement('div');ptr.id='rxPtr';ptr.innerHTML='<svg viewBox="0 0 24 24"><path d="M3 2l17 8.2-7.2 2.3L10.4 20z" fill="#fff" stroke="#8d5cf6" stroke-width="1.6" stroke-linejoin="round"/></svg><b></b>';document.body.appendChild(ptr);}
+function vis(el){if(!el||!el.getClientRects().length)return false;const r=el.getBoundingClientRect();if(r.width<2||r.height<2||r.right<0||r.left>innerWidth+50||r.left<-3000)return false;const cs=getComputedStyle(el);return cs.visibility!=='hidden'&&cs.display!=='none'&&cs.opacity!=='0';}
+async function point(el,label){ensure();if(!el)return;try{el.scrollIntoView({block:'center',inline:'center',behavior:'smooth'});}catch(e){}await sleep(520);
+  const r=el.getBoundingClientRect(),x=Math.max(8,Math.min(innerWidth-12,r.left+Math.min(r.width/2,60))),y=Math.max(8,Math.min(innerHeight-12,r.top+r.height/2));
+  if(label)ptr.querySelector('b').textContent=label;ptr.style.transform=`translate(${x-6}px,${y-4}px)`;await sleep(820);
+  const g=document.createElement('div');g.className='rxring';Object.assign(g.style,{left:r.left-5+'px',top:r.top-5+'px',width:r.width+10+'px',height:r.height+10+'px'});document.body.appendChild(g);setTimeout(()=>g.remove(),1600);return{x,y};}
+async function tap(el,label){const p=await point(el,label);if(!p)return;ptr.classList.add('tap');const d=document.createElement('div');d.className='rxrip';d.style.left=p.x+'px';d.style.top=p.y+'px';document.body.appendChild(d);setTimeout(()=>{d.remove();ptr.classList.remove('tap');},650);await sleep(260);
+  try{if(el.tagName==='INPUT'||el.tagName==='TEXTAREA'||el.tagName==='SELECT')el.focus();else el.click();}catch(e){}await sleep(250);}
+async function typeInto(el,text,label){await tap(el,label||'Typing…');const set=Object.getOwnPropertyDescriptor(el.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype,'value').set;
+  set.call(el,'');el.dispatchEvent(new Event('input',{bubbles:true}));let s='';for(const ch of text){s+=ch;set.call(el,s);el.dispatchEvent(new Event('input',{bubbles:true}));await sleep(45);}el.dispatchEvent(new Event('change',{bubbles:true}));await sleep(450);}
+function hidePtr(){if(ptr)setTimeout(()=>{ptr.style.transform='translate(-100px,-100px)';},1800);}
+
+/* ---------- language helpers ---------- */
+const langOf=t=>/[\u3040-\u30ff]/.test(t)?'ja':/[\u4e00-\u9fff]/.test(t)?'zh':/[\u0900-\u097F]/.test(t)?'hi':'en';
+const M={open:{en:n=>`Opening ${n}.`,hi:n=>`${n} खोल रही हूँ।`,ja:n=>`${n}を開きます。`,zh:n=>`正在打开${n}。`},
+  done:{en:'Done.',hi:'हो गया।',ja:'できました。',zh:'好了。'},
+  nope:{en:n=>`I could not find ${n} on this screen.`,hi:n=>`मुझे इस स्क्रीन पर ${n} नहीं मिला।`,ja:n=>`この画面で${n}が見つかりませんでした。`,zh:n=>`在这个屏幕上没找到${n}。`}};
+const T=(k,l,a)=>{const v=M[k][l]||M[k].en;return typeof v==='function'?v(a):v;};
+const norm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9\u0900-\u097F\u3040-\u30ff\u4e00-\u9fff ]+/g,' ').replace(/\s+/g,' ').trim();
+
+/* ---------- pages ---------- */
+const PAGES=[
+ {id:'home',n:'Home',a:['home','dashboard','trading floor','होम','ホーム','首页','主页']},
+ {id:'market',n:'Market',a:['market','markets','terminal','मार्केट','マーケット','市场','行情']},
+ {id:'news',n:'News',a:['news','khabar','samachar','समाचार','खबर','ख़बर','ニュース','新闻','新聞']},
+ {id:'social',n:'Social',a:['social','sosial','sosil','sosile','social media','सोशल','ソーシャル','社交']},
+ {id:'video',n:'Video',a:['video','videos','वीडियो','ビデオ','動画','视频','視頻']},
+ {id:'platform',n:'Platform',a:['platform','broker','brokers','broker intelligence','प्लेटफॉर्म','ब्रोकर']},
+ {id:'reels',n:'Reels',a:['reels','reel','रील','リール']}];
+const curPage=()=>document.body.dataset.page||'home';
+function pageIn(t){const n=' '+norm(t)+' ';for(const p of PAGES)for(const a of p.a){const k=norm(a);if(/[\u0900-\u097F\u3040-\u30ff\u4e00-\u9fff]/.test(k)?t.includes(a):n.includes(' '+k+' ')||(k.length>=4&&n.includes(' '+k)))return p;}
+  if(/\bsos\w*\s*(me|m)?\w*/.test(n))return PAGES[3];return null;}
+async function goPage(p){if(curPage()===p.id)return;const b=$$(`#tabs button[data-p="${p.id}"],#side button[data-p="${p.id}"]`).find(vis);
+  if(b)await tap(b,p.n);else{ensure();if(window.__setPage)window.__setPage(p.id);await sleep(450);}await sleep(500);}
+
+/* ---------- social people ---------- */
+const ALIAS={trump:['trump','ट्रंप','ट्रम्प','特朗普','トランプ'],musk:['musk','मस्क','马斯克','マスク'],modi:['modi','मोदी'],biden:['biden','बाइडेन'],putin:['putin','पुतिन'],vance:['vance','वेंस'],warsh:['warsh'],bezos:['bezos','बेजोस'],zuckerberg:['zuckerberg','जकरबर्ग'],gates:['bill gates']};
+const STOPN=/^(page|home|news|market|social|video|platform|reels|open|chart|post|posts|trade|history|account|search|show|latest|first|will|john|james|chris|mark|paul|michael)$/;
+function personIn(t){const S=window.__social;if(!S||!S.PEOPLE)return null;const n=' '+norm(t)+' ';let best=null,bs=0;
+  for(const p of S.PEOPLE){const nm=norm(p.name);let s=0;if(n.includes(' '+nm+' '))s=4;
+    else{const toks=nm.split(' ').filter(w=>w.length>=4&&!STOPN.test(w));for(const w of toks)if(n.includes(' '+w+' ')||n.includes(' '+w))s=Math.max(s,2.2);
+      const last=nm.split(' ').pop();for(const [k,al] of Object.entries(ALIAS))if(last===k||nm.includes(k))for(const a of al)if(t.toLowerCase().includes(a))s=Math.max(s,3);}
+    if(p.x&&n.includes(' '+norm(p.x)+' '))s=Math.max(s,3.5);if(s>bs){bs=s;best=p;}}
+  return bs>=2?best:null;}
+async function showPerson(p,l){const pg=PAGES[3];await goPage(pg);const tab=$('#scTabs button[data-t=ppl]');if(tab&&!tab.classList.contains('on'))await tap(tab,'People');
+  const q=$('#scPQ');if(q)await typeInto(q,p.name,'Searching');await sleep(350);
+  const row=$$('#scPList .sc-pr').find(r=>norm(r.textContent).includes(norm(p.name)));if(row){await point(row,p.name);}
+  lastPerson=p;return l==='hi'?`यह रहा ${p.name} का अकाउंट। ${p.role}।`:l==='ja'?`${p.name}さんのアカウントです。`:l==='zh'?`这是${p.name}的账号。`:`Here is ${p.name}'s account. ${p.role}.`;}
+async function showPosts(p,l){const pg=PAGES[3];await goPage(pg);const tab=$('#scTabs button[data-t=all]');if(tab&&!tab.classList.contains('on'))await tap(tab,'All posts');
+  const sb=$('#scSort button[data-s=latest]');if(sb&&!sb.classList.contains('on'))await tap(sb,'Latest');
+  const q=$('#scQ');if(q)await typeInto(q,p.name,'Searching');
+  let card=null;for(let i=0;i<14&&!card;i++){card=$('#scList .sc-card');if(!card){if(i===3){const rf=$('#scRef');if(rf)await tap(rf,'Refresh');}await sleep(600);}}
+  lastPerson=p;
+  if(!card)return l==='hi'?`${p.name} की कोई नई पोस्ट अभी नहीं मिली।`:l==='ja'?`${p.name}さんの新しい投稿は見つかりませんでした。`:l==='zh'?`没有找到${p.name}的新帖子。`:`I could not find a recent post from ${p.name} right now.`;
+  await point(card,'Latest post');lastCard=card;const tx=(card.querySelector('.sc-tx')||{}).textContent||'',ago=(card.querySelector('.nw-tm')||{}).textContent||'';
+  const short=tx.replace(/\s+/g,' ').trim().slice(0,230);
+  return l==='hi'?`${p.name} की सबसे नई पोस्ट, ${ago} पहले: ${short}`:l==='ja'?`${p.name}さんの最新の投稿、${ago}前です。${short}`:l==='zh'?`${p.name}的最新帖子，${ago}前：${short}`:`${p.name}'s latest post, ${ago} ago: ${short}`;}
+
+/* ---------- generic click by what is written on a control ---------- */
+function labelOf(el){return norm(el.getAttribute('aria-label')||el.getAttribute('title')||el.innerText||el.value||'');}
+function findControl(q){const want=norm(q);if(!want)return null;const els=$$('button,a[href],[role=button],summary,input[type=button],input[type=submit],.nw-c,[data-p],[data-t]').filter(el=>vis(el)&&!el.closest('#rxp,#rxDock'));
+  let best=null,bs=0;for(const el of els){const t=labelOf(el);if(!t||t.length>60)continue;let s=0;if(t===want)s=1;else if(t.includes(want)||want.includes(t))s=.55+.4*Math.min(t.length,want.length)/Math.max(t.length,want.length);else{const a=new Set(t.split(' ')),b=want.split(' ');const ov=b.filter(w=>a.has(w)).length;s=ov/Math.max(b.length,a.size)*.8;}
+    if(s>bs){bs=s;best=el;}}return bs>=.6?{el:best,score:bs}:null;}
+function searchBox(){const pg=$(`#pg${({home:'Home',market:'Home',news:'News',social:'Social',video:'Video',platform:'Plat'})[curPage()]||'Home'}`)||document;
+  return $$('input[type=search],input[placeholder*="earch" i]',pg).find(vis)||$$('input[type=search]').find(vis);}
+
+/* ---------- market helpers ---------- */
+const MT={pos:/open (trades|positions)|my positions|चालू|खुले/,man:/my trades|trade history|trading history|history|हिस्ट्री|इतिहास|履歴|历史|歷史/,bot:/ai bot|bot trades|auto trader trades|बॉट/,strat:/strateg/,dec:/ai log|decision/};
+const MTN={pos:'Open trades',man:'My trades',bot:'AI bot',strat:'Strategies',dec:'AI log'};
+const TRADEW=/\b(long|short|buy|sell|sl|tp|stop ?loss|take ?profit|trailing|leverage|qty|quantity|lot|breakeven)\b|लॉन्ग|शॉर्ट/i;
+
+/* ---------- planner: text -> async action, or null ---------- */
+function plan(text){const raw=String(text||'').trim();if(!raw)return null;const t=norm(raw),l=langOf(raw);
+  const OPEN=/\b(open|show|go|goto|take|navigate|visit|switch|launch|kholo|khol|kholna|dikhao|dikha|jao|jaao|chalo|le chalo|le jao|pe|par)\b|खोल|दिखा|जाओ|जाइए|चलो|打开|去|显示|開|表示|移動|行って/i.test(raw);
+  const POST=/\b(post|posts|tweet|tweets|statement|latest|newest|new|naya|nayi|naye|recent)\b|पोस्ट|नई|नया|最新|投稿|帖子|ツイート/i.test(raw);
+  const ACCT=/\b(account|profile|id|handle|page)\b|अकाउंट|प्रोफाइल|アカウント|账号|账户|賬號/i.test(raw);
+  const person=personIn(raw);
+  const pg=pageIn(raw);
+  const hist=/trading history|trade history|history|trade log|हिस्ट्री|इतिहास|履歴|历史|歷史/i.test(raw);
+  if(TRADEW.test(raw)&&!hist&&!pg)return null;
+  /* scroll / back / refresh / theme */
+  if(/\b(scroll|neeche|niche|upar|ऊपर|नीचे|下|上)\b|स्क्रॉल|スクロール|滚动/i.test(raw)){const up=/\b(up|upar|top)\b|ऊपर|上/i.test(raw)&&!/\b(down|neeche|niche)\b|नीचे|下/i.test(raw);
+    return async()=>{ensure();window.scrollBy({top:(up?-1:1)*innerHeight*.75,behavior:'smooth'});await sleep(700);return T('done',l);};}
+  if(/\b(dark|light)\s*(mode|theme)\b|\btheme\b|थीम|डार्क मोड|ライトモード|ダークモード|深色|浅色/i.test(raw))return async()=>{const b=$$('[data-theme-toggle]').find(vis);if(!b)return T('nope',l,'the theme button');await tap(b,'Theme');return T('done',l);};
+  if(/\b(refresh|reload)\b|रिफ्रेश|更新|リロード/i.test(raw)&&!person)return async()=>{const b=$('#scRef,#nwRef,#vdRef');if(b&&vis(b)){await tap(b,'Refresh');return T('done',l);}location.reload();return T('done',l);};
+  /* social: person account / latest post */
+  if(person&&(POST||/\b(search|find|khojo|dhundo)\b|खोज|ढूंढ|探し|搜索/i.test(raw)))return async()=>showPosts(person,l);
+  if(person&&(ACCT||OPEN||pg))return async()=>showPerson(person,l);
+  if(!person&&lastPerson&&POST&&/\b(his|her|uski|uska|unki|unka|उसकी|उसका|उनकी|他的|她的|彼の|彼女の|new|latest|नई)\b/i.test(raw)&&!pg)return async()=>showPosts(lastPerson,l);
+  if(lastCard&&/\b(open|kholo|khol)\b.*\b(it|post|link|isse|use)\b|इसे खोल|उसे खोल/i.test(raw)&&!pg){return async()=>{const a=lastCard.querySelector('.sc-tx a');if(!a)return T('nope',l,'that post');await point(a,'Opening post');window.open(a.href,'_blank','noopener');return T('done',l);};}
+  /* history / trade book tabs / home trade log */
+  if(hist||(pg&&pg.id==='market'&&Object.values(MT).some(r=>r.test(raw)))){
+    if(/trade log|ट्रेड लॉग/i.test(raw))return async()=>{await goPage(PAGES[0]);const el=$('#hvLog');if(!el)return T('nope',l,'the trade log');await point(el,'Trade log');return T('open',l,'the trade log');};
+    let key='man';for(const [k,r] of Object.entries(MT))if(k!=='man'&&r.test(raw))key=k;if(/terminal/i.test(raw))key='term';
+    return async()=>{await goPage(PAGES[1]);
+      if(key==='term'){const b=$('#tmOpen');if(b&&vis(b)){await tap(b,'Terminal');await sleep(900);const h=$('#tmNav button[data-p=hist]');if(h)await tap(h,'History');return T('open',l,'the terminal history');}}
+      const b=$(`#tbTabs button[data-t=${key}]`);if(!b)return T('nope',l,'the trade book');await tap(b,MTN[key]);return T('open',l,MTN[key]);};}
+  /* chart symbol / timeframe */
+  const sym=/\b(btc|bitcoin|eth|ethereum|sol|solana|bnb|xrp|ada|doge|link|avax|dot|ltc|trx|matic|pol)\b/i.exec(raw);
+  if(sym&&/\b(chart|candles?|graph|चार्ट)\b|图表|チャート/i.test(raw)&&!TRADEW.test(raw))return async()=>{const MAP={bitcoin:'btc',ethereum:'eth',solana:'sol'};const base=(MAP[sym[1].toLowerCase()]||sym[1]).toUpperCase();
+    await goPage(PAGES[1]);const sel=$('#symSel');if(!sel)return T('nope',l,'the symbol list');const opt=[...sel.options].find(o=>o.value.toUpperCase().startsWith(base)||o.textContent.toUpperCase().startsWith(base));if(!opt)return T('nope',l,base);
+    await point(sel,base);sel.value=opt.value;sel.dispatchEvent(new Event('change',{bubbles:true}));await sleep(500);return T('open',l,base+' chart');};
+  const tf=/\b(1|3|5|15|30)\s*(m|min|minute|minutes)\b|\b(1|2|4|6|12)\s*(h|hr|hour|hours)\b|\b(daily|1d|day|weekly|1w)\b/i.exec(raw);
+  if(tf&&/\b(timeframe|time frame|candle|chart|tf)\b|टाइमफ्रेम/i.test(raw))return async()=>{let want;const s=tf[0].toLowerCase().replace(/\s+/g,'');if(/^\d+(m|min)/.test(s))want=parseInt(s)+'m';else if(/^\d+(h|hr|hour)/.test(s))want=parseInt(s)+'h';else if(/^(w|1w|weekly)/.test(s))want='1w';else want='1d';
+    await goPage(PAGES[1]);const b=$$('#tfs button').find(x=>x.textContent.trim().toLowerCase()===want);if(!b)return T('nope',l,want);await tap(b,want.toUpperCase());return T('open',l,want+' timeframe');};
+  /* search on a page */
+  const sm=/\b(search|find|khojo|khoj|dhundo|dhoondo|look for)\b\s*(?:for\s+)?(.+)/i.exec(raw)||/(?:खोजो|ढूंढो|搜索|検索|探して)\s*(.+)/.exec(raw);
+  if(sm){let q=(sm[2]||sm[1]).replace(/\b(on|in|at|me|mein|par|pe)\s+(news|video|videos|social|home|market)\b.*$/i,'').replace(/\b(videos?|news)\b\s*$/i,'').trim();
+    if(q.length>=2)return async()=>{if(pg&&curPage()!==pg.id)await goPage(pg);const box=searchBox();if(!box)return T('nope',l,'a search box');await typeInto(box,q,'Searching');return T('done',l);};}
+  /* videos by category / play first */
+  if(pg&&pg.id==='video'&&/\b(play|chalao|chala)\b|चलाओ|再生|播放/i.test(raw))return async()=>{await goPage(pg);const c=$$('#vdGrid .vd-card').find(vis);if(!c)return T('nope',l,'a video');await tap(c,'Playing');return T('done',l);};
+  /* explicit click / press */
+  const cm=/\b(click|tap|press|dabao|daba|dabana|select|choose)\b\s+(?:on\s+)?(?:the\s+)?(.+)/i.exec(raw)||/(.+?)\s*(?:दबाओ|क्लिक करो|दबाइए)/.exec(raw);
+  if(cm){const label=(cm[2]||cm[1]).replace(/\b(button|tab|chip)\b/ig,'').trim();return async()=>{const f=findControl(label);if(!f)return T('nope',l,label);await tap(f.el,labelOf(f.el).slice(0,24)||'Click');return T('done',l);};}
+  /* plain page navigation */
+  if(pg&&(OPEN||t.split(' ').length<=2)){const sub=$$('#tbTabs button').length&&pg.id==='market';return async()=>{await goPage(pg);return T('open',l,pg.n);};}
+  /* "open X" where X is the text of a button on this screen */
+  if(OPEN){const label=t.replace(/\b(open|show|go to|goto|take me to|navigate to|visit|kholo|khol do|khol|dikhao|jao|please|the|to|me|ko)\b/g,' ').replace(/\s+/g,' ').trim();
+    if(label.length>=3&&!TRADEW.test(raw)){const f=findControl(label);if(f&&f.score>=.85)return async()=>{await tap(f.el,labelOf(f.el).slice(0,24));return T('done',l);};}}
+  return null;}
+
+async function run(text,opts){const p=plan(text);if(!p)return{handled:false};
+  try{if(opts&&opts.before)await opts.before();}catch(e){}
+  let say='';try{say=await p();}catch(e){say='Sorry, I could not do that.';}
+  hidePtr();return{handled:true,say};}
+window.__rxSite={plan,run,point,tap,typeInto,goPage};
+})();
