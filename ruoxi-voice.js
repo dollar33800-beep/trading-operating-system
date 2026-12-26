@@ -31,85 +31,92 @@ const CSS=`
 #rxp .rxmic{width:34px;height:34px;border:0;border-radius:50%;background:linear-gradient(135deg,#d9b8ff,#ffb8e0);display:grid;place-items:center;cursor:pointer;flex:none}
 #rxp .rxmic svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}`;
 const MIC='<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
-let panel,ov,orb,stEl,txEl,sel,vsel,mbtn,rec=null,state='off',muted=false,mode='listen',spoken='',cfg={lang:LS('tosRxVLang')||'en-IN',voice:LS('tosRxVVoice')||''},wake=null,gen=0,busyAsk=false;
-
+let panel,ov,orb,stEl,txEl,sel,mbtn,rec=null,state='off',muted=false,mode='listen',spoken='',cfg={lang:LS('tosRxVLang')||'en-IN'},wake=null,gen=0,premium=null,aud=null,acc='',cur='',tm=0,fails=0;
+const SIL=1700; /* she answers only after you have been quiet for this long (ms) */
 const dev=/[\u0900-\u097F]/;
 const T={st:{listening:'Listening…',thinking:'Thinking…',speaking:'Speaking… tap to interrupt',muted:'Mic is off'}};
+const HELLO={'en-IN':'Hi, I am Ruoxi. Go ahead, I am listening.','hi-IN':'नमस्ते, मैं रुओशी हूँ। बोलिए, मैं सुन रही हूँ।','ja-JP':'こんにちは、若曦です。どうぞ話してください。','zh-CN':'你好，我是若曦。请说，我在听。'};
+const SORRY={'en-IN':'Sorry, I could not get an answer just now. Please say it again.','hi-IN':'माफ़ कीजिए, अभी जवाब नहीं मिल पाया। फिर से बोलिए।','ja-JP':'すみません、うまく答えられませんでした。もう一度お願いします。','zh-CN':'抱歉，我刚才没能回答。请再说一遍。'};
+const MORE={'en-IN':'The full details are in the chat.','hi-IN':'बाकी पूरी जानकारी चैट में है।','ja-JP':'詳しい内容はチャットに書いてあります。','zh-CN':'详细内容在聊天里。'};
+const CONF={'en-IN':'The plan is ready. Tap Confirm on the screen to run it.','hi-IN':'प्लान तैयार है। Confirm दबाइए।','ja-JP':'プランができました。画面のConfirmを押してください。','zh-CN':'方案已准备好，请点击屏幕上的Confirm。'};
 function setState(s){state=s;if(!ov)return;ov.dataset.s=s==='listening'&&muted?'muted':s;stEl.textContent=muted&&s==='listening'?T.st.muted:(T.st[s]||'');}
 function show(t){if(txEl)txEl.textContent=t||'';}
+function langOf(t){if(/[\u3040-\u30ff]/.test(t))return'ja-JP';if(/[\u4e00-\u9fff]/.test(t))return'zh-CN';if(dev.test(t))return'hi-IN';return'en-IN';}
 
-/* ---------- voices: prefer a natural female voice ---------- */
-const FEM=/female|woman|girl|zira|samantha|heera|swara|neerja|aria|jenny|hazel|susan|veena|lekha|kalpana|priya|ananya|sara|natasha|libby|sonia|emma|\bnatural\b|neural|google (uk english female|हिन्दी|hindi)|en-in-x-(ena|enc)|hi-in-x-(hia|hic)/i;
-const MALE=/(^|[^e])male\b|\bman\b|david|mark|ravi|hemant|prabhat|rishi|james|george|daniel|alex\b|fred|aaryan|madhur|prabhas/i;
+/* ---------- phone voice (fallback): always a female voice, chosen by the language of the sentence ---------- */
+const FEM=/female|woman|girl|zira|samantha|heera|swara|neerja|aria|jenny|hazel|susan|veena|lekha|kalpana|priya|ananya|sara|natasha|libby|sonia|emma|nanami|kyoko|haruka|ayumi|mizuki|xiaoxiao|xiaoyi|huihui|yaoyao|tingting|meijia|sinji|\bnatural\b|neural|google (uk english female|हिन्दी|hindi|日本語|普通话|国语)|en-in-x-(ena|enc)|hi-in-x-(hia|hic)|ja-jp-x-(jab|jac)|cmn-cn-x-(ccc|cce)/i;
+const MALE=/(^|[^e])male\b|\bman\b|david|mark|ravi|hemant|prabhat|rishi|james|george|daniel|alex\b|fred|ichiro|keita|takumi|kangkang|yunxi|yunjian|aaryan|madhur|prabhas/i;
 function voices(){try{return TTS?TTS.getVoices():[];}catch(e){return[];}}
-function score(v,lang){const L=(v.lang||'').replace('_','-'),p=lang.split('-')[0];let s=0;
-  if(L.toLowerCase()===lang.toLowerCase())s+=40;else if(L.toLowerCase().startsWith(p))s+=22;else return -1;
+function score(v,lang){const L=(v.lang||'').replace('_','-').toLowerCase(),p=lang.split('-')[0].toLowerCase();let s=0;
+  if(L===lang.toLowerCase())s+=40;else if(L.startsWith(p))s+=22;else return -1;
   if(FEM.test(v.name))s+=30;if(MALE.test(v.name)&&!/female/i.test(v.name))s-=45;
   if(/neural|natural|online|enhanced|premium/i.test(v.name))s+=10;if(v.localService===false)s+=3;return s;}
-function pick(lang){const all=voices();if(!all.length)return null;
-  if(cfg.voice){const m=all.find(v=>v.voiceURI===cfg.voice&&score(v,lang)>=0);if(m)return m;}
-  let best=null,bs=-1;for(const v of all){const s=score(v,lang);if(s>bs){bs=s;best=v;}}return best;}
-function fillVoices(){if(!vsel)return;const all=voices().filter(v=>/^(en|hi)/i.test(v.lang||''));
-  all.sort((a,b)=>(FEM.test(b.name)?1:0)-(FEM.test(a.name)?1:0)||a.name.localeCompare(b.name));
-  vsel.innerHTML='<option value="">Voice: auto (female)</option>'+all.map(v=>`<option value="${v.voiceURI.replace(/"/g,'&quot;')}">${v.name.replace(/</g,'')} · ${v.lang}</option>`).join('');vsel.value=cfg.voice;}
+function pick(lang){let best=null,bs=-1;for(const v of voices()){const s=score(v,lang);if(s>bs){bs=s;best=v;}}return best;}
 
 /* ---------- text to speak ---------- */
 function plain(t){return String(t||'').replace(/```[\s\S]*?```/g,' ').replace(/https?:\/\/\S+/g,' ').replace(/^#{1,6}[^\n]*\n?/gm,'').replace(/[*_`>|~#]/g,' ').replace(/^\s*[-•]\s+/gm,'').replace(/\p{Extended_Pictographic}|[\uFE0F\u200d]/gu,'').replace(/\s+/g,' ').trim();}
-function sentences(t){return (t.match(/[^.!?।\n]+[.!?।]*/g)||[t]).map(s=>s.trim()).filter(Boolean);}
-function prepare(text,hasBar){let t=plain(text),S=sentences(t),more=false;
+function sentences(t){return (t.match(/[^.!?।。！？\n]+[.!?।。！？]*/g)||[t]).map(s=>s.trim()).filter(Boolean);}
+function prepare(text,hasBar){const t=plain(text);let S=sentences(t),more=false;
   if(S.length>4||t.length>520){S=S.slice(0,4);more=true;}
-  const hi=dev.test(t);
-  if(more)S.push(hi?'बाकी पूरी जानकारी चैट में है।':'The full details are in the chat.');
-  if(hasBar)S.push(hi?'प्लान तैयार है। Confirm दबाइए।':'The plan is ready. Tap Confirm on the screen to run it.');
-  return S;}
+  const L=langOf(t);if(more)S.push(MORE[L]);if(hasBar)S.push(CONF[L]);return S;}
 
-/* ---------- speaking ---------- */
-function say(parts,done){if(!TTS){done&&done();return;}
-  const my=++gen;let i=0;spoken=parts.join(' ').toLowerCase();setState('speaking');mode='speak';startRec();
-  const next=()=>{if(my!==gen)return;if(i>=parts.length){stopRec();spoken='';setTimeout(()=>{if(my===gen)done&&done();},300);return;}
-    const txt=parts[i++];show(txt);const u=new SpeechSynthesisUtterance(txt),hi=dev.test(txt),lang=hi?'hi-IN':(cfg.lang==='hi-IN'?'en-IN':cfg.lang),v=pick(lang);
-    if(v){u.voice=v;u.lang=v.lang;}else u.lang=lang;u.pitch=1.12;u.rate=1.0;u.volume=1;
-    u.onend=next;u.onerror=e=>{if(my===gen)next();};try{TTS.speak(u);}catch(e){next();}};
-  try{TTS.cancel();}catch(e){}setTimeout(next,60);}
-function stopSpeaking(){gen++;try{TTS&&TTS.cancel();}catch(e){}spoken='';}
+/* ---------- speaking: natural cloud voice when configured, else the phone's female voice ---------- */
+function clip(txt){const A=window.__rxAPI;return A.fn('ruoxi-tts',{text:txt}).then(async r=>{if(!r.ok)throw new Error('tts '+r.status);return URL.createObjectURL(await r.blob());});}
+function say(parts,done){const my=++gen;spoken=parts.join(' ').toLowerCase();setState('speaking');mode='speak';startRec();
+  try{TTS&&TTS.cancel();}catch(e){}if(aud){try{aud.pause();}catch(e){}aud=null;}
+  const useCloud=premium===true&&fails<2;let i=0;const pre=useCloud?parts.map((p,k)=>k<2?clip(p):null):[];
+  const end=()=>{stopRec();spoken='';setTimeout(()=>{if(my===gen)done&&done();},300);};
+  const device=txt=>new Promise(res=>{if(!TTS){res();return;}const L=langOf(txt),u=new SpeechSynthesisUtterance(txt),v=pick(L==='en-IN'&&cfg.lang!=='en-IN'?'en-US':L);
+    if(v){u.voice=v;u.lang=v.lang;}else u.lang=L;u.pitch=1.08;u.rate=.96;u.volume=1;u.onend=()=>res();u.onerror=()=>res();try{TTS.speak(u);}catch(e){res();}});
+  const next=async()=>{if(my!==gen)return;if(i>=parts.length){end();return;}
+    const k=i++,txt=parts[k];show(txt);
+    if(useCloud&&fails<2){if(i<parts.length&&!pre[i])pre[i]=clip(parts[i]);
+      try{const url=await (pre[k]||clip(txt));if(my!==gen)return;await new Promise((res,rej)=>{const a=new Audio(url);aud=a;a.onended=()=>res();a.onerror=()=>rej(new Error('play'));const p=a.play();if(p&&p.catch)p.catch(rej);});fails=0;}
+      catch(e){if(my!==gen)return;fails++;await device(txt);}}
+    else await device(txt);
+    if(my===gen)next();};
+  setTimeout(next,60);}
+function stopSpeaking(){gen++;try{TTS&&TTS.cancel();}catch(e){}if(aud){try{aud.pause();}catch(e){}aud=null;}spoken='';}
 
-/* ---------- listening (and listening while she talks = interrupt) ---------- */
-function norm(s){return String(s||'').toLowerCase().replace(/[^a-z0-9\u0900-\u097F ]+/g,' ').split(/\s+/).filter(Boolean);}
-function isEcho(interim){const w=norm(interim);if(!w.length)return true;const bag=spoken;let fresh=0;for(const x of w){if(x.length<3)continue;if(!bag.includes(x))fresh++;}return fresh<2;}
-function stopRec(){const r=rec;rec=null;if(r){r.onresult=r.onend=r.onerror=null;try{r.abort();}catch(e){}}}
-function startRec(){if(!SR||state==='off'||muted&&mode==='listen')return;stopRec();
+/* ---------- listening: waits for you to finish; talking while she speaks interrupts her ---------- */
+function norm(s){return String(s||'').toLowerCase().replace(/[^a-z0-9\u0900-\u097F\u3040-\u30ff\u4e00-\u9fff ]+/g,' ').split(/\s+/).filter(Boolean);}
+function isEcho(interim){const w=norm(interim);if(!w.length)return true;let fresh=0;for(const x of w){if(x.length<3)continue;if(!spoken.includes(x))fresh++;}return fresh<2;}
+function stopRec(){clearTimeout(tm);const r=rec;rec=null;if(r){r.onresult=r.onend=r.onerror=null;try{r.abort();}catch(e){}}}
+const total=()=>(acc+' '+cur).replace(/\s+/g,' ').trim();
+function arm(){clearTimeout(tm);tm=setTimeout(commit,SIL);}
+function commit(){const t=total();if(!t||mode!=='listen'||state!=='listening')return;acc=cur='';stopRec();handle(t);}
+function startRec(){if(!SR||state==='off'||(muted&&mode==='listen'))return;const old=rec;if(old){old.onresult=old.onend=old.onerror=null;try{old.abort();}catch(e){}}
   const r=new SR(),my=gen;rec=r;r.lang=cfg.lang;r.interimResults=true;r.continuous=false;r.maxAlternatives=1;
-  let fin='',interrupted=false;
-  r.onresult=e=>{let it='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal)fin+=x[0].transcript+' ';else it+=x[0].transcript;}
-    const heard=(fin+it).trim();
-    if(mode==='speak'&&!interrupted){if(!isEcho(heard)){interrupted=true;stopSpeaking();mode='listen';setState('listening');}else return;}
-    show(heard);};
-  r.onerror=e=>{const c=e&&e.error;if(c==='not-allowed'||c==='service-not-allowed'){fatal('Microphone permission is blocked. Allow the microphone for this site and open voice chat again.');}};
+  r.onresult=e=>{let it='',fin='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal)fin+=x[0].transcript+' ';else it+=x[0].transcript;}
+    if(mode==='speak'){const heard=(fin+it).trim();if(isEcho(heard))return;stopSpeaking();mode='listen';setState('listening');acc='';cur='';}
+    if(fin){acc+=' '+fin;cur='';}if(it)cur=it;if(!it&&fin)cur='';
+    show(total());if(total())arm();};
+  r.onerror=e=>{const c=e&&e.error;if(c==='not-allowed'||c==='service-not-allowed')fatal('Microphone permission is blocked. Allow the microphone for this site and open voice chat again.');};
   r.onend=()=>{if(rec!==r)return;rec=null;
-    if(mode==='speak'&&!interrupted){if(state==='speaking'&&my===gen)setTimeout(startRec,200);return;}
-    const t=fin.trim();
-    if(t){handle(t);}else if(state==='listening'&&!muted)setTimeout(()=>{if(state==='listening')startRec();},250);};
+    if(mode==='speak'){if(state==='speaking'&&my===gen)setTimeout(startRec,200);return;}
+    if(cur){acc+=' '+cur;cur='';}
+    if(state==='listening'&&!muted)setTimeout(()=>{if(state==='listening'&&mode==='listen'&&!rec)startRec();},120);};
   try{r.start();}catch(e){setTimeout(()=>{if(rec===r)rec=null;},0);}}
-function listen(){if(state==='off')return;mode='listen';spoken='';setState('listening');show('');if(muted)return;if(!SR){show('Voice input needs Chrome or Edge. You can still type.');return;}setTimeout(startRec,150);}
+function listen(){if(state==='off')return;mode='listen';spoken='';acc=cur='';setState('listening');show('');if(muted)return;if(!SR){show('Voice input needs Chrome or Edge. You can still type.');return;}setTimeout(startRec,150);}
 async function handle(text){stopRec();setState('thinking');show('“'+text+'”');
   const A=window.__rxAPI;let out=null,bar=false;
   if(!A){fatal('Ruoxi is not ready yet.');return;}
   const before=panel.querySelectorAll('.rxbar').length;
-  try{busyAsk=true;out=await A.ask(text);}catch(e){out=null;}finally{busyAsk=false;}
+  try{out=await A.ask(text);}catch(e){out=null;}
   if(state==='off')return;
   bar=panel.querySelectorAll('.rxbar').length>before;
-  if(!out){say([cfg.lang==='hi-IN'?'माफ़ कीजिए, अभी जवाब नहीं मिल पाया। फिर से बोलिए।':'Sorry, I could not get an answer just now. Please say it again.'],listen);return;}
+  if(!out){say([SORRY[cfg.lang]||SORRY['en-IN']],listen);return;}
   say(prepare(out,bar),()=>{if(bar){close();A.scroll&&A.scroll();}else listen();});}
 function fatal(m){setState('off');stopRec();stopSpeaking();if(ov){stEl.textContent='Voice chat stopped';txEl.textContent=m;ov.dataset.s='off';}}
 
 /* ---------- open / close ---------- */
 async function open(){if(!ov)return;ov.hidden=false;muted=false;mbtn.classList.remove('on');mbtn.textContent='Mute mic';
   if(window.__rxAPI&&window.__rxAPI.voice)window.__rxAPI.voice(true);
-  state='idle';fillVoices();try{if(navigator.wakeLock)wake=await navigator.wakeLock.request('screen');}catch(e){}
+  state='idle';fails=0;try{if(navigator.wakeLock)wake=await navigator.wakeLock.request('screen');}catch(e){}
   if(!SR){setState('off');stEl.textContent='Voice input not supported';txEl.textContent='This browser cannot listen. Use Chrome or Edge on Android or desktop. Ruoxi can still speak her answers if you type.';return;}
-  show('');const g=window.__rxAPI&&window.__rxAPI.hello;
-  state='listening';
-  say([cfg.lang==='hi-IN'?'नमस्ते, मैं रुओशी हूँ। बोलिए।':'Hi, I am Ruoxi. Go ahead, I am listening.'],listen);}
+  show('');state='listening';
+  if(premium===null){try{const r=await window.__rxAPI.fn('ruoxi-tts',{action:'status'});const j=await r.json();premium=!!j.premium;}catch(e){premium=false;}}
+  say([HELLO[cfg.lang]||HELLO['en-IN']],listen);}
 function close(){state='off';stopRec();stopSpeaking();try{wake&&wake.release();}catch(e){}wake=null;if(ov)ov.hidden=true;if(window.__rxAPI&&window.__rxAPI.voice)window.__rxAPI.voice(false);}
 function interrupt(){if(state==='speaking'){stopSpeaking();stopRec();listen();}}
 
@@ -119,19 +126,17 @@ function mount(){panel=document.getElementById('rxp');if(!panel||panel.querySele
   ov.innerHTML=`<button class="vx" type="button" aria-label="End voice chat">✕</button><div class="vt">Voice chat with Ruoxi</div>
   <div class="orb" role="button" aria-label="Tap to interrupt"><i></i><i></i><i></i><img alt="" src="ruoxi-avatar.jpg"></div>
   <div class="st"></div><div class="tx"></div>
-  <div class="ctl"><button type="button" class="mu">Mute mic</button><select class="lg" aria-label="Language"><option value="en-IN">English / Hinglish</option><option value="hi-IN">हिंदी</option></select><select class="vo" aria-label="Voice"></select></div>
-  <div class="hint">Speak normally. To interrupt her, just talk or tap her picture. Trades are never placed by voice: you always tap Confirm.</div>`;
+  <div class="ctl"><button type="button" class="mu">Mute mic</button><select class="lg" aria-label="I speak"><option value="en-IN">I speak: English / Hinglish</option><option value="hi-IN">I speak: हिंदी</option><option value="ja-JP">I speak: 日本語</option><option value="zh-CN">I speak: 中文</option></select></div>
+  <div class="hint">Speak normally and take your time: she answers only after you stop. To interrupt her, just talk or tap her picture. Trades are never placed by voice: you always tap Confirm.</div>`;
   panel.appendChild(ov);
-  orb=ov.querySelector('.orb');stEl=ov.querySelector('.st');txEl=ov.querySelector('.tx');sel=ov.querySelector('.lg');vsel=ov.querySelector('.vo');mbtn=ov.querySelector('.mu');
+  orb=ov.querySelector('.orb');stEl=ov.querySelector('.st');txEl=ov.querySelector('.tx');sel=ov.querySelector('.lg');mbtn=ov.querySelector('.mu');
   sel.value=cfg.lang;
   ov.querySelector('.vx').onclick=close;orb.onclick=interrupt;
   mbtn.onclick=()=>{muted=!muted;mbtn.classList.toggle('on',muted);mbtn.textContent=muted?'Unmute mic':'Mute mic';if(muted){stopRec();if(state==='listening')setState('listening');}else if(state==='listening')listen();};
   sel.onchange=()=>{cfg.lang=sel.value;LS('tosRxVLang',cfg.lang);if(state==='listening'){stopRec();listen();}};
-  vsel.onchange=()=>{cfg.voice=vsel.value;LS('tosRxVVoice',cfg.voice);if(state!=='off'){stopRec();stopSpeaking();say([cfg.lang==='hi-IN'?'यह मेरी आवाज़ है।':'This is how I sound.'],listen);}};
   const b=document.createElement('button');b.type='button';b.className='rxmic';b.id='rxMic';b.title='Voice chat';b.setAttribute('aria-label','Voice chat');b.innerHTML=MIC;b.onclick=open;
   const h=panel.querySelector('.rxh'),f=panel.querySelector('#rxFull');if(h&&f)h.insertBefore(b,f);
-  if(TTS){TTS.onvoiceschanged=fillVoices;fillVoices();}
-  panel.addEventListener('rx-close',close);
+    panel.addEventListener('rx-close',close);
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&state!=='off')close();});}
 window.__rxVoice={open,close,state:()=>state,_handle:handle};
 const t=setInterval(()=>{if(document.getElementById('rxp')&&window.__rxAPI){clearInterval(t);mount();}},300);
