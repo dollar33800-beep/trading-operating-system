@@ -164,7 +164,9 @@ function mount(){panel=document.getElementById('rxp');if(!panel||panel.querySele
   const h=panel.querySelector('.rxh'),f=panel.querySelector('#rxFull');if(h&&f)h.insertBefore(b,f);
     panel.addEventListener('rx-close',()=>{if(state!=='off'&&!mini)minimize();});
   }
-window.__rxVoice={open,close,state:()=>state,_handle:handle,sayText:t=>new Promise(r=>{if(state==='off'){r();return;}say(sentences(plain(String(t))).slice(0,8),r);})};
+let sGen=0;function speakAny(t){const my=++sGen;const parts=sentences(plain(String(t)));return new Promise(res=>{if(!TTS||!parts.length){res();return;}try{TTS.cancel();}catch(e){}let i=0;const go=()=>{if(my!==sGen||i>=parts.length){res();return;}const txt=parts[i++],L=langOf(txt),u=new SpeechSynthesisUtterance(txt),v=pick(L==='en-IN'&&cfg.lang!=='en-IN'?'en-US':L);if(v){u.voice=v;u.lang=v.lang;}else u.lang=L;u.pitch=1.06;u.rate=.93;let d=0;const nx=()=>{if(d)return;d=1;go();};u.onend=nx;u.onerror=nx;setTimeout(nx,Math.max(2500,txt.length*110));try{TTS.speak(u);}catch(e){nx();}};go();});}
+function stopSpeakAny(){sGen++;try{TTS&&TTS.cancel();}catch(e){}}
+window.__rxVoice={open,close,state:()=>state,_handle:handle,speakAny,stopSpeakAny,sayText:t=>new Promise(r=>{if(state==='off'){r();return;}say(sentences(plain(String(t))).slice(0,8),r);})};
 const t=setInterval(()=>{if(document.getElementById('rxp')&&window.__rxAPI){clearInterval(t);mount();}},300);
 setTimeout(()=>clearInterval(t),30000);
 })();
