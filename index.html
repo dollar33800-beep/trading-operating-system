@@ -1475,6 +1475,7 @@ class Chart{
       ctx.beginPath();cv2.forEach((v,j)=>{const x=xOf(i0+j),y=mid-(cmax?v/cmax*half:0);j?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.strokeStyle='#2ee6ff';ctx.lineWidth=1.4;ctx.stroke();ctx.restore();
       const ld=2*lastK.tb-lastK.v;ctx.fillStyle='#8196b8';ctx.fillText('Order flow delta',8,y0+12);ctx.fillStyle=ld>=0?UP:DN;ctx.fillText((ld>=0?'+':'')+compact(ld),122,y0+12);
       ctx.fillStyle='#566a8c';ctx.fillText(compact(dm2),pw+8,y0+14);ctx.fillText('0',pw+8,mid);ctx.fillText('-'+compact(dm2),pw+8,y0+dH-8);}
+    if(this.ov){this.tr={pmin,pmax,padT,cB,pw,sp,right:this.right,cH};try{this.ov(ctx,{xOf,yP,pw,padT,cB,cH,i0,i1,n});}catch(e){}}
     // crosshair
     let hv=-1;
     if(this.cross&&this.mx>=0&&this.mx<pw){hv=clamp(Math.round(this.right-(pw-this.mx-sp/2)/sp),0,n-1);const x=Math.round(xOf(hv))+.5,y=this.my;
@@ -1509,6 +1510,7 @@ async function api(path,opt={}){
 /* bridge for Ruoxi (manual-account control): the page script is a closure, so expose only what is needed */
 window.__tosManual={rx:()=>Local.rx,api:(p,o)=>api(p,o),pf:()=>S.pf,refresh:()=>{try{renderTicket();}catch(e){}}};
 const chart=new Chart($('#cv'),$('#host'));
+window.__tosChart={chart,S,SYMS,TFS,sym:()=>S.sym,tf:()=>S.tf,wsOk:()=>S.wsOk,setSym:v=>{const o=$('#symSel');if(o){o.value=v;o.onchange&&o.onchange();}},setTf:v=>{const b=$('#tfs button[data-tf="'+v+'"]');if(b)b.click();},dirty:()=>{chart.dirty=true;}};
 const tfMs=()=>TFS.find(t=>t[0]===S.tf)[1];
 chart.intervalMs=60000;
 
@@ -4177,10 +4179,12 @@ Christian Stocker|Chancellor of Austria|AT||3|EUR|`;
 <script src="tiktok.js"></script>
 <script src="reels.js"></script>
 <script src="strategylab.js"></script>
-<script src="ruoxi-engine.js?v=20261227b"></script>
-<script src="ruoxi-manual.js?v=20261227b"></script>
-<script src="ruoxi.js?v=20261227b"></script>
-<script src="ruoxi-site.js?v=20261227b"></script>
-<script src="ruoxi-voice.js?v=20261227b"></script>
+<script src="ruoxi-engine.js?v=20261227c"></script>
+<script src="ruoxi-manual.js?v=20261227c"></script>
+<script src="ruoxi.js?v=20261227c"></script>
+<script src="ruoxi-site.js?v=20261227c"></script>
+<script src="ruoxi-board.js?v=20261227c"></script>
+<script src="ruoxi-learn.js?v=20261227c"></script>
+<script src="ruoxi-voice.js?v=20261227c"></script>
 </body>
 </html>

@@ -164,7 +164,7 @@ function mount(){panel=document.getElementById('rxp');if(!panel||panel.querySele
   const h=panel.querySelector('.rxh'),f=panel.querySelector('#rxFull');if(h&&f)h.insertBefore(b,f);
     panel.addEventListener('rx-close',()=>{if(state!=='off'&&!mini)minimize();});
   }
-window.__rxVoice={open,close,state:()=>state,_handle:handle};
+window.__rxVoice={open,close,state:()=>state,_handle:handle,sayText:t=>new Promise(r=>{if(state==='off'){r();return;}say(sentences(plain(String(t))).slice(0,8),r);})};
 const t=setInterval(()=>{if(document.getElementById('rxp')&&window.__rxAPI){clearInterval(t);mount();}},300);
 setTimeout(()=>clearInterval(t),30000);
 })();

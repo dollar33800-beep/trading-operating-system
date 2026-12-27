@@ -267,6 +267,7 @@ async function readPosts(raw){const dv=/[\u0900-\u097F]/.test(raw),IN=window.__r
 async function run(text,opts){const raw=String(text||'');
   if(TRADEW.test(raw)&&!/\b(history|log|chart|search|news|video|page)\b/i.test(raw))return{handled:false};
   const IN=window.__rxIntent||{};
+  if(window.__rxLearn&&window.__rxLearn.intent(raw))return{handled:false};
   if(IN.NEWSREAD&&IN.NEWSREAD.test(raw))return{handled:false};
   if(IN.POSTREAD&&IN.POSTREAD.test(raw)&&!(IN.NEWSW&&IN.NEWSW.test(raw))){try{if(opts&&opts.before)await opts.before();}catch(e){}let r='';try{r=await readPosts(raw);}catch(e){r='Posts padh nahi payi.';}hidePtr();return{handled:true,say:r};}
   if(!UIHINT.test(raw))return{handled:false};
