@@ -164,9 +164,20 @@ function mount(){panel=document.getElementById('rxp');if(!panel||panel.querySele
   const h=panel.querySelector('.rxh'),f=panel.querySelector('#rxFull');if(h&&f)h.insertBefore(b,f);
     panel.addEventListener('rx-close',()=>{if(state!=='off'&&!mini)minimize();});
   }
-let sGen=0;function speakAny(t){const my=++sGen;const parts=sentences(plain(String(t)));return new Promise(res=>{if(!TTS||!parts.length){res();return;}try{TTS.cancel();}catch(e){}let i=0;const go=()=>{if(my!==sGen||i>=parts.length){res();return;}const txt=parts[i++],L=langOf(txt),u=new SpeechSynthesisUtterance(txt),v=pick(L==='en-IN'&&cfg.lang!=='en-IN'?'en-US':L);if(v){u.voice=v;u.lang=v.lang;}else u.lang=L;u.pitch=1.06;u.rate=.93;let d=0;const nx=()=>{if(d)return;d=1;go();};u.onend=nx;u.onerror=nx;setTimeout(nx,Math.max(2500,txt.length*110));try{TTS.speak(u);}catch(e){nx();}};go();});}
-function stopSpeakAny(){sGen++;try{TTS&&TTS.cancel();}catch(e){}}
-window.__rxVoice={open,close,state:()=>state,_handle:handle,speakAny,stopSpeakAny,sayText:t=>new Promise(r=>{if(state==='off'){r();return;}say(sentences(plain(String(t))).slice(0,8),r);})};
+let sGen=0;
+async function speakAny(t){const my=++sGen;const parts=sentences(plain(String(t)));if(!parts.length)return;try{TTS&&TTS.cancel();}catch(e){}if(aud){try{aud.pause();}catch(e){}aud=null;}
+  if(premium===null){try{const r=await window.__rxAPI.fn('ruoxi-tts',{action:'status'});const j=await r.json();premium=!!j.premium;}catch(e){premium=false;}}
+  if(my!==sGen)return;const pre=[];const cloud=()=>premium===true&&fails<2;
+  const dev=txt=>new Promise(res=>{if(!TTS){res();return;}const L=langOf(txt),u=new SpeechSynthesisUtterance(txt),vv=pick(L==='en-IN'&&cfg.lang!=='en-IN'?'en-US':L);if(vv){u.voice=vv;u.lang=vv.lang;}else u.lang=L;u.pitch=1.08;u.rate=.96;u.volume=1;let d=0;const nx=()=>{if(d)return;d=1;res();};u.onend=nx;u.onerror=nx;setTimeout(nx,Math.max(2500,txt.length*110));try{TTS.speak(u);}catch(e){nx();}});
+  if(cloud())pre[0]=clip(parts[0]);
+  for(let i=0;i<parts.length;i++){if(my!==sGen)return;const txt=parts[i];
+    if(cloud()){if(i+1<parts.length&&!pre[i+1])pre[i+1]=clip(parts[i+1]);
+      try{const url=await(pre[i]||clip(txt));if(my!==sGen)return;await new Promise((res,rej)=>{const a=new Audio(url);aud=a;a.onended=()=>res();a.onerror=()=>rej(new Error('play'));const p=a.play();if(p&&p.catch)p.catch(rej);});fails=0;}
+      catch(e){if(my!==sGen)return;fails++;await dev(txt);}}
+    else await dev(txt);}}
+function pauseAny(on){try{if(aud){on?aud.pause():aud.play();}if(TTS){on?TTS.pause():TTS.resume();}}catch(e){}}
+function stopSpeakAny(){sGen++;try{TTS&&TTS.cancel();}catch(e){}if(aud){try{aud.pause();}catch(e){}aud=null;}}
+window.__rxVoice={open,close,state:()=>state,_handle:handle,speakAny,stopSpeakAny,pauseAny,sayText:t=>new Promise(r=>{if(state==='off'){r();return;}say(sentences(plain(String(t))).slice(0,8),r);})};
 const t=setInterval(()=>{if(document.getElementById('rxp')&&window.__rxAPI){clearInterval(t);mount();}},300);
 setTimeout(()=>clearInterval(t),30000);
 })();

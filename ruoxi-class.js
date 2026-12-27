@@ -236,6 +236,7 @@ function tickForm(dt){const f=st.fc;if(!f)return;f.t=Math.min(1,f.t+dt/f.dur);le
 const V=()=>window.__rxVoice;let spGen=0;
 function speak(t){const my=++spGen;setCap(t);if(!t)return Promise.resolve();root.classList.add('talk');const done=()=>{if(my===spGen)root.classList.remove('talk');};
   const v=V();if(v&&v.speakAny)return v.speakAny(t).then(done);return sleep(Math.max(1500,t.length*55)).then(done);}
+function spPause(on){const v=V();if(v&&v.pauseAny)v.pauseAny(on);else try{on?speechSynthesis.pause():speechSynthesis.resume();}catch(e){}}
 function stopSpeak(){spGen++;root.classList.remove('talk');const v=V();if(v&&v.stopSpeakAny)v.stopSpeakAny();else try{speechSynthesis.cancel();}catch(e){}}
 function setCap(t){const c=$('#clsCap');if(c)c.textContent=t;}
 async function gate(my){while(st.paused&&my===st.run)await sleep(90);}
@@ -263,7 +264,7 @@ function hideAct(){const a=$('#clsAct');if(a)a.innerHTML='';}
 /* ---------------- controls ---------------- */
 async function onClick(e){const b=e.target.closest('button,[data-c]');if(!b)return;const id=b.id;
   if(b.dataset.c){st.col=b.dataset.c;st.era=false;return;}
-  if(id==='clsX')close();else if(id==='clsP'){st.paused=!st.paused;b.textContent=st.paused?'Play':'Pause';try{st.paused?speechSynthesis.pause():speechSynthesis.resume();}catch(er){}}
+  if(id==='clsX')close();else if(id==='clsP'){st.paused=!st.paused;b.textContent=st.paused?'Play':'Pause';spPause(st.paused);}
   else if(id==='clsR')replay(1);else if(id==='clsTh'){st.theme=st.theme==='black'?'white':'black';root.classList.toggle('white',st.theme==='white');b.textContent=st.theme==='black'?'Light':'Dark';}
   else if(id==='clsDr'){st.draw=!st.draw;root.classList.toggle('dr',st.draw);b.classList.toggle('pri',st.draw);}
   else if(id==='clsU'){st.strokes.pop();paintD();}else if(id==='clsCl'){st.strokes=[];paintD();}else if(id==='clsEr'){st.era=!st.era;b.classList.toggle('pri',st.era);}else if(id==='clsSv')save();
@@ -279,7 +280,7 @@ function input(){const i=$('#clsIn'),t=(i.value||'').trim();if(!t)return;i.value
 async function handleInput(t){const lo=t.toLowerCase();
   if(/^(aage|next|agla|chalo|haan|ha|yes|ok|theek|samajh aa gaya|samajh aaya)\b/.test(lo)&&st.askWait){gotoNext();return;}
   if(/(dobara|replay|phir se|once more)/.test(lo)){replay(1);return;}if(/(dheere|slow)/.test(lo)){replay(.55);return;}
-  if(/^(ruko|pause|stop$|ek minute)/.test(lo)){st.paused=true;$('#clsP').textContent='Play';try{speechSynthesis.pause();}catch(e){}return;}if(/^(chalo|resume|play|continue)/.test(lo)&&st.paused){st.paused=false;$('#clsP').textContent='Pause';try{speechSynthesis.resume();}catch(e){}return;}
+  if(/^(ruko|pause|stop$|ek minute)/.test(lo)){st.paused=true;$('#clsP').textContent='Play';spPause(true);return;}if(/^(chalo|resume|play|continue)/.test(lo)&&st.paused){st.paused=false;$('#clsP').textContent='Pause';spPause(false);return;}
   stopSpeak();const wasPaused=st.paused;st.paused=true;hideAct();setCap('Ruoxi soch rahi hai…');
   const L=window.__rxLearn;let ans='Abhi teacher AI se baat nahi ho pa rahi.';let board=null;try{if(L&&L.ask){const r=await L.ask(t,st.scene);ans=r.say;board=r.board;}}catch(e){ans='Teacher abhi busy hai, thodi der baad pucho.';}
   st.paused=wasPaused;await speak(ans);
