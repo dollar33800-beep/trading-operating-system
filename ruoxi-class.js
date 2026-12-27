@@ -275,9 +275,31 @@ function replay(sp){if(!st.scene)return;st.speed=sp||1;runScene(st.scene);}
 async function action(k){if(k==='next'){try{const L=window.__rxLearn;if(L&&L.done&&st.scene&&st.scene.key)L.done(st.scene.key);}catch(e){}gotoNext();}else if(k==='replay')replay(1);else if(k==='slow')replay(.55);
   else if(k==='restart')study();else if(k==='confuse')confused();else if(k==='real'){const L=window.__rxLearn;if(L&&L.playReal)L.playReal(st.scene.key);}}
 function gotoNext(){const n=nextKey();if(n){st.pos++;play(n,{keep:1});}else{stopSpeak();speak('Ye is sequence ka aakhri topic tha. Ab tum kuch bhi pooch sakte ho, ya koi topic bolo, jaise Fibonacci ya order block.');act([['Dobara shuru se','restart']]);}}
-async function confused(){const L=window.__rxLearn;st.paused=false;if(L&&L.explainAgain){stopSpeak();hideAct();setCap('Ruoxi simple tarike se soch rahi hai…');const t=await L.explainAgain(st.scene);await speak(t);}replay(.55);}
+
+
+/* ---------------- motivation proverbs (Japanese / Chinese), a different one each time ---------------- */
+const QT=[
+['ja','塵も積もれば山となる','Japani','Chhoti chhoti cheezein roz judti rahein to ek din pahaad ban jaati hain. Yahi roz ek percent behtar hone ka asli matlab hai: aaj thoda, kal thoda, aur ek din bada fark.'],
+['zh','千里之行，始于足下','Chini','Hazaar meel ka safar bhi pehle ek kadam se shuru hota hai. Trading bhi ek ek candle samajhne se aati hai, ghabrao mat.'],
+['ja','七転び八起き','Japani','Saat baar gir jao to aath baar uth jao. Samajh na aana haar nahi hai, seekhne ka hissa hai.'],
+['zh','水滴石穿','Chini','Paani ki boondein lagatar girti rahein to patthar me bhi chhed kar deti hain. Roz thoda padhoge to mushkil topic bhi aasan ho jayega.'],
+['ja','継続は力なり','Japani','Lagatar karte rehna hi sabse badi taakat hai. Roz thoda abhyas, bina ruke.'],
+['zh','熟能生巧','Chini','Baar baar karne se kala aati hai. Ek baar aur dekhte hain, is baar aur aasaan tareeke se.'],
+['ja','急がば回れ','Japani','Jaldi ho to bhi seedha raasta nahi, sahi raasta chuno. Dheere aur pakka seekhna, jaldi aur adhoora seekhne se behtar hai.'],
+['zh','不怕慢，就怕站','Chini','Dheere chalna dikkat nahi, ruk jaana dikkat hai. Tum ruke nahi ho, bas ek step aur.'],
+['ja','雨降って地固まる','Japani','Baarish ke baad zameen aur mazboot ho jaati hai. Mushkil ke baad samajh bhi pakki ho jaati hai.'],
+['zh','失败是成功之母','Chini','Galti aur haar hi safalta ki maa hain. Jo cheez abhi nahi samajh aayi, wahi kal tumhari sabse badi taakat banegi.'],
+['ja','石の上にも三年','Japani','Patthar par bhi teen saal baithne se wo garam ho jaata hai. Sabr rakho, natija zaroor aata hai.'],
+['zh','活到老，学到老','Chini','Jab tak jeeyo tab tak seekho. Seekhne ki koi umar ya jaldi nahi hoti.'],
+['ja','初心忘るべからず','Japani','Shuruaat ka jazba kabhi mat bhoolo. Har expert kabhi na kabhi bilkul naya tha.'],
+['ja','猿も木から落ちる','Japani','Bandar bhi ped se gir jaata hai. Sabse achhe log bhi galti karte hain, isliye ghabrao mat.']];
+let qi=-1;try{qi=parseInt(localStorage.getItem('rxQI')||'-1',10);}catch(e){}
+function nextQuote(){qi=(qi+1)%QT.length;try{localStorage.setItem('rxQI',String(qi));}catch(e){}return QT[qi];}
+async function motivate(){const q=nextQuote();setCap(q[1]);await speak(q[1]);await sleep(250);await speak('Ye '+q[2]+' kahavat hai. '+q[3]);}
+async function confused(){const L=window.__rxLearn;st.paused=false;const my=++st.run;stopSpeak();hideAct();try{await motivate();}catch(e){}if(my!==st.run)return;if(L&&L.explainAgain){setCap('Ruoxi simple tarike se soch rahi hai…');const t=await L.explainAgain(st.scene);if(my!==st.run)return;await speak(t);}if(my!==st.run)return;replay(.55);}
 function input(){const i=$('#clsIn'),t=(i.value||'').trim();if(!t)return;i.value='';handleInput(t);}
 async function handleInput(t){const lo=t.toLowerCase();
+  if(/((samajh|samjh|samaj) (nahi|nhi)|(nahi|nhi) (samjha|samjhi|samajh)|समझ (में )?नहीं|not clear|confus|i don'?t understand)/i.test(t)){confused();return;}
   if(/^(aage|next|agla|chalo|haan|ha|yes|ok|theek|samajh aa gaya|samajh aaya)\b/.test(lo)&&st.askWait){gotoNext();return;}
   if(/(dobara|replay|phir se|once more)/.test(lo)){replay(1);return;}if(/(dheere|slow)/.test(lo)){replay(.55);return;}
   if(/^(ruko|pause|stop$|ek minute)/.test(lo)){st.paused=true;$('#clsP').textContent='Play';spPause(true);return;}if(/^(chalo|resume|play|continue)/.test(lo)&&st.paused){st.paused=false;$('#clsP').textContent='Pause';spPause(false);return;}
