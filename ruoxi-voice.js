@@ -165,7 +165,7 @@ function mount(){panel=document.getElementById('rxp');if(!panel||panel.querySele
     panel.addEventListener('rx-close',()=>{if(state!=='off'&&!mini)minimize();});
   }
 let sGen=0;
-async function speakAny(t){const my=++sGen;const parts=sentences(plain(String(t)));if(!parts.length)return;try{TTS&&TTS.cancel();}catch(e){}if(aud){try{aud.pause();}catch(e){}aud=null;}
+async function speakAny(t){const my=++sGen;let parts=sentences(plain(String(t)));if(cfg.lang==='hi-IN'&&window.__rxDev)parts=parts.map(p=>/[\u0900-\u097F]/.test(p)?p:window.__rxDev.conv(p));if(!parts.length)return;try{TTS&&TTS.cancel();}catch(e){}if(aud){try{aud.pause();}catch(e){}aud=null;}
   if(premium===null){try{const r=await window.__rxAPI.fn('ruoxi-tts',{action:'status'});const j=await r.json();premium=!!j.premium;}catch(e){premium=false;}}
   if(my!==sGen)return;const pre=[];const cloud=()=>premium===true&&fails<2;
   const dev=txt=>new Promise(res=>{if(!TTS){res();return;}const L=langOf(txt),u=new SpeechSynthesisUtterance(txt),vv=pick(L==='en-IN'&&cfg.lang!=='en-IN'?'en-US':L);if(vv){u.voice=vv;u.lang=vv.lang;}else u.lang=L;u.pitch=1.08;u.rate=.96;u.volume=1;let d=0;const nx=()=>{if(d)return;d=1;res();};u.onend=nx;u.onerror=nx;setTimeout(nx,Math.max(2500,txt.length*110));try{TTS.speak(u);}catch(e){nx();}});
