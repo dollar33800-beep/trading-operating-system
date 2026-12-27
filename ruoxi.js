@@ -93,6 +93,7 @@ body[data-page=reels] #rx,body[data-page=reels] #rxp{display:none}
 .chip{display:inline-block;padding:1px 8px;border-radius:999px;font:800 11px/1.55 var(--font);letter-spacing:.3px}
 .chip.g{background:#2fd68a2b;color:#0b8a5a}.chip.r{background:#ff5d6e26;color:#c2243f}.chip.a{background:#ffb04a30;color:#a85d00}
 .rxpos{color:#0b9a62;font-weight:800}.rxneg{color:#d12a4b;font-weight:800}
+.rxlk{color:#7c4dff;font-weight:800;text-decoration:underline;word-break:break-word}
 .rxbar{display:flex;align-items:center;gap:8px;margin-top:11px;flex-wrap:wrap}
 .rxbar button{border:0;border-radius:14px;padding:10px 16px;font:800 13px var(--font);cursor:pointer;color:#fff}
 .rxbar .go{background:linear-gradient(135deg,#2fd9a0,#2fb5e8);box-shadow:0 5px 16px #2fd9a066}.rxbar .no{background:#fff;color:#c23b82;box-shadow:0 3px 10px #c48ae62e}
@@ -180,7 +181,7 @@ async function toggle(on){S.open=on;if(!on){try{panel.dispatchEvent(new Event('r
   else{try{document.body.style.overflow='';}catch(e){}}}
 const HC=[[/plan|⚡/i,'#7c4dff'],[/done|✅|confirmed|profit|best|yes, i can/i,'#0f9d6a'],[/interpret|possible|💭|explanation/i,'#a05ce6'],[/against|⚠️|risk|loss|lose|stop|emergency|🔒|no open|no .* position|📭|unavailable|❓|which|paused|stopped|⏸|cannot|expired|⌛/i,'#d9770a'],[/check|🧭|verdict|trade|📋/i,'#0a8fb8'],[/market|analysis|price/i,'#2f6fe0'],[/news/i,'#d6338a'],[/strateg|lab/i,'#0e9c94']];
 const hcol=t=>{for(const[r,c]of HC)if(r.test(t))return c;return '#6b5be6';};
-function inl(x){return E(x).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\bEXIT CANDIDATE\b/g,'<span class="chip r">EXIT CANDIDATE</span>').replace(/\bREVIEW\b/g,'<span class="chip a">REVIEW</span>').replace(/\bHOLD\b/g,'<span class="chip g">HOLD</span>').replace(/\b(LONG|BUY)\b/g,'<span class="chip g">$1</span>').replace(/\b(SHORT|SELL)\b/g,'<span class="chip r">$1</span>').replace(/(^|[\s(·])([+\-−]\d[\d,]*(?:\.\d+)?)(\s?(?:USDT|%|R)\b)?/g,(m,p,n,u)=>p+'<span class="'+(n[0]==='+'?'rxpos':'rxneg')+'">'+n+(u||'')+'</span>');}
+function inl(x){return E(x).replace(/\[([^\]]{1,160})\]\((https?:\/\/[^\s)]+)\)/g,'<a class="rxlk" href="$2" target="_blank" rel="noopener noreferrer">$1 ↗</a>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\bEXIT CANDIDATE\b/g,'<span class="chip r">EXIT CANDIDATE</span>').replace(/\bREVIEW\b/g,'<span class="chip a">REVIEW</span>').replace(/\bHOLD\b/g,'<span class="chip g">HOLD</span>').replace(/\b(LONG|BUY)\b/g,'<span class="chip g">$1</span>').replace(/\b(SHORT|SELL)\b/g,'<span class="chip r">$1</span>').replace(/(^|[\s(·])([+\-−]\d[\d,]*(?:\.\d+)?)(\s?(?:USDT|%|R)\b)?/g,(m,p,n,u)=>p+'<span class="'+(n[0]==='+'?'rxpos':'rxneg')+'">'+n+(u||'')+'</span>');}
 const titleCase=t=>t.toLowerCase().replace(/(^|\s)([a-z])/g,(m,a,b)=>a+b.toUpperCase());
 function md(t){let o='';for(const ln of String(t==null?'':t).split('\n')){const tr=ln.trim();let h=ln.match(/^#{1,3}\s+(.*)$/);
   if(!h&&/^[A-Z][A-Z0-9 &\/'’\-]{3,38}:?$/.test(tr)&&/[A-Z]{3}/.test(tr))h=[0,titleCase(tr.replace(/:$/,''))];      /* CONFIRMED FACTS */
@@ -211,11 +212,38 @@ async function clearChat(){if(S.cid)await rest('ai_conversations?id=eq.'+S.cid,{
 function addChips(el,chips){const c=document.createElement('div');c.className='rxchips';c.innerHTML=chips.map(x=>'<button type="button">'+E(x)+'</button>').join('');el.insertBefore(c,el.querySelector('.meta'));list.scrollTop=list.scrollHeight;}
 async function reply(r,meta){typing(false);const el=addMsg('assistant','',meta);await typeOut(el,r.reply);S.msgs.push({role:'assistant',content:r.reply});
   if(r.chips)addChips(el,r.chips);if(r.plan)attachBar(el,{local:r.plan});S.ask=r.ask||null;return el;}
+
+/* ---------- understanding: mis-heard names, yes/no for trades, news reading ---------- */
+const NAMEV=/\b(ruoxi|ruo ?xi|buoxi|boxi|bu ?oxi|roxy|roxie|roxi|ruoshi|ruoxy|ruxi|rooxi|luoxi|ruochi|rui ?xi|ruo ?si|ruoksi|ruoxie|rochi|rushi)\b|रुओक्सी|रूओक्सी|रोक्सी|रुओशी|रूओशी|बुओक्सी|रुओ सी|रूशी/gi;
+function fixName(t){let s=String(t||'').trim();const N=NAMEV.source;
+  s=s.replace(new RegExp('^\\s*(?:hey|hi|hello|ok|okay|arre|are|oye)?[\\s,]*(?:'+N+')[\\s,:!.\\-]*','i'),'').replace(new RegExp('[\\s,]*(?:'+N+')[\\s,!.]*$','i'),'');
+  s=s.replace(NAMEV,'Ruoxi').trim();return s||String(t||'').trim();}
+const TRADEGUARD=/\\b(long|short|buy|sell|sl|tp|stop ?loss|take ?profit|btc|eth|sol|xrp|bnb|doge|gold|usdt)\\b|\\d/i;
+const YESW=new Set(['ok','okay','yes','yeah','yep','yup','sure','haan','han','haa','ha','haanji','hanji','ji','theek','thik','sahi','bilkul','kar','karo','kardo','de','dedo','le','lo','lelo','lijiye','chalo','chalao','chala','chalu','confirm','confirmed','go','ahead','proceed','execute','do','it','place','done','trade','kijiye','kijie','हाँ','हां','जी','ठीक','कर','करो','दो','ले','लो','लीजिए','चलो','बिल्कुल','हा','はい','お願いします','実行して','是','好','好的','确认','执行','对']);
+const NOW=new Set(['no','nope','nahi','nhi','nahin','na','mat','cancel','ruko','ruk','rehne','rehne','abort','dont',"don't",'नहीं','नही','मत','रुको','रद्द','रहने','いいえ','やめて','やめ','不','不要','取消']);
+function yn(t){const s=String(t||'').toLowerCase().replace(/[.,!?।'’"]/g,' ').replace(/\\s+/g,' ').trim();const w=s.split(' ').filter(Boolean);if(!w.length||w.length>8)return null;
+  if(w.some(x=>NOW.has(x))||/^(い|不)/.test(s)&&NOW.has(w[0]))return 'no';if(TRADEGUARD.test(s))return null;
+  return w.some(x=>YESW.has(x))&&w.filter(x=>YESW.has(x)).length>=Math.ceil(w.length/2)?'yes':null;}
+function pendBar(){const bs=[...list.querySelectorAll('.rxbar')];const b=bs[bs.length-1];return b&&b.querySelector('.go:not(:disabled)')?b:null;}
+const NEWSREAD=/((news|khabar|khabr|article|headline|samachar|खबर|ख़बर|समाचार|ニュース|新闻|新聞).{0,50}(pad|padh|padho|read|explain|samjha|samjhao|sunao|suna|detail|poori|puri|full|complete|summar|batao|bata do|बताओ|पढ़|सुना|समझा|解説|読|讲|读))|((pad|padh|padho|read|explain|samjha|samjhao|sunao|पढ़|सुना|समझा|読んで|解説).{0,50}(news|khabar|article|khabr|खबर|समाचार|ニュース|新闻))/i;
 const AIN={openrouter:'OpenAI GPT',kilo:'Kilo free gateway',ovh:'OVHcloud',pollinations:'Pollinations',horde:'AI Horde',local:'data-only'};
 function aiName(a){if(!a||!a.model)return 'AI';const m=String(a.model).split('/').pop().replace(/:free$/,'').replace(/^gpt-/i,'GPT-').replace(/-mini$/i,' mini');return a.provider==='openrouter'?m:m+' ('+(AIN[a.provider]||a.provider)+')';}
-async function send(){const text=input.value.trim();if(!text||S.busy)return;input.value='';input.style.height='auto';S.busy=true;sendBtn.disabled=true;
+async function send(){let text=fixName(input.value.trim());if(!text||S.busy)return;input.value='';input.style.height='auto';S.busy=true;sendBtn.disabled=true;
   addMsg('user',text);S.msgs.push({role:'user',content:text});quick();typing(true);
   try{
+    /* spoken or typed yes / no for a waiting trade plan: no button needed */
+    const pb=pendBar();if(pb){const a=yn(text);
+      if(a==='yes'){typing(false);const n0=S.msgs.length;await pb.querySelector('.go').onclick();if(S.msgs.length===n0){const m='✅ Done. Maine trade le liya.';const e=addMsg('assistant','','trade');await typeOut(e,m);S.msgs.push({role:'assistant',content:m});}return;}
+      if(a==='no'){typing(false);await pb.querySelector('.no').onclick();const m='Theek hai, cancel kar diya. Koi trade nahi liya.';const e=addMsg('assistant','','trade');await typeOut(e,m);S.msgs.push({role:'assistant',content:m});return;}
+      if(text.split(/\s+/).length<=2&&!TRADEGUARD.test(text)&&!/(captain|कैप्टन)/i.test(text)){typing(false);const m='Kya main ye trade le loon? Bas "haan" ya "nahi" bolo.';const e=addMsg('assistant','','trade');await typeOut(e,m);S.msgs.push({role:'assistant',content:m});return;}}
+    /* read a full news article and explain it */
+    if(NEWSREAD.test(text)&&!/(buy|sell|long|short)\b/i.test(text)){const tk1=await token();if(!tk1){typing(false);addMsg('error','Please sign in to chat with Ruoxi.');return;}
+      const S2=window.__rxSite,hint=S2&&S2.lastUrl&&Date.now()-S2.lastUrlAt<240000&&/\b(this|is|iss|isse|isko|ise|yeh|ye|uski|uska|us|woh|wo|first|pehli|ye wali|इस|यह|ये|इसे)\b/i.test(text)?S2.lastUrl:'';
+      const rr=await fetch(SU().url+'/functions/v1/ruoxi-read',{method:'POST',headers:HJ(tk1),body:JSON.stringify({query:text,url:hint,mode:'explain'})});const rj=await rr.json().catch(()=>({}));typing(false);
+      if(!rr.ok||!rj.explanation){const m=(rj.error||'News padh nahi payi.')+(rj.url?'\n\n[Original link]('+rj.url+')':'');const e=addMsg('assistant','','news');await typeOut(e,m);S.msgs.push({role:'assistant',content:m});return;}
+      if(rj.provider)S.lastAI={provider:rj.provider,model:rj.model};
+      const out=rj.explanation+(rj.partial?'\n\n(Is site ne poora article nahi dikhaya, isliye sirf headline aur summary ke hisab se bataya.)':'')+'\n\nSource: ['+(rj.title||rj.source).slice(0,90)+']('+rj.url+')';
+      const e=addMsg('assistant','','news · '+aiName({provider:rj.provider,model:rj.model}));await typeOut(e,out);S.msgs.push({role:'assistant',content:out});return;}
     if(/^\s*(hey |hi |ok |ok, )?(captain|कैप्टन|कप्तान|キャプテン|船长)\b/i.test(text)&&text.split(/\s+/).length<=7&&!/(buy|sell|long|short|trade)/i.test(text)){
       let ai=S.lastAI||null;try{const tk0=await token();if(tk0){const pr=await fetch(SU().url+'/functions/v1/ruoxi-act',{method:'POST',headers:HJ(tk0),body:JSON.stringify({message:'COMMAND: hello\nCURRENT PAGE: home\nCONTROLS:\n0|nav|Home'})});const pj=await pr.json().catch(()=>({}));if(pj&&pj.model)ai={provider:pj.provider,model:pj.model};}}catch(e){}
       typing(false);const nm=aiName(ai);const hi=/[\u0900-\u097F]/.test(text)||/\b(kya|kaun|kon|abhi|batao|ruoxi)\b/i.test(text)||true;
@@ -277,7 +305,7 @@ async function checkAdmin(){const a=await rest('bi_admins?select=user_id');S.adm
 async function adminStatus(){const tk=await token();if(!tk)return;typing(true);try{const r=await fetch(SU().url+'/functions/v1/ruoxi',{method:'POST',headers:{'content-type':'application/json',apikey:SU().key,authorization:'Bearer '+tk},body:JSON.stringify({action:'status'})});const j=await r.json();typing(false);
   if(!r.ok){addMsg('error',j.error||'Not allowed');return;}
   const d=document.createElement('div');d.className='rxb a';d.style.maxWidth='100%';d.innerHTML='<b>AI providers</b><table class="rxst"><tr><th>Provider</th><th>Status</th><th>24h req/err</th><th>ms</th></tr>'+j.providers.map(p=>`<tr><td>${E(p.name)}</td><td>${E(p.last_status||'-')}${p.cooldown_until&&new Date(p.cooldown_until)>new Date()?' (cooldown)':''}</td><td>${p.last_24h.requests}/${p.last_24h.errors}</td><td>${p.avg_ms||'-'}</td></tr>`).join('')+'</table><div class="meta" style="margin-top:6px"><span>'+j.models.length+' models in registry: '+j.models.filter(m=>m.status==='ok').length+' ok</span></div>';list.appendChild(d);list.scrollTop=list.scrollHeight;}catch(e){typing(false);addMsg('error','Status unavailable.');}}
-window.__rxAPI={ask:async t=>{if(S.busy)return null;const n=S.msgs.length;input.value=t;await send();return S.msgs.slice(n).filter(x=>x.role==='assistant').map(x=>x.content).join(' ')||null;},voice:v=>{S.voice=!!v;},open:v=>toggle(!!v),isOpen:()=>S.open,note:async(u,a)=>{addMsg('user',u);S.msgs.push({role:'user',content:u});const e=addMsg('assistant','','on the site');await typeOut(e,a);S.msgs.push({role:'assistant',content:a});},fn:async(name,body)=>{const tk=await token();return fetch(SU().url+'/functions/v1/'+name,{method:'POST',headers:{'content-type':'application/json',apikey:SU().key,authorization:'Bearer '+(tk||'')},body:JSON.stringify(body)});},scroll:()=>{try{list.scrollTop=list.scrollHeight;}catch(e){}}};
+window.__rxAPI={fix:fixName,yn:yn,pending:()=>!!pendBar(),ask:async t=>{if(S.busy)return null;const n=S.msgs.length;input.value=t;await send();return S.msgs.slice(n).filter(x=>x.role==='assistant').map(x=>x.content).join(' ')||null;},voice:v=>{S.voice=!!v;},open:v=>toggle(!!v),isOpen:()=>S.open,note:async(u,a)=>{addMsg('user',u);S.msgs.push({role:'user',content:u});const e=addMsg('assistant','','on the site');await typeOut(e,a);S.msgs.push({role:'assistant',content:a});},fn:async(name,body)=>{const tk=await token();return fetch(SU().url+'/functions/v1/'+name,{method:'POST',headers:{'content-type':'application/json',apikey:SU().key,authorization:'Bearer '+(tk||'')},body:JSON.stringify(body)});},scroll:()=>{try{list.scrollTop=list.scrollHeight;}catch(e){}}};
 function boot(){if(document.getElementById('rx'))return;mount();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 window.__rxMood=mood;

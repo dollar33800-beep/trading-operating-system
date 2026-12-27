@@ -52,7 +52,7 @@ const T={st:{listening:'Listening…',thinking:'Thinking…',speaking:'Speaking�
 const HELLO={'en-IN':'Hi, I am Ruoxi. Go ahead, I am listening.','hi-IN':'नमस्ते, मैं रुओशी हूँ। बोलिए, मैं सुन रही हूँ।','ja-JP':'こんにちは、若曦です。どうぞ話してください。','zh-CN':'你好，我是若曦。请说，我在听。'};
 const SORRY={'en-IN':'Sorry, I could not get an answer just now. Please say it again.','hi-IN':'माफ़ कीजिए, अभी जवाब नहीं मिल पाया। फिर से बोलिए।','ja-JP':'すみません、うまく答えられませんでした。もう一度お願いします。','zh-CN':'抱歉，我刚才没能回答。请再说一遍。'};
 const MORE={'en-IN':'The full details are in the chat.','hi-IN':'बाकी पूरी जानकारी चैट में है।','ja-JP':'詳しい内容はチャットに書いてあります。','zh-CN':'详细内容在聊天里。'};
-const CONF={'en-IN':'The plan is ready. Tap Confirm on the screen to run it.','hi-IN':'प्लान तैयार है। Confirm दबाइए।','ja-JP':'プランができました。画面のConfirmを押してください。','zh-CN':'方案已准备好，请点击屏幕上的Confirm。'};
+const CONF={'en-IN':'Shall I place this trade? Just say yes or no.','hi-IN':'क्या मैं ये ट्रेड ले लूँ? बस हाँ या नहीं बोलिए।','ja-JP':'このトレードを実行しますか？「はい」か「いいえ」でお答えください。','zh-CN':'要执行这笔交易吗？请说“是”或“不”。'};
 function setState(s){state=s;if(!ov)return;ov.dataset.s=s==='listening'&&muted?'muted':s;stEl.textContent=muted&&s==='listening'?T.st.muted:(T.st[s]||'');dockSync();}
 function show(t){if(txEl)txEl.textContent=t||'';dockSync();}
 function dockSync(){if(!dock)return;dock.dataset.s=state;dock.querySelector('.t b').textContent=muted&&state==='listening'?T.st.muted:(T.st[state]||'Voice chat');dock.querySelector('.t span').textContent=(txEl&&txEl.textContent)||'Say something, or tap to open';}
@@ -71,8 +71,8 @@ function pick(lang){let best=null,bs=-1;for(const v of voices()){const s=score(v
 /* ---------- text to speak ---------- */
 function plain(t){return String(t||'').replace(/```[\s\S]*?```/g,' ').replace(/https?:\/\/\S+/g,' ').replace(/^#{1,6}[^\n]*\n?/gm,'').replace(/[*_`>|~#]/g,' ').replace(/^\s*[-•]\s+/gm,'').replace(/\p{Extended_Pictographic}|[\uFE0F\u200d]/gu,'').replace(/\s+/g,' ').trim();}
 function sentences(t){return (t.match(/[^.!?।。！？\n]+[.!?।。！？]*/g)||[t]).map(s=>s.trim()).filter(Boolean);}
-function prepare(text,hasBar){const t=plain(text);let S=sentences(t),more=false;
-  if(S.length>4||t.length>520){S=S.slice(0,4);more=true;}
+function prepare(text,hasBar){const isNews=/\n\nSource: \[/.test(String(text));const t=plain(isNews?String(text).split('\n\nSource: [')[0]:text);let S=sentences(t),more=false;const capS=isNews?18:4,capC=isNews?3200:520;
+  if(S.length>capS||t.length>capC){S=S.slice(0,capS);more=true;}
   const L=langOf(t);if(more)S.push(MORE[L]);if(hasBar)S.push(CONF[L]);return S;}
 
 /* ---------- speaking: natural cloud voice when configured, else the phone's female voice ---------- */
@@ -116,16 +116,17 @@ function listen(){if(state==='off')return;mode='listen';spoken='';acc=cur='';set
 async function handle(text){stopRec();setState('thinking');show('“'+text+'”');
   const A=window.__rxAPI;let out=null,bar=false;
   if(!A){fatal('Ruoxi is not ready yet.');return;}
-  if(/^\s*(stop|bye|goodbye|end( the)? (call|voice|chat)|that'?s all|band karo|bas( karo)?|ruko|रुको|बस|बंद करो|बंद|止めて|ストップ|バイバイ|停止|再见|结束)\s*[.!।]*\s*$/i.test(text)){close();return;}
+  if(!(A.pending&&A.pending())&&/^\s*(stop|bye|goodbye|end( the)? (call|voice|chat)|that'?s all|band karo|bas( karo)?|ruko|रुको|बस|बंद करो|बंद|止めて|ストップ|バイバイ|停止|再见|结束)\s*[.!।]*\s*$/i.test(text)){close();return;}
+  if(A.fix)text=A.fix(text)||text;
   const before=panel.querySelectorAll('.rxbar').length;
-  if(window.__rxSite){let R=null;try{R=await window.__rxSite.run(text,{before:async()=>{minimize();await new Promise(r=>setTimeout(r,350));}});}catch(e){R=null;}
+  if(window.__rxSite&&!(A.pending&&A.pending())){let R=null;try{R=await window.__rxSite.run(text,{before:async()=>{minimize();await new Promise(r=>setTimeout(r,350));}});}catch(e){R=null;}
     if(R&&R.handled){if(state==='off')return;try{A.note&&await A.note(text,R.say);}catch(e){}
       say(sentences(plain(R.say)).slice(0,6),listen);return;}}
   try{out=await A.ask(text);}catch(e){out=null;}
   if(state==='off')return;
   bar=panel.querySelectorAll('.rxbar').length>before;
   if(!out){say([SORRY[cfg.lang]||SORRY['en-IN']],listen);return;}
-  say(prepare(out,bar),()=>{if(bar){close();A.open&&A.open(true);A.scroll&&A.scroll();}else listen();});}
+  say(prepare(out,bar),listen);}
 function fatal(m){setState('off');stopRec();stopSpeaking();if(ov){stEl.textContent='Voice chat stopped';txEl.textContent=m;ov.dataset.s='off';}}
 
 /* ---------- open / close ---------- */
@@ -148,7 +149,7 @@ function mount(){panel=document.getElementById('rxp');if(!panel||panel.querySele
   <div class="orb" role="button" aria-label="Tap to interrupt"><i></i><i></i><i></i><img alt="" src="ruoxi-avatar.jpg"></div>
   <div class="st"></div><div class="tx"></div>
   <div class="ctl"><button type="button" class="mu">Mute mic</button><select class="lg" aria-label="I speak"><option value="en-IN">I speak: English</option><option value="hi-IN">I speak: हिंदी / Hinglish</option><option value="ja-JP">I speak: 日本語</option><option value="zh-CN">I speak: 中文</option></select></div>
-  <div class="hint">Speak normally and take your time: she answers only after you stop. To interrupt her, tap her picture. Trades are never placed by voice: you always tap Confirm.</div>`;
+  <div class="hint">Speak normally and take your time: she answers only after you stop. To interrupt her, tap her picture. For a trade she reads the plan and asks: just say yes or no.</div>`;
   panel.appendChild(ov);
   const vm=document.createElement('button');vm.type='button';vm.className='vm';vm.textContent='▾ Minimise';vm.onclick=minimize;ov.appendChild(vm);
   dock=document.createElement('div');dock.id='rxDock';dock.hidden=true;dock.innerHTML='<div class="o" role="button" aria-label="Open voice chat"><i></i><img alt="" src="ruoxi-avatar.jpg"></div><div class="t"><b>Voice chat</b><span></span></div><button type="button" class="dm" aria-label="Mute mic">🎙</button><button type="button" class="dx" aria-label="End voice chat">✕</button>';document.body.appendChild(dock);

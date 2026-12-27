@@ -138,6 +138,33 @@ function plan(text){const raw=String(text||'').trim();if(!raw)return null;const 
     if(label.length>=3&&!TRADEW.test(raw)){const f=findControl(label);if(f&&f.score>=.85)return async()=>{await tap(f.el,labelOf(f.el).slice(0,24));return T('done',l);};}}
   return null;}
 
+
+/* ---------- in-app article reader (links open here, no popup needed) ---------- */
+const RCSS=`#rxReader{position:fixed;inset:0;z-index:2147483300;background:linear-gradient(160deg,#fdf0ff,#eef0ff);display:flex;flex-direction:column;font-family:system-ui,sans-serif;color:#3a2a5c}
+#rxReader header{display:flex;align-items:flex-start;gap:10px;padding:14px 14px 10px;border-bottom:1px solid #d9c9f3}
+#rxReader header div{flex:1;min-width:0}#rxReader h2{margin:0;font:800 17px/1.3 system-ui;overflow-wrap:anywhere}#rxReader small{color:#8a72b3;font-weight:600}
+#rxReader button.x{border:0;border-radius:50%;width:38px;height:38px;background:#fff;color:#6b4a9c;font-size:18px;box-shadow:0 2px 8px #b48be633;cursor:pointer;flex:none}
+#rxReader .bd{flex:1;overflow:auto;padding:14px 16px 24px;-webkit-overflow-scrolling:touch}#rxReader p{margin:0 0 12px;font:500 15px/1.6 system-ui}
+#rxReader .note{background:#fff3d6;border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:13px}
+#rxReader footer{padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid #d9c9f3;display:flex;gap:10px;justify-content:center}
+#rxReader a.op{background:linear-gradient(135deg,#8d5cf6,#ff7bb8);color:#fff;font-weight:800;padding:11px 18px;border-radius:999px;text-decoration:none}`;
+let rdr=null;
+async function openReader(url,label){const A=window.__rxAPI;lastUrl=url;lastUrlAt=Date.now();window.__rxSite.lastUrl=url;window.__rxSite.lastUrlAt=lastUrlAt;
+  if(!rdr){const st=document.createElement('style');st.textContent=RCSS;document.head.appendChild(st);}
+  if(rdr)rdr.remove();rdr=document.createElement('div');rdr.id='rxReader';
+  const host=(()=>{try{return new URL(url).hostname.replace(/^www\./,'');}catch(e){return'';}})();
+  rdr.innerHTML=`<header><div><h2></h2><small></small></div><button class="x" type="button" aria-label="Close reader">✕</button></header><div class="bd"><p>Loading the article…</p></div><footer><a class="op" target="_blank" rel="noopener noreferrer">Open original ↗</a></footer>`;
+  rdr.querySelector('h2').textContent=label||host;rdr.querySelector('small').textContent=host;rdr.querySelector('a.op').href=url;rdr.querySelector('.x').onclick=()=>{rdr.remove();rdr=null;};document.body.appendChild(rdr);
+  const bd=rdr.querySelector('.bd');
+  try{const res=await A.fn('ruoxi-read',{url,mode:'reader'});const j=await res.json();if(!res.ok)throw new Error(j.error||'HTTP '+res.status);
+    rdr.querySelector('h2').textContent=j.title||label||host;bd.innerHTML='';
+    if(j.partial||!j.paragraphs.length){const n=document.createElement('div');n.className='note';n.textContent='This site does not allow the full text to be read here. Tap "Open original" to read it on the site.';bd.appendChild(n);}
+    if(j.description){const p=document.createElement('p');p.style.fontWeight='700';p.textContent=j.description;bd.appendChild(p);}
+    j.paragraphs.forEach(t=>{const p=document.createElement('p');p.textContent=t;bd.appendChild(p);});
+    return j.partial?'partial':'full';}
+  catch(e){bd.innerHTML='';const n=document.createElement('div');n.className='note';n.textContent='Could not read this page here ('+String(e.message||e).slice(0,80)+'). Tap "Open original" below.';bd.appendChild(n);return'failed';}}
+let lastUrl='',lastUrlAt=0;
+
 /* ---------- AI agent: reads the visible screen, plans steps, performs them with the arrow ---------- */
 const ROADMAP=`PAGES (nav bar tabs): Home, Market, News, Social, Video, Platform, Reels. A logged-out visitor sees only Home and a "Login / Register" button; other pages need login.
 HOME: AI Trader room (AI Brain globe), live chart (symbol select + 15m/1H/4H/1D), my account/equity, Open positions, AI analysis, Strategy, "Trade log" (trade history table, 5 rows per page, Prev/Next/page-number buttons).
@@ -178,7 +205,10 @@ async function doStep(st,log){const el=SNAP[+st.id];
   if(st.a==='wait'){await sleep(1200);log.push('waited');return;}
   if(!el||!document.contains(el)||!vis2(el)){log.push(`id ${st.id} is no longer visible`);return;}
   const lab=labelOf2(el);
-  if(st.a==='tap'){if(el.matches('[id^=hv],#portfolio,#chart,#signals,#tradebook,#autobot,#markets,#orderflow,#heatmap,#corr')&&!el.matches('button')){await point(el,lab.slice(0,24));log.push('showed '+lab);return;}
+  if(st.a==='tap'){const lk=el.tagName==='A'?el:(el.closest&&el.closest('a[href]'))||(el.matches&&el.matches('.nw-card,.sc-card')?el.querySelector('a[href^=http]'):null);
+    if(lk&&/^https?:/i.test(lk.href)){let ext=false;try{ext=new URL(lk.href).origin!==location.origin;}catch(e){}
+      if(ext){const how=await (async()=>{await point(el,'Opening');return openReader(lk.href,lab.slice(0,80));})();log.push('opened the article in the reader ('+how+')');return;}}
+    if(el.matches('[id^=hv],#portfolio,#chart,#signals,#tradebook,#autobot,#markets,#orderflow,#heatmap,#corr')&&!el.matches('button')){await point(el,lab.slice(0,24));log.push('showed '+lab);return;}
     const LO=/(log ?out|sign ?out)/i,LOC=/(log ?out|sign ?out|logout|लॉग ?आउट|लॉगआउट|साइन ?आउट|साइनआउट|ログアウト|サインアウト|退出登录|登出)/i;
     if(BLOCK.test(lab)&&!(LO.test(lab)&&LOC.test(CMD))&&!el.matches('#tabs button,#side button')){log.push(`refused to press "${lab}" (needs the user)`);return;}await tap(el,lab.slice(0,22)||'Tap');await sleep(500);log.push('tapped '+lab);return;}
   if(st.a==='type'){if(!/^(INPUT|TEXTAREA)$/.test(el.tagName)){log.push('not a text box: '+lab);return;}
@@ -202,6 +232,7 @@ async function agent(text,opts){const A=window.__rxAPI;if(!A||!A.fn)return null;
 const UIHINT=/(open|go to|goto|take me|show|visit|switch|navigate|click|tap|press|scroll|search|find|look for|type|select|choose|filter|sort|play|close|back|refresh|reload|log ?in|log ?out|sign ?(in|out)|register|theme|dark|light|mode|page|tab|section|chart|history|log|news|social|video|reels|platform|market|home|profile|account|setting|kholo|khol|jao|jaao|chalo|dikha|dikhao|dekh|khojo|khoj|dhundo|dhoondo|badlo|band|dabao|karo|kar do|upar|neeche|wapas|खोल|जाओ|जाइए|दिखा|दिखाओ|खोज|ढूंढ|बदल|बंद|दबाओ|स्क्रॉल|सर्च|लॉग|開|見せ|検索|移動|ログ|戻|切り替|打开|显示|搜索|转到|返回|切换|退出|登录)/i;
 async function run(text,opts){const raw=String(text||'');
   if(TRADEW.test(raw)&&!/\b(history|log|chart|search|news|video|page)\b/i.test(raw))return{handled:false};
+  if(/((news|khabar|khabr|article|headline|samachar|खबर|ख़बर|समाचार|ニュース|新闻|新聞).{0,50}(pad|padh|padho|read|explain|samjha|samjhao|sunao|suna|detail|poori|puri|full|complete|summar|पढ़|सुना|समझा|解説|読|讲|读))|((pad|padh|padho|read|explain|samjha|samjhao|sunao|पढ़|सुना|समझा|読んで|解説).{0,50}(news|khabar|article|khabr|खबर|समाचार|ニュース|新闻))/i.test(raw))return{handled:false};
   if(!UIHINT.test(raw))return{handled:false};
   let a=null;try{a=await agent(raw,opts);}catch(e){a=null;}
   if(a&&a.chat)return{handled:false};
@@ -210,5 +241,5 @@ async function run(text,opts){const raw=String(text||'');
   try{if(opts&&opts.before)await opts.before();}catch(e){}
   let say='';try{say=await p();}catch(e){say='Sorry, I could not do that.';}
   hidePtr();return{handled:true,say};}
-window.__rxSite={plan,run,agent,snapshot,point,tap,typeInto,goPage};
+window.__rxSite={plan,run,agent,snapshot,point,tap,typeInto,goPage,openReader,lastUrl:'',lastUrlAt:0};
 })();
