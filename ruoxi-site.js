@@ -230,9 +230,21 @@ async function agent(text,opts){const A=window.__rxAPI;if(!A||!A.fn)return null;
   hidePtr();return{say:say||'Done.',done};}
 
 const UIHINT=/(open|go to|goto|take me|show|visit|switch|navigate|click|tap|press|scroll|search|find|look for|type|select|choose|filter|sort|play|close|back|refresh|reload|log ?in|log ?out|sign ?(in|out)|register|theme|dark|light|mode|page|tab|section|chart|history|log|news|social|video|reels|platform|market|home|profile|account|setting|kholo|khol|jao|jaao|chalo|dikha|dikhao|dekh|khojo|khoj|dhundo|dhoondo|badlo|band|dabao|karo|kar do|upar|neeche|wapas|खोल|जाओ|जाइए|दिखा|दिखाओ|खोज|ढूंढ|बदल|बंद|दबाओ|स्क्रॉल|सर्च|लॉग|開|見せ|検索|移動|ログ|戻|切り替|打开|显示|搜索|转到|返回|切换|退出|登录)/i;
+async function readPosts(raw){const dv=/[\u0900-\u097F]/.test(raw);await goPage(PAGES[3]);
+  const tab=$('#scTabs button[data-t=all]');if(tab&&!tab.classList.contains('on'))await tap(tab,'All posts');
+  const sb=$('#scSort button[data-s=latest]');if(sb&&!sb.classList.contains('on'))await tap(sb,'Latest');
+  const q=$('#scQ');const per=personIn(raw);if(q){q.value='';q.dispatchEvent(new Event('input',{bubbles:true}));if(per)await typeInto(q,per.name,'Searching');}
+  let cards=[];for(let i=0;i<14&&!cards.length;i++){cards=$$('#scList .sc-card');if(!cards.length){if(i===3){const rf=$('#scRef');if(rf)await tap(rf,'Refresh');}await sleep(600);}}
+  if(!cards.length)return dv?'अभी Social पर कोई पोस्ट नहीं मिली। थोड़ी देर बाद फिर कोशिश करो।':'Social par abhi koi post nahi mili. Thodi der baad try karo.';
+  await point(cards[0],'Latest post');lastCard=cards[0];
+  const rows=cards.slice(0,3).map(c=>{const g=x=>((c.querySelector(x)||{}).textContent||'').replace(/\s+/g,' ').trim();const wb=c.querySelector('.sc-who b');const who=wb&&wb.firstChild?(wb.firstChild.textContent||'').trim():'';return{who,tx:g('.sc-tx').slice(0,260),ago:g('.nw-tm')};}).filter(r=>r.tx);
+  const intro=dv?`ये रही सबसे नई ${rows.length} पोस्ट। `:`Ye rahi sabse nayi ${rows.length} posts. `;
+  return intro+rows.map((r,i)=>`${['Pehli','Doosri','Teesri'][i]} post${r.who?', '+r.who+':':':'} ${r.tx}${r.ago?', '+r.ago+' pehle.':''}`).join(' ');}
 async function run(text,opts){const raw=String(text||'');
   if(TRADEW.test(raw)&&!/\b(history|log|chart|search|news|video|page)\b/i.test(raw))return{handled:false};
-  if(/((news|khabar|khabr|article|headline|samachar|खबर|ख़बर|समाचार|ニュース|新闻|新聞).{0,50}(pad|padh|padho|read|explain|samjha|samjhao|sunao|suna|detail|poori|puri|full|complete|summar|पढ़|सुना|समझा|解説|読|讲|读))|((pad|padh|padho|read|explain|samjha|samjhao|sunao|पढ़|सुना|समझा|読んで|解説).{0,50}(news|khabar|article|khabr|खबर|समाचार|ニュース|新闻))/i.test(raw))return{handled:false};
+  const IN=window.__rxIntent||{};
+  if(IN.NEWSREAD&&IN.NEWSREAD.test(raw))return{handled:false};
+  if(IN.POSTREAD&&IN.POSTREAD.test(raw)&&!(IN.NEWSW&&IN.NEWSW.test(raw))){try{if(opts&&opts.before)await opts.before();}catch(e){}let r='';try{r=await readPosts(raw);}catch(e){r='Posts padh nahi payi.';}hidePtr();return{handled:true,say:r};}
   if(!UIHINT.test(raw))return{handled:false};
   let a=null;try{a=await agent(raw,opts);}catch(e){a=null;}
   if(a&&a.chat)return{handled:false};

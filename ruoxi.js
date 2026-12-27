@@ -225,7 +225,14 @@ function yn(t){const s=String(t||'').toLowerCase().replace(/[.,!?।'’"]/g,' '
   if(w.some(x=>NOW.has(x))||/^(い|不)/.test(s)&&NOW.has(w[0]))return 'no';if(TRADEGUARD.test(s))return null;
   return w.some(x=>YESW.has(x))&&w.filter(x=>YESW.has(x)).length>=Math.ceil(w.length/2)?'yes':null;}
 function pendBar(){const bs=[...list.querySelectorAll('.rxbar')];const b=bs[bs.length-1];return b&&b.querySelector('.go:not(:disabled)')?b:null;}
-const NEWSREAD=/((news|khabar|khabr|article|headline|samachar|खबर|ख़बर|समाचार|ニュース|新闻|新聞).{0,50}(pad|padh|padho|read|explain|samjha|samjhao|sunao|suna|detail|poori|puri|full|complete|summar|batao|bata do|बताओ|पढ़|सुना|समझा|解説|読|讲|读))|((pad|padh|padho|read|explain|samjha|samjhao|sunao|पढ़|सुना|समझा|読んで|解説).{0,50}(news|khabar|article|khabr|खबर|समाचार|ニュース|新闻))/i;
+const NEWSW='(news|khabar|khabr|khabren|samachar|article|headline|न्यू[जस]|न्यु[जस]|न्यूज|खबर|ख़बर|ख़बरें|समाचार|ニュース|新闻|新聞)';
+const READV='(pad|padh|padho|read|explain|samjha|samjhao|sunao|suna|detail|poori|puri|full|complete|summar|batao|bata do|bataiye|tell me|बताओ|बता|बताइए|पढ|पद\\s*(के|कर|कि|को)|पड़|सुना|समझा|सार|解説|読|讲|读|教えて|说说)';
+const POSTW='(post|posts|tweet|tweets|social|पोस्ट|ट्वीट|सोशल|ツイート|投稿|帖子|推文)';
+const NEWSREAD=new RegExp(NEWSW+'.{0,60}'+READV+'|'+READV+'.{0,60}'+NEWSW,'i');
+const POSTREAD=new RegExp(POSTW+'.{0,60}'+READV+'|'+READV+'.{0,60}'+POSTW,'i');
+const TOPICMAP=[[/गोल्ड|सोना|सोने|gold|sona/i,'gold'],[/बिटकॉइन|बिटकोइन|bitcoin|btc/i,'bitcoin'],[/इथेरियम|एथेरियम|ethereum|eth\b/i,'ethereum'],[/क्रिप्टो|crypto/i,'crypto'],[/डॉलर|दोलर|dollar|usd/i,'dollar'],[/तेल|क्रूड|oil|crude/i,'oil'],[/फेड|fed\b|ब्याज|interest/i,'fed rates'],[/शेयर|स्टॉक|stock/i,'stocks'],[/चांदी|चाँदी|silver/i,'silver'],[/सोलाना|solana/i,'solana'],[/ट्रंप|ट्रम्प|trump/i,'trump'],[/महंगाई|inflation/i,'inflation'],[/चीन|china/i,'china'],[/भारत|india/i,'india']];
+function topicWords(t){const o=[];for(const [r,w] of TOPICMAP)if(r.test(t))o.push(w);return o.join(' ');}
+window.__rxIntent={NEWSW:new RegExp(NEWSW,'i'),NEWSREAD,POSTREAD,topicWords};
 const AIN={openrouter:'OpenAI GPT',kilo:'Kilo free gateway',ovh:'OVHcloud',pollinations:'Pollinations',horde:'AI Horde',local:'data-only'};
 function aiName(a){if(!a||!a.model)return 'AI';const m=String(a.model).split('/').pop().replace(/:free$/,'').replace(/^gpt-/i,'GPT-').replace(/-mini$/i,' mini');return a.provider==='openrouter'?m:m+' ('+(AIN[a.provider]||a.provider)+')';}
 async function send(){let text=fixName(input.value.trim());if(!text||S.busy)return;input.value='';input.style.height='auto';S.busy=true;sendBtn.disabled=true;
@@ -239,7 +246,7 @@ async function send(){let text=fixName(input.value.trim());if(!text||S.busy)retu
     /* read a full news article and explain it */
     if(NEWSREAD.test(text)&&!/(buy|sell|long|short)\b/i.test(text)){const tk1=await token();if(!tk1){typing(false);addMsg('error','Please sign in to chat with Ruoxi.');return;}
       const S2=window.__rxSite,hint=S2&&S2.lastUrl&&Date.now()-S2.lastUrlAt<240000&&/\b(this|is|iss|isse|isko|ise|yeh|ye|uski|uska|us|woh|wo|first|pehli|ye wali|इस|यह|ये|इसे)\b/i.test(text)?S2.lastUrl:'';
-      const rr=await fetch(SU().url+'/functions/v1/ruoxi-read',{method:'POST',headers:HJ(tk1),body:JSON.stringify({query:text,url:hint,mode:'explain'})});const rj=await rr.json().catch(()=>({}));typing(false);
+      const rr=await fetch(SU().url+'/functions/v1/ruoxi-read',{method:'POST',headers:HJ(tk1),body:JSON.stringify({query:text+(topicWords(text)?' '+topicWords(text):''),url:hint,mode:'explain'})});const rj=await rr.json().catch(()=>({}));typing(false);
       if(!rr.ok||!rj.explanation){const m=(rj.error||'News padh nahi payi.')+(rj.url?'\n\n[Original link]('+rj.url+')':'');const e=addMsg('assistant','','news');await typeOut(e,m);S.msgs.push({role:'assistant',content:m});return;}
       if(rj.provider)S.lastAI={provider:rj.provider,model:rj.model};
       const out=rj.explanation+(rj.partial?'\n\n(Is site ne poora article nahi dikhaya, isliye sirf headline aur summary ke hisab se bataya.)':'')+'\n\nSource: ['+(rj.title||rj.source).slice(0,90)+']('+rj.url+')';
