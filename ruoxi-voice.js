@@ -71,7 +71,7 @@ function pick(lang){let best=null,bs=-1;for(const v of voices()){const s=score(v
 /* ---------- text to speak ---------- */
 function plain(t){return String(t||'').replace(/```[\s\S]*?```/g,' ').replace(/https?:\/\/\S+/g,' ').replace(/^#{1,6}[^\n]*\n?/gm,'').replace(/[*_`>|~#]/g,' ').replace(/^\s*[-•]\s+/gm,'').replace(/\p{Extended_Pictographic}|[\uFE0F\u200d]/gu,'').replace(/\s+/g,' ').trim();}
 function sentences(t){return (t.match(/[^.!?।。！？\n]+[.!?।。！？]*/g)||[t]).map(s=>s.trim()).filter(Boolean);}
-function prepare(text,hasBar){const isNews=/\n\nSource: \[/.test(String(text));const t=plain(isNews?String(text).split('\n\nSource: [')[0]:text);let S=sentences(t),more=false;const capS=isNews?18:4,capC=isNews?3200:520;
+function prepare(text,hasBar){const isLong=/^\u200b\u200b/.test(String(text));text=String(text).replace(/\u200b/g,'');const isNews=isLong||/\n\nSource: \[/.test(String(text));const t=plain(isNews?String(text).split('\n\nSource: [')[0]:text);let S=sentences(t),more=false;const capS=isNews?18:4,capC=isNews?3200:520;
   if(S.length>capS||t.length>capC){S=S.slice(0,capS);more=true;}
   const L=langOf(t);if(more)S.push(MORE[L]);if(hasBar)S.push(CONF[L]);return S;}
 
@@ -121,7 +121,7 @@ async function handle(text){stopRec();setState('thinking');show('“'+text+'”'
   const before=panel.querySelectorAll('.rxbar').length;
   if(window.__rxSite&&!(A.pending&&A.pending())){let R=null;try{R=await window.__rxSite.run(text,{before:async()=>{minimize();await new Promise(r=>setTimeout(r,350));}});}catch(e){R=null;}
     if(R&&R.handled){if(state==='off')return;try{A.note&&await A.note(text,R.say);}catch(e){}
-      say(sentences(plain(R.say)).slice(0,6),listen);return;}}
+      {const lg=/^\u200b\u200b/.test(String(R.say));say(sentences(plain(String(R.say).replace(/\u200b/g,''))).slice(0,lg?16:6),listen);}return;}}
   try{out=await A.ask(text);}catch(e){out=null;}
   if(state==='off')return;
   bar=panel.querySelectorAll('.rxbar').length>before;

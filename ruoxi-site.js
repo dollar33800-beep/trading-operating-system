@@ -53,7 +53,7 @@ async function goPage(p){if(curPage()===p.id)return;const b=$$(`#tabs button[dat
   if(b)await tap(b,p.n);else{ensure();if(window.__setPage)window.__setPage(p.id);await sleep(450);}await sleep(500);}
 
 /* ---------- social people ---------- */
-const ALIAS={trump:['trump','ट्रंप','ट्रम्प','特朗普','トランプ'],musk:['musk','मस्क','马斯克','マスク'],modi:['modi','मोदी'],biden:['biden','बाइडेन'],putin:['putin','पुतिन'],vance:['vance','वेंस'],warsh:['warsh'],bezos:['bezos','बेजोस'],zuckerberg:['zuckerberg','जकरबर्ग'],gates:['bill gates']};
+const ALIAS={trump:['trump','ट्रंप','ट्रम्प','特朗普','トランプ'],musk:['musk','मस्क','एलोन','इलोन','एलन','elon','马斯克','マスク'],modi:['modi','मोदी'],biden:['biden','बाइडेन'],putin:['putin','पुतिन'],vance:['vance','वेंस'],warsh:['warsh'],bezos:['bezos','बेजोस'],zuckerberg:['zuckerberg','जकरबर्ग'],gates:['bill gates']};
 const STOPN=/^(page|home|news|market|social|video|platform|reels|open|chart|post|posts|trade|history|account|search|show|latest|first|will|john|james|chris|mark|paul|michael)$/;
 function personIn(t){const S=window.__social;if(!S||!S.PEOPLE)return null;const n=' '+norm(t)+' ';let best=null,bs=0;
   for(const p of S.PEOPLE){const nm=norm(p.name);let s=0;if(n.includes(' '+nm+' '))s=4;
@@ -230,16 +230,40 @@ async function agent(text,opts){const A=window.__rxAPI;if(!A||!A.fn)return null;
   hidePtr();return{say:say||'Done.',done};}
 
 const UIHINT=/(open|go to|goto|take me|show|visit|switch|navigate|click|tap|press|scroll|search|find|look for|type|select|choose|filter|sort|play|close|back|refresh|reload|log ?in|log ?out|sign ?(in|out)|register|theme|dark|light|mode|page|tab|section|chart|history|log|news|social|video|reels|platform|market|home|profile|account|setting|kholo|khol|jao|jaao|chalo|dikha|dikhao|dekh|khojo|khoj|dhundo|dhoondo|badlo|band|dabao|karo|kar do|upar|neeche|wapas|खोल|जाओ|जाइए|दिखा|दिखाओ|खोज|ढूंढ|बदल|बंद|दबाओ|स्क्रॉल|सर्च|लॉग|開|見せ|検索|移動|ログ|戻|切り替|打开|显示|搜索|转到|返回|切换|退出|登录)/i;
-async function readPosts(raw){const dv=/[\u0900-\u097F]/.test(raw);await goPage(PAGES[3]);
+const RDCSS=`.rx-reading{position:relative!important;outline:2px solid #8b7cff!important;box-shadow:0 0 0 6px rgba(139,124,255,.18),0 10px 40px rgba(139,124,255,.35)!important;transition:box-shadow .3s,outline .3s;overflow:hidden}
+.rx-reading::after{content:"";position:absolute;left:0;right:0;height:46px;top:-46px;background:linear-gradient(180deg,transparent,rgba(139,124,255,.38),transparent);animation:rxscan 1.5s ease-in-out infinite;pointer-events:none}
+@keyframes rxscan{to{top:100%}}
+.rx-done{outline:2px solid #34c98f!important;box-shadow:0 0 0 5px rgba(52,201,143,.15)!important}
+#rxRdChip{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:2147483000;background:rgba(20,20,32,.92);color:#fff;border-radius:999px;padding:9px 16px 11px;font:600 13px system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.35);min-width:210px;text-align:center;backdrop-filter:blur(8px)}
+#rxRdChip i{display:block;height:3px;border-radius:3px;background:rgba(255,255,255,.2);margin-top:7px;overflow:hidden}
+#rxRdChip i b{display:block;height:100%;width:0;background:linear-gradient(90deg,#8b7cff,#5ec8ff);transition:width .4s}`;
+function chip(t,pct){let c=document.getElementById('rxRdChip');if(!document.getElementById('rxRdCss')){const st=document.createElement('style');st.id='rxRdCss';st.textContent=RDCSS;document.head.appendChild(st);}
+  if(t===null){if(c)c.remove();return;}
+  if(!c){c=document.createElement('div');c.id='rxRdChip';c.innerHTML='<span></span><i><b></b></i>';document.body.appendChild(c);}
+  c.firstChild.textContent=t;c.querySelector('b').style.width=pct+'%';}
+async function readPosts(raw){const dv=/[\u0900-\u097F]/.test(raw),IN=window.__rxIntent||{};
+  chip(dv?'सोशल पेज खोल रही हूँ…':'Social page khol rahi hu…',8);
+  await goPage(PAGES[3]);
   const tab=$('#scTabs button[data-t=all]');if(tab&&!tab.classList.contains('on'))await tap(tab,'All posts');
   const sb=$('#scSort button[data-s=latest]');if(sb&&!sb.classList.contains('on'))await tap(sb,'Latest');
-  const q=$('#scQ');const per=personIn(raw);if(q){q.value='';q.dispatchEvent(new Event('input',{bubbles:true}));if(per)await typeInto(q,per.name,'Searching');}
-  let cards=[];for(let i=0;i<14&&!cards.length;i++){cards=$$('#scList .sc-card');if(!cards.length){if(i===3){const rf=$('#scRef');if(rf)await tap(rf,'Refresh');}await sleep(600);}}
-  if(!cards.length)return dv?'अभी Social पर कोई पोस्ट नहीं मिली। थोड़ी देर बाद फिर कोशिश करो।':'Social par abhi koi post nahi mili. Thodi der baad try karo.';
-  await point(cards[0],'Latest post');lastCard=cards[0];
-  const rows=cards.slice(0,3).map(c=>{const g=x=>((c.querySelector(x)||{}).textContent||'').replace(/\s+/g,' ').trim();const wb=c.querySelector('.sc-who b');const who=wb&&wb.firstChild?(wb.firstChild.textContent||'').trim():'';return{who,tx:g('.sc-tx').slice(0,260),ago:g('.nw-tm')};}).filter(r=>r.tx);
-  const intro=dv?`ये रही सबसे नई ${rows.length} पोस्ट। `:`Ye rahi sabse nayi ${rows.length} posts. `;
-  return intro+rows.map((r,i)=>`${['Pehli','Doosri','Teesri'][i]} post${r.who?', '+r.who+':':':'} ${r.tx}${r.ago?', '+r.ago+' pehle.':''}`).join(' ');}
+  const q=$('#scQ');const per=personIn(raw);const topic=IN.topicWords?IN.topicWords(raw):'';const term=per?per.name:(topic.split(' ')[0]||'');
+  const setQ=async v=>{if(!q)return;q.value='';q.dispatchEvent(new Event('input',{bubbles:true}));if(v)await typeInto(q,v,'Searching '+v);};
+  await setQ(term);let note='';
+  const load=async()=>{let c=[];for(let i=0;i<14&&!c.length;i++){c=$$('#scList .sc-card');if(!c.length){if(i===3){const rf=$('#scRef');if(rf)await tap(rf,'Refresh');}await sleep(600);}}return c;};
+  let cards=await load();
+  if(!cards.length&&term){await setQ('');note=per?(dv?`${per.name} की कोई पोस्ट नहीं मिली, इसलिए सबसे नई पोस्ट पढ़ रही हूँ। `:`${per.name} ki koi post nahi mili, isliye sabse nayi posts padh rahi hu. `):(dv?`"${term}" से जुड़ी कोई पोस्ट नहीं मिली, इसलिए सबसे नई पोस्ट पढ़ रही हूँ। `:`"${term}" se juda koi post nahi mila, isliye sabse nayi posts padh rahi hu. `);cards=await load();}
+  if(!cards.length){chip(null);return dv?'अभी Social पर कोई पोस्ट नहीं मिली। थोड़ी देर बाद फिर कोशिश करो।':'Social par abhi koi post nahi mili. Thodi der baad try karo.';}
+  const use=cards.slice(0,3),rows=[];
+  for(let i=0;i<use.length;i++){const c=use[i];chip((dv?'पोस्ट पढ़ रही हूँ ':'Post padh rahi hu ')+(i+1)+'/'+use.length+'…',15+i*25);
+    c.scrollIntoView({behavior:'smooth',block:'center'});await sleep(450);c.classList.add('rx-reading');await point(c,'Reading post '+(i+1));await sleep(1500);
+    c.classList.remove('rx-reading');c.classList.add('rx-done');
+    const g=x=>((c.querySelector(x)||{}).textContent||'').replace(/\s+/g,' ').trim();const wb=c.querySelector('.sc-who b');
+    rows.push({who:wb&&wb.firstChild?(wb.firstChild.textContent||'').trim():'',tx:g('.sc-tx').slice(0,500),ago:g('.nw-tm')});}
+  lastCard=use[0];chip(dv?'समझ रही हूँ…':'Samajh rahi hu…',90);
+  let out='';try{const r=await window.__rxAPI.fn('ruoxi-read',{mode:'posts',query:raw,topic,posts:rows});const j=await r.json().catch(()=>({}));if(r.ok&&j.explanation)out=j.explanation;}catch(e){}
+  setTimeout(()=>{use.forEach(c=>c.classList.remove('rx-done'));},2500);chip(null);hidePtr();
+  if(!out)out=(dv?'AI अभी व्यस्त है, पोस्ट ये हैं। ':'AI abhi busy hai, posts ye hain. ')+rows.map((r,i)=>`${['Pehli','Doosri','Teesri'][i]} post, ${r.who}: ${r.tx}.`).join(' ');
+  return '\u200b\u200b'+note+out;}
 async function run(text,opts){const raw=String(text||'');
   if(TRADEW.test(raw)&&!/\b(history|log|chart|search|news|video|page)\b/i.test(raw))return{handled:false};
   const IN=window.__rxIntent||{};
