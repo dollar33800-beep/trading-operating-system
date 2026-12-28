@@ -136,7 +136,7 @@ async function open(){if(!ov)return;ov.hidden=false;muted=false;mbtn.classList.r
   if(!SR){setState('off');stEl.textContent='Voice input not supported';txEl.textContent='This browser cannot listen. Use Chrome or Edge on Android or desktop. Ruoxi can still speak her answers if you type.';return;}
   show('');state='listening';
   if(premium===null){try{const r=await window.__rxAPI.fn('ruoxi-tts',{action:'status'});const j=await r.json();premium=!!j.premium;}catch(e){premium=false;}}
-  vadStart();say([HELLO[cfg.lang]||HELLO['en-IN']],listen);}
+  say([HELLO[cfg.lang]||HELLO['en-IN']],listen);}
 function close(){state='off';vadStop();stopRec();stopSpeaking();try{wake&&wake.release();}catch(e){}wake=null;if(ov)ov.hidden=true;mini=false;if(dock)dock.hidden=true;if(window.__rxAPI&&window.__rxAPI.voice)window.__rxAPI.voice(false);}
 function minimize(){if(state==='off'||!dock)return;mini=true;ov.hidden=true;dock.hidden=false;dockSync();const A=window.__rxAPI;if(A&&A.open&&A.isOpen&&A.isOpen())A.open(false);}
 function expand(){const A=window.__rxAPI;mini=false;if(dock)dock.hidden=true;if(A&&A.open)A.open(true);if(ov&&state!=='off')ov.hidden=false;}
