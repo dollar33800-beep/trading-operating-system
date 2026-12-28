@@ -2289,13 +2289,28 @@ const Local=(()=>{
     const L=d.list,tn=L.reduce((t,x)=>t+x.live.n,0),tw=L.reduce((t,x)=>t+x.live.w,0),tp=L.reduce((t,x)=>t+x.live.pnl,0);
     let h=tiles([['AI trades',tn],['Win rate',pc1(tw,tn)],['Net profit',sg(tp),cl(tp)]]);
     h+=`<div class="tcg">`+L.map(x=>`<div class="tc"><div class="tc1"><span class="coin" style="font-size:13px">${esc2(x.name)}</span><b class="amt ${cl(x.live.pnl)}" style="font-size:14px">${x.live.n?sg(x.live.pnl):'—'}</b></div><div class="tc3" style="margin-top:2px">${esc2(x.trader)} · ${esc2(x.type)}</div><div class="tc2"><span><i>Trades</i>${x.live.n}</span><span><i>Win rate</i>${pc1(x.live.w,x.live.n)}</span><span><i>Avg R</i>${x.live.n?sR(x.live.avgR):'—'}</span><span><i>Profit factor</i>${x.live.n?rf(x.live.pf):'—'}</span></div></div>`).join('')+`</div><div class="tk-f">Win rate on a few trades means little. Wait for 30+ trades per strategy. R = profit in units of risk taken.</div>`;
-    return h;}
+    return h+optView();}
+  const SLB={asia:'Asia',london:'London',newyork:'New York',late:'Late'};
+  function optView(){
+    const o=st.opt;if(!o)return `<div class="tc" style="margin-top:12px"><div class="tc3">AI Optimizer loading…</div></div>`;
+    const ses=['asia','london','newyork','late'].map(k=>{const x=(o.sessions||{})[k];return `<span><i>${SLB[k]}</i>${x?x.wr+'% · '+sg(x.pnl):'—'}</span>`;}).join('');
+    const rows=o.rows.filter(r=>r.all.n||r.version).map(r=>{const ov=r.overrides||{},bits=[];if(ov.disabled)bits.push('parked');if(ov.sessions_only)bits.push('only '+ov.sessions_only.map(k=>SLB[k]).join('+'));if(ov.syms_off)bits.push('skip '+ov.syms_off.map(base).join(','));if(ov.regimes_off)bits.push('no '+ov.regimes_off.join(','));if(ov.minRR)bits.push('RR≥'+ov.minRR);if(ov.minScore)bits.push('score≥'+ov.minScore);
+      const stt={collecting:'collecting data',poor:'win rate under 40%',ok:'ok',parked:'parked'}[r.state];
+      return `<div class="tc"><div class="tc1"><span class="coin" style="font-size:13px">${esc2(r.name)} · v${r.version}</span><b class="amt ${cl(r.all.pnl)}" style="font-size:14px">${r.all.n?sg(r.all.pnl):'—'}</b></div><div class="tc3" style="margin-top:2px">${r.all.n} trades · ${r.all.wr==null?'—':r.all.wr+'% wins'} · ${esc2(stt)}</div>${bits.length?`<div class="tc3">${esc2(bits.join(' · '))}</div>`:''}</div>`;}).join('');
+    const lg=(o.log||[]).slice(0,6).map(x=>`<div class="tc"><div class="tc3"><b>${esc2(x.name)}${x.to?' v'+x.from+' → v'+x.to:''}</b> · ${new Date(x.ts).toLocaleString()}</div><div class="tc3">${esc2(x.title)}</div>${x.why?`<div class="tc3" style="opacity:.7">${esc2(x.why).slice(0,260)}</div>`:''}</div>`).join('')||'<div class="tc3">No changes yet. A strategy is tuned after 5 closed trades with under 40% wins.</div>';
+    return `<div style="margin-top:14px"><div class="tc1"><b>AI Optimizer</b><span class="chip ${o.enabled?'up':''}">${o.enabled?'ON':'OFF'}</span></div>
+      <div class="tc3" style="margin:4px 0 8px">Checks closed trades every 10 min. A strategy with 5+ trades and under 40% wins gets a new, tighter version (session / coin / market filters). Paper money only; the original v0 is kept.</div>
+      <div class="tc"><div class="tc3">Win rate and P&amp;L by session</div><div class="tc2">${ses}</div></div>
+      <div class="tcg" style="margin-top:8px">${rows}</div><div class="tc3" style="margin:10px 0 4px">Recent changes</div><div class="tcg">${lg}</div>
+      ${o.is_admin?`<button class="btn" data-opt="toggle" style="margin-top:10px">${o.enabled?'Switch off':'Switch on'}</button> <button class="btn" data-opt="run" style="margin-top:10px">Run now</button>`:''}</div>`;}
+  const optCall=b=>{const A=window.__rxAPI;if(!A||!A.fn)return Promise.reject();return A.fn('ruoxi-optimizer',b).then(r=>r.json());};
+  const loadOpt=()=>optCall({action:'status'}).then(r=>{if(r&&!r.error){st.opt=r;if(st.tab==='strat')render();}}).catch(()=>{});
   function decView(){
     const a=st.dec,n=a.length,pages=Math.max(1,Math.ceil(n/PS));let pg=Math.min(st.page.dec,pages);st.page.dec=pg;const sl=a.slice((pg-1)*PS,pg*PS);
     let h=tiles([['Decisions',n],['Trades taken',a.filter(x=>x.v==='T').length],['Skipped',a.filter(x=>x.v!=='T').length]]);
     h+=sl.length?`<div class="htb" style="--c:minmax(0,1fr) minmax(0,1.3fr) auto"><div class="hh"><span>Coin</span><span>Strategy</span><span class="n">Score</span></div>`+sl.map(x=>`<div class="hr"><div class="r1"><span class="pair">${x.sym?base(x.sym):'—'} <span class="chip ${x.v==='T'?'up':''}">${x.v==='T'?'TRADE':'SKIP'}</span></span><span>${esc2(x.st||'—')}</span><span class="n">${x.sc==null?'—':x.sc}</span></div><div class="s">${esc2((x.r||[]).join(' · '))}<br>${dts(x.ts)}${x.rg?' · '+esc2(x.rg):''}</div></div>`).join('')+'</div>':empty('Nothing yet. The bot checks every coin when a 15-minute candle closes and logs each trade and near-miss here.');
     return h+pager(n,pg,pages);}
-  const loadStrat=()=>api('/api/bot/strategies').then(r=>{st.strat=r;st.sErr='';if(st.tab==='strat')render();}).catch(e=>{st.sErr='Strategy statistics will appear after the bot has closed trades.';});
+  const loadStrat=()=>{loadOpt();return api('/api/bot/strategies').then(r=>{st.strat=r;st.sErr='';if(st.tab==='strat')render();}).catch(e=>{st.sErr='Strategy statistics will appear after the bot has closed trades.';});};
   const loadDec=()=>api('/api/bot/decisions').then(r=>{st.dec=r.items||[];render();}).catch(()=>{});
   function histView(k){
     const a=st[k],n=a.length,pages=Math.max(1,Math.ceil(n/PS));let pg=Math.min(st.page[k],pages);st.page[k]=pg;
@@ -2309,6 +2324,7 @@ const Local=(()=>{
     if(st.tab==='pos'&&$pm&&!$pm.hidden)return;
     const h=st.tab==='pos'?posView():st.tab==='strat'?stratView():st.tab==='dec'?decView():histView(st.tab);if(h!==st.html){st.html=h;$c.innerHTML=h;}
   }
+  $c.addEventListener('click',e=>{const b=e.target.closest('button[data-opt]');if(!b||!st.opt)return;b.disabled=true;optCall(b.dataset.opt==='toggle'?{action:'toggle',enabled:!st.opt.enabled}:{action:'run_now'}).then(()=>loadOpt()).catch(()=>{}).finally(()=>{b.disabled=false;});});
   $('#tbTabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;st.tab=b.dataset.t;$$('#tbTabs button').forEach(x=>x.classList.toggle('on',x===b));if(st.tab==='strat')loadStrat();render();});
   $c.addEventListener('click',async e=>{
     const pgb=e.target.closest('button[data-pg]');if(pgb){if(pgb.disabled)return;st.page[st.tab]=+pgb.dataset.pg;render();return;}
@@ -4179,14 +4195,14 @@ Christian Stocker|Chancellor of Austria|AT||3|EUR|`;
 <script src="tiktok.js"></script>
 <script src="reels.js"></script>
 <script src="strategylab.js"></script>
-<script src="ruoxi-engine.js?v=20261228e"></script>
-<script src="ruoxi-manual.js?v=20261228e"></script>
-<script src="ruoxi.js?v=20261228e"></script>
-<script src="ruoxi-site.js?v=20261228e"></script>
-<script src="ruoxi-board.js?v=20261228e"></script>
-<script src="ruoxi-class.js?v=20261228e"></script>
-<script src="ruoxi-learn.js?v=20261228e"></script>
-<script src="ruoxi-dev.js?v=20261228e"></script>
-<script src="ruoxi-voice.js?v=20261228e"></script>
+<script src="ruoxi-engine.js?v=20261228f"></script>
+<script src="ruoxi-manual.js?v=20261228f"></script>
+<script src="ruoxi.js?v=20261228f"></script>
+<script src="ruoxi-site.js?v=20261228f"></script>
+<script src="ruoxi-board.js?v=20261228f"></script>
+<script src="ruoxi-class.js?v=20261228f"></script>
+<script src="ruoxi-learn.js?v=20261228f"></script>
+<script src="ruoxi-dev.js?v=20261228f"></script>
+<script src="ruoxi-voice.js?v=20261228f"></script>
 </body>
 </html>
