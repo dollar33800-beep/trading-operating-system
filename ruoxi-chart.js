@@ -5,6 +5,8 @@
 const SYMS={btc:'BTCUSDT',bitcoin:'BTCUSDT',eth:'ETHUSDT',ethereum:'ETHUSDT',sol:'SOLUSDT',solana:'SOLUSDT',bnb:'BNBUSDT',xrp:'XRPUSDT',ripple:'XRPUSDT',doge:'DOGEUSDT',dogecoin:'DOGEUSDT',ada:'ADAUSDT',cardano:'ADAUSDT',avax:'AVAXUSDT',avalanche:'AVAXUSDT',link:'LINKUSDT',chainlink:'LINKUSDT',gold:'PAXGUSDT',paxg:'PAXGUSDT'};
 const COL={sup:'#22c58b',res:'#f0545b',liq:'#f5b942',fvg:'#4fa3ff',ob:'#b07bff',fib:'#e879f9',tr:'#ffffff'};
 const IND=[['supertrend','st'],['super trend','st'],['bollinger','bb'],['bol band','bb'],['\\bbb\\b','bb'],['keltner','kc'],['donchian','don'],['ichimoku','ichi'],['parabolic','sar'],['\\bsar\\b','sar'],['pivot','piv'],['vwap','vwap'],['macd','macd'],['\\brsi\\b','rsi'],['stochastic','stoch'],['\\bstoch','stoch'],['\\bcci\\b','cci'],['\\batr\\b','atr'],['\\badx\\b','adx'],['williams','wpr'],['\\bmfi\\b','mfi'],['\\bobv\\b','obv'],['\\broc\\b','roc'],['momentum','mom'],['volume','vol'],['\\bwma\\b','wma20'],['\\bsma\\s*200','sma200'],['\\bsma\\s*50','sma50'],['\\bsma\\b','sma20'],['\\bema\\s*200','ema200'],['\\bema\\s*50','ema50'],['\\bema\\s*21','ema21'],['\\bema\\s*9\\b','ema9'],['\\bema\\b|moving average|\\bma\\b','ema50,ema200']];
+const DV=[['सब कुछ|सबकुछ','sab kuch'],['लिक्विडिटी|लिक्विडीटी|लिक्वीडिटी','liquidity'],['सपोर्ट','support'],['रेजिस्टेंस|रेसिस्टेंस|रेजिस्टेन्स|रेसिस्टेन्स|रेसिस्टैंस|रेजिस्टैंस','resistance'],['जोन|ज़ोन|जॉन|ज़ॉन','zone'],['मार्क|मारा|मारो|मारा करो','mark'],['चार्ट|चार्ट्स','chart'],['ओपन|खोलो|खोल दो|खोल','open'],['इंडिकेटर|इंडीकेटर','indicator'],['ऑर्डर ब्लॉक|ऑर्डर ब्लोक|आर्डर ब्लॉक','order block'],['फेयर वैल्यू गैप|एफवीजी','fvg'],['फिबोनाची|फिबो','fib'],['ट्रेंडलाइन|ट्रेंड लाइन','trendline'],['आरएसआई|आर एस आई','rsi'],['मैकडी|मैक्ड|एमएसीडी','macd'],['ईएमए','ema'],['वॉल्यूम|वोल्यूम','volume'],['बोलिंगर','bollinger'],['सुपरट्रेंड','supertrend'],['वीवैप','vwap'],['लगाओ|लगा दो|लगा दे|लगाना|लगाइए','lagao'],['बनाओ|बना दो|बना दे','banao'],['दिखाओ|दिखा दो|दिखा दे','dikhao'],['हटाओ|हटा दो|हटा दे|हटाइए','hatao'],['करो|कर दो|कर दे','karo'],['सिखाओ|सिखा दो|सिखाइए','sikhao'],['समझाओ|समझा दो','samjhao'],['पढ़ाओ|पढाओ','padhao'],['क्या होता है|क्या है','kya hota hai'],['अनालिसिस|एनालिसिस|विश्लेषण','analysis'],['बिटकॉइन','btc'],['एथेरियम|ईथर','eth'],['सोलाना','sol']];
+const nz=t=>{let x=String(t||'');if(/[\u0900-\u097F]/.test(x))DV.forEach(([a,b])=>{x=x.replace(new RegExp(a,'g'),' '+b+' ');});return x;};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const api=()=>window.__tm&&window.__tm.api;
 
@@ -71,7 +73,7 @@ async function ready(sym,tf){const T=api();if(!T)return false;
   else if(sym||tf)T.view(sym,tf);
   for(let i=0;i<60;i++){await sleep(250);const s=T.state();if(s.open&&!s.loading&&s.n>40&&(!sym||s.sym===sym)&&(!tf||s.tf===tf))return true;}
   return T.state().n>40;}
-function parse(text){const t=String(text).toLowerCase();let sym=null;for(const k in SYMS)if(new RegExp('\\b'+k+'\\b').test(t)){sym=SYMS[k];break;}
+function parse(text){const t=nz(text).toLowerCase();let sym=null;for(const k in SYMS)if(new RegExp('\\b'+k+'\\b').test(t)){sym=SYMS[k];break;}
   const m=t.match(/\b(1m|5m|15m|30m|1h|4h|1d)\b/)||t.match(/\b(1|5|15|30)\s*(?:min|minute)/)||t.match(/\b(1|4)\s*(?:hour|ghante)/)||t.match(/\bdaily\b|\b1 day\b/);
   let tf=null;if(m){tf=m[0].replace(/\s+/g,'');if(/^\d+$/.test(tf)||/min|hour|ghante/.test(tf)){const num=m[1];tf=/hour|ghante/.test(m[0])?num+'h':num+'m';}if(/daily|day/.test(tf))tf='1d';}
   const all=/sab\s*(kuch|cheez|ek saath)|everything|full analysis|poora analysis|complete analysis|all (zones|levels)|saari|sabhi|sare|sab mark/.test(t);
@@ -80,7 +82,7 @@ function parse(text){const t=String(text).toLowerCase();let sym=null;for(const k
   const ind=[],rm=[];const off=/hata|remove|band karo|off\b|delete|clear|saaf|nikal/.test(t)&&!/zone|support|resist|liquid|drawing|mark/.test(t);
   let rest=t;IND.forEach(([re,id])=>{const R=new RegExp(re);if(R.test(rest)){id.split(',').forEach(x=>{if(!ind.includes(x))ind.push(x);});rest=rest.replace(R,' ');}});
   return{sym,tf,want,all,ind,off,hasInd:ind.length>0||/indicator/.test(t)};}
-async function run(text){const P=parse(text),T=api();
+async function run(text){text=nz(text);const P=parse(text),T=api();
   if(!T)return{say:'Market terminal abhi load nahi hua. Market page kholo, phir bolo.'};
   const t=String(text).toLowerCase();
   if(/(drawing|zone|mark|level|line).*(hata|delete|clear|saaf|remove)|(hata|delete|clear|saaf|remove).*(drawing|zone|mark|level|line)/.test(t)&&!P.ind.length){if(!await ready(P.sym,P.tf))return{say:'Chart load nahi hua.'};const n=T.clearAuto();return{say:n?'Maine jo zones aur lines lagayi thi wo hata di ('+n+'). Aapki apni drawings waisi hi hain.':'Hatane ke liye meri banayi koi drawing nahi mili.'};}
@@ -94,13 +96,13 @@ async function run(text){const P=parse(text),T=api();
     T.clearAuto();const sh=shapes(a,cs,T.ms(),P.want);T.add(sh);
     if(P.all&&!P.ind.length)T.ind(['ema50','ema200','vol'],[]);
     parts.unshift(summary(a,st.sym,st.tf,P.want));parts.push('Ye sab chart par lag gaya hai. Ye candles ke hisab se nikla analysis hai, trade signal ya guarantee nahi.');}
-  return{say:parts.join(' ')};}
+  return{say:parts.join(' ')||'Chart khol diya. '+st.sym.replace('USDT','')+' '+st.tf+'. Bolo to zones, liquidity ya indicator laga du.'};}
 
 /* which messages belong to the chart analyst (action words, not lessons or questions) */
-function intent(text){const t=String(text||'').toLowerCase().trim();if(!t||t.length>240)return false;
+function intent(text){const t=nz(text).toLowerCase().trim();if(!t||t.length>240)return false;
   if(/sikha|padha|samjha|teach|learn|kya (hota|hai|hoti)|what is|explain|study|lesson|class|quiz|kaise (kaam|bante|banta)|meaning/.test(t))return false;
-  const act=/lagao|laga do|laga de|lagana|banao|bana do|bana de|mark|draw|dikhao|dikha do|dikha de|show|hatao|hata do|hata de|remove|add|on karo|chalu|plot|nikalo|nikal do|analy[sz]e|analysis/.test(t);
-  const thing=/support|resist|zone|liquid|fvg|fair value|imbalance|order block|fib|trend ?line|indicator|\brsi\b|macd|\bema\b|\bsma\b|vwap|bollinger|supertrend|stochastic|ichimoku|\batr\b|\badx\b|\bobv\b|volume|\bcci\b|pivot|sab (kuch|cheez)|everything|drawing/.test(t);
+  const act=/\bopen\b|kholo|lagao|laga do|laga de|lagana|banao|bana do|bana de|mark|draw|dikhao|dikha do|dikha de|show|hatao|hata do|hata de|remove|add|on karo|chalu|plot|nikalo|nikal do|analy[sz]e|analysis/.test(t);
+  const thing=/\bchart\b.*\bopen\b|\bopen\b.*\bchart\b|support|resist|zone|liquid|fvg|fair value|imbalance|order block|fib|trend ?line|indicator|\brsi\b|macd|\bema\b|\bsma\b|vwap|bollinger|supertrend|stochastic|ichimoku|\batr\b|\badx\b|\bobv\b|volume|\bcci\b|pivot|sab (kuch|cheez)|everything|drawing/.test(t);
   const clr=/(drawing|zone|mark|line).*(hata|delete|clear|saaf)|(hata|delete|clear|saaf).*(drawing|zone|mark)/.test(t);
   return (act&&thing)||clr;}
 window.__rxChart={intent,run,analyse,parse,shapes,summary};
