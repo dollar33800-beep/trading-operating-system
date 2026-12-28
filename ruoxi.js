@@ -256,6 +256,8 @@ async function send(){let text=fixName(input.value.trim());if(!text||S.busy)retu
       typing(false);const nm=aiName(ai);const hi=/[\u0900-\u097F]/.test(text)||/\b(kya|kaun|kon|abhi|batao|ruoxi)\b/i.test(text)||true;
       const msg=ai?`Captain, abhi main **${nm}** use kar rahi hu${ai.provider==='openrouter'?' (OpenAI GPT, OpenRouter ke through, sabse pehli choice)':''}. Agar ye busy ya band ho gaya to free backup models apne aap chalu ho jayenge.`:'Captain, abhi mujhe pata nahi chal raha ki kaun sa model chal raha hai. Ek sawal pucho, phir main bata dungi.';
       const el=addMsg('assistant','','model');await typeOut(el,msg);S.msgs.push({role:'assistant',content:msg});return;}
+    /* chart analyst: draws zones, liquidity, indicators on the real chart */
+    if(window.__rxChart&&window.__rxChart.intent(text)){const CR=await window.__rxChart.run(text);typing(false);const ec=addMsg('assistant','','chart');await typeOut(ec,CR.say);S.msgs.push({role:'assistant',content:CR.say});return;}
     /* teaching mode: lessons, board, chart drawing, quizzes */
     if(window.__rxLearn&&!S.local&&window.__rxLearn.intent(text)){const tk2=await token();if(!tk2){typing(false);addMsg('error','Please sign in to learn with Ruoxi.');return;}
       const R2=await window.__rxLearn.handle(text);typing(false);const e2=addMsg('assistant','','teacher');await typeOut(e2,R2.say);S.msgs.push({role:'assistant',content:R2.say});if(R2.after)setTimeout(()=>{R2.after();},200);return;}

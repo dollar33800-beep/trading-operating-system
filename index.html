@@ -3978,7 +3978,8 @@ Christian Stocker|Chancellor of Austria|AT||3|EUR|`;
     else if(d.type==='ray'){const dx=b.x-a.x,dy=b.y-a.y;if(dx||dy){const k=dx?(pw*2-a.x)/dx:0,ex=dx?a.x+dx*Math.max(k,0):a.x,ey=dx?a.y+dy*Math.max(k,0):(dy>0?9999:-9999);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(ex,ey);ctx.stroke();}}
     else if(d.type==='hline'){ctx.beginPath();ctx.moveTo(0,a.y);ctx.lineTo(pw,a.y);ctx.stroke();ctx.font='bold 11px system-ui';const tx=pf2(d.pts[0].p),w=ctx.measureText(tx).width+8;ctx.globalAlpha=.9;ctx.fillRect(pw,a.y-9,LY.axR,18);ctx.globalAlpha=1;ctx.fillStyle=col==='#ffffff'||col==='#f5b942'?'#000':'#fff';ctx.textAlign='left';ctx.fillText(tx.slice(0,10),pw+3,a.y);ctx.font='11px system-ui';}
     else if(d.type==='vline'){ctx.beginPath();ctx.moveTo(a.x,0);ctx.lineTo(a.x,LY.mainH);ctx.stroke();}
-    else if(d.type==='rect'){const x=Math.min(a.x,b.x),y=Math.min(a.y,b.y),w=Math.abs(b.x-a.x),h=Math.abs(b.y-a.y);ctx.globalAlpha=.16;ctx.fillRect(x,y,w,h);ctx.globalAlpha=1;ctx.strokeRect(x,y,w,h);}
+    if(d.label&&(d.type==='hline'||d.type==='trend')){ctx.font='bold 10px system-ui';ctx.textAlign='left';ctx.textBaseline='bottom';ctx.fillStyle=col;ctx.fillText(d.label,d.type==='hline'?6:Math.max(Math.min(a.x,b.x),0)+4,d.type==='hline'?a.y-2:Math.min(a.y,b.y)-3);ctx.textBaseline='alphabetic';}
+    else if(d.type==='rect'){const x=Math.min(a.x,b.x),y=Math.min(a.y,b.y),w=Math.abs(b.x-a.x),h=Math.abs(b.y-a.y);ctx.globalAlpha=d.auto?.2:.16;ctx.fillRect(x,y,w,h);ctx.globalAlpha=1;ctx.strokeRect(x,y,w,h);if(d.label){ctx.font='bold 10px system-ui';ctx.textAlign='left';ctx.textBaseline='top';ctx.fillText(d.label,Math.max(x,0)+4,y+3);ctx.textBaseline='alphabetic';}}
     else if(d.type==='fib'){const lv=[0,.236,.382,.5,.618,.786,1],p0=d.pts[0].p,p1=d.pts[1].p,x0=Math.min(a.x,b.x);ctx.font='10px system-ui';lv.forEach((r,k)=>{const p=p1+(p0-p1)*r,y=LY.Y(p);ctx.globalAlpha=.85;ctx.strokeStyle=col;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(pw,y);ctx.stroke();ctx.globalAlpha=.12*(k%2?1:.6);ctx.fillStyle=col;if(k)ctx.fillRect(x0,Math.min(y,LY.Y(p1+(p0-p1)*lv[k-1])),pw-x0,Math.abs(y-LY.Y(p1+(p0-p1)*lv[k-1])));ctx.globalAlpha=1;ctx.fillStyle=col;ctx.textAlign='left';ctx.fillText((r*100).toFixed(1)+'%  '+pf2(p),x0+4,y-6);});ctx.font='11px system-ui';ctx.setLineDash([4,4]);ctx.strokeStyle=col;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.setLineDash([]);}
     if(selected||d===T.cur){ctx.fillStyle='#fff';ctx.strokeStyle=col;ctx.lineWidth=2;for(const q of P.slice(0,d.type==='hline'||d.type==='vline'?1:2)){ctx.beginPath();ctx.arc(q.x,q.y,6,0,6.283);ctx.fill();ctx.stroke();}}
   }
@@ -4175,7 +4176,16 @@ Christian Stocker|Chancellor of Austria|AT||3|EUR|`;
   document.addEventListener('keydown',e=>{if(!T.open)return;if(e.key==='Escape'){if(!$t('tmModal').hidden)$t('tmModal').hidden=true;else if(T.tool!=='cursor'){T.tool='cursor';T.cur=null;syncTools();T.dirty=true;}else closeTerm();}
     if((e.key==='Delete'||e.key==='Backspace')&&T.sel>=0&&!/INPUT|SELECT/.test((document.activeElement||{}).tagName||'')){T.draws.splice(T.sel,1);T.sel=-1;saveDraws();syncTools();T.dirty=true;}});
   document.addEventListener('click',e=>{const b=e.target.closest('#tmOpen');if(b)openTerm(S.sym,S.tf);});
-  window.__openTerminal=openTerm;window.__tm={T,LY:()=>LY};
+  window.__openTerminal=openTerm;window.__tm={T,LY:()=>LY,api:{
+    isOpen:()=>T.open,open:(sym,tf)=>openTerm(sym,tf),
+    state:()=>({sym:T.sym,tf:T.tf,n:T.arr.length,loading:T.loading,open:T.open}),
+    candles:()=>T.arr.slice(),ms:()=>msOf(),tfs:()=>TFL.map(x=>x[0]),
+    view:(sym,tf)=>{if(sym&&sym!==T.sym||tf&&tf!==T.tf){if(sym)T.sym=sym;if(tf&&TFL.some(x=>x[0]===tf))T.tf=tf;loadDraws();syncTop();load();}},
+    add:list=>{list.forEach(d=>T.draws.push(Object.assign({auto:1},d)));saveDraws();syncTools();T.dirty=true;},
+    clearAuto:()=>{const n=T.draws.length;T.draws=T.draws.filter(d=>!d.auto);T.sel=-1;saveDraws();syncTools();T.dirty=true;return n-T.draws.length;},
+    clearAll:()=>{T.draws=[];T.sel=-1;saveDraws();syncTools();T.dirty=true;},
+    ind:(on,off)=>{(off||[]).forEach(id=>{const i=cfg.ind.indexOf(id);if(i>=0)cfg.ind.splice(i,1);});(on||[]).forEach(id=>{if(REG[id]&&!cfg.ind.includes(id))cfg.ind.push(id);});saveCfg();syncTop();T.calcKey='';T.dirty=true;return cfg.ind.slice();},
+    inds:()=>cfg.ind.slice(),names:()=>Object.fromEntries(IDS.map(id=>[id,REG[id].name]))}};
   new ResizeObserver(()=>{if(T.open)size();}).observe(cv.parentNode);addEventListener('resize',()=>{if(T.open)size();});
   let lastT=0,secT=0;
   function loop(ts){
@@ -4200,6 +4210,7 @@ Christian Stocker|Chancellor of Austria|AT||3|EUR|`;
 <script src="ruoxi.js?v=20261228g"></script>
 <script src="ruoxi-site.js?v=20261228g"></script>
 <script src="ruoxi-board.js?v=20261228g"></script>
+<script src="ruoxi-chart.js?v=20261228g"></script>
 <script src="ruoxi-class.js?v=20261228g"></script>
 <script src="ruoxi-learn.js?v=20261228g"></script>
 <script src="ruoxi-dev.js?v=20261228g"></script>
