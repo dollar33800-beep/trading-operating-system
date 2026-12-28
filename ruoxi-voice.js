@@ -46,7 +46,7 @@ const CSS=`
 #rxp .rxmic svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}`;
 const MIC='<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 let dock,mini=false,panel,ov,orb,stEl,txEl,sel,mbtn,rec=null,state='off',muted=false,mode='listen',spoken='',cfg={lang:LS('tosRxVLang')||'hi-IN'},wake=null,gen=0,premium=null,aud=null,acc='',cur='',tm=0,fails=0;
-const SIL=1300; /* she answers only after you have been quiet for this long (ms) */
+const SIL=750; /* she answers only after you have been quiet for this long (ms) */
 const dev=/[\u0900-\u097F]/;
 const T={st:{listening:'Listening…',thinking:'Thinking…',speaking:'Speaking… tap to interrupt',muted:'Mic is off'}};
 const HELLO={'en-IN':'Hi, I am Ruoxi. Go ahead, I am listening.','hi-IN':'नमस्ते, मैं रुओशी हूँ। बोलिए, मैं सुन रही हूँ।','ja-JP':'こんにちは、若曦です。どうぞ話してください。','zh-CN':'你好，我是若曦。请说，我在听。'};
@@ -80,7 +80,7 @@ function clip(txt){const A=window.__rxAPI;return A.fn('ruoxi-tts',{text:txt}).th
 function say(parts,done){const my=++gen;spoken=parts.join(' ').toLowerCase();setState('speaking');mode='speak';stopRec(); /* mic stays OFF while she talks: phone speakers would otherwise feed her own voice back as a question. Tap the picture to interrupt. */
   try{TTS&&TTS.cancel();}catch(e){}if(aud){try{aud.pause();}catch(e){}aud=null;}
   const useCloud=premium===true&&fails<2;let i=0;const pre=useCloud?parts.map((p,k)=>k<2?clip(p):null):[];
-  const end=()=>{stopRec();spoken='';setTimeout(()=>{if(my===gen)done&&done();},900);};
+  const end=()=>{stopRec();spoken='';setTimeout(()=>{if(my===gen)done&&done();},320);};
   const device=txt=>new Promise(res=>{if(!TTS){res();return;}const L=langOf(txt),u=new SpeechSynthesisUtterance(txt),v=pick(L==='en-IN'&&cfg.lang!=='en-IN'?'en-US':L);
     if(v){u.voice=v;u.lang=v.lang;}else u.lang=L;u.pitch=1.08;u.rate=.96;u.volume=1;u.onend=()=>res();u.onerror=()=>res();try{TTS.speak(u);}catch(e){res();}});
   const next=async()=>{if(my!==gen)return;if(i>=parts.length){end();return;}
@@ -105,7 +105,7 @@ function startRec(){if(!SR||state==='off'||(muted&&mode==='listen'))return;const
   r.onresult=e=>{let it='',fin='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal)fin+=x[0].transcript+' ';else it+=x[0].transcript;}
     if(mode==='speak'){const heard=(fin+it).trim();if(isEcho(heard))return;stopSpeaking();mode='listen';setState('listening');acc='';cur='';}
     if(fin){acc+=' '+fin;cur='';}if(it)cur=it;if(!it&&fin)cur='';
-    show(total());if(total())arm();};
+    show(total());if(total()){clearTimeout(tm);tm=setTimeout(commit,(fin&&!it)?(/[?.!।]\s*$/.test(fin)?260:420):SIL);}};
   r.onerror=e=>{const c=e&&e.error;if(c==='not-allowed'||c==='service-not-allowed')fatal('Microphone permission is blocked. Allow the microphone for this site and open voice chat again.');};
   r.onend=()=>{if(rec!==r)return;rec=null;
     if(mode==='speak'){if(state==='speaking'&&my===gen)setTimeout(startRec,200);return;}
@@ -136,10 +136,21 @@ async function open(){if(!ov)return;ov.hidden=false;muted=false;mbtn.classList.r
   if(!SR){setState('off');stEl.textContent='Voice input not supported';txEl.textContent='This browser cannot listen. Use Chrome or Edge on Android or desktop. Ruoxi can still speak her answers if you type.';return;}
   show('');state='listening';
   if(premium===null){try{const r=await window.__rxAPI.fn('ruoxi-tts',{action:'status'});const j=await r.json();premium=!!j.premium;}catch(e){premium=false;}}
-  say([HELLO[cfg.lang]||HELLO['en-IN']],listen);}
-function close(){state='off';stopRec();stopSpeaking();try{wake&&wake.release();}catch(e){}wake=null;if(ov)ov.hidden=true;mini=false;if(dock)dock.hidden=true;if(window.__rxAPI&&window.__rxAPI.voice)window.__rxAPI.voice(false);}
+  vadStart();say([HELLO[cfg.lang]||HELLO['en-IN']],listen);}
+function close(){state='off';vadStop();stopRec();stopSpeaking();try{wake&&wake.release();}catch(e){}wake=null;if(ov)ov.hidden=true;mini=false;if(dock)dock.hidden=true;if(window.__rxAPI&&window.__rxAPI.voice)window.__rxAPI.voice(false);}
 function minimize(){if(state==='off'||!dock)return;mini=true;ov.hidden=true;dock.hidden=false;dockSync();const A=window.__rxAPI;if(A&&A.open&&A.isOpen&&A.isOpen())A.open(false);}
 function expand(){const A=window.__rxAPI;mini=false;if(dock)dock.hidden=true;if(A&&A.open)A.open(true);if(ov&&state!=='off')ov.hidden=false;}
+/* ---------- barge-in by voice level: you can cut in while she speaks (echo-cancelled mic, needs sustained loud speech) ---------- */
+let vadS=null,vadT=null;
+async function vadStart(){if(vadS||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return;
+  try{const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:false}});
+    const AC=window.AudioContext||window.webkitAudioContext,ac=new AC(),src=ac.createMediaStreamSource(st),an=ac.createAnalyser();an.fftSize=1024;src.connect(an);
+    const buf=new Float32Array(an.fftSize);let loud=0,floor=.02;
+    vadT=setInterval(()=>{if(state==='off'){vadStop();return;}an.getFloatTimeDomainData(buf);let s=0;for(let i=0;i<buf.length;i++)s+=buf[i]*buf[i];const r=Math.sqrt(s/buf.length);
+      if(state!=='speaking'||muted){loud=0;floor=floor*.9+r*.1;return;}
+      if(r>Math.max(.085,floor*3.2)){loud+=50;if(loud>=400){loud=0;interrupt();}}else loud=Math.max(0,loud-100);},50);
+    vadS={st,ac};}catch(e){vadS=null;}}
+function vadStop(){clearInterval(vadT);vadT=null;if(vadS){try{vadS.st.getTracks().forEach(t=>t.stop());}catch(e){}try{vadS.ac.close();}catch(e){}vadS=null;}}
 function interrupt(){if(state==='speaking'){stopSpeaking();stopRec();listen();}}
 
 function mount(){panel=document.getElementById('rxp');if(!panel||panel.querySelector('.rxv'))return;
