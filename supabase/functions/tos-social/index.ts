@@ -105,9 +105,68 @@ async function one(p: any) {
   return { id: p.id, ok: good.length > 0, posts: good, errs };
 }
 
+
+/* ---------- profile stats (real sources only; anything unknown stays null) ---------- */
+const pcache = new Map<string, { t: number; v: any }>();
+const num = (x: any) => { const n = Number(x); return isFinite(n) && n >= 0 ? Math.round(n) : null; };
+async function wdX(handle: string) {
+  // Wikidata keeps dated follower snapshots for X accounts (qualifier P6552 = X user id). Often outdated, so the date is always returned.
+  if (!/^[A-Za-z0-9_]{1,30}$/.test(handle)) return null;
+  const q = `SELECT ?f ?d WHERE{?i wdt:P2002 "${handle}". ?i p:P8687 ?s. ?s ps:P8687 ?f. ?s pq:P6552 ?u. ?s pq:P585 ?d.} ORDER BY DESC(?d) LIMIT 1`;
+  const j = JSON.parse(await get('https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(q), 10000));
+  const b = j.results?.bindings?.[0]; if (!b) return null;
+  return { n: num(b.f.value), asOf: String(b.d.value).slice(0, 10), src: 'Wikidata snapshot of X' };
+}
+async function profile(p: any) {
+  const key = p.id + '|' + p.x.join('+') + '|' + (p.h || ''); const c = pcache.get(key);
+  if (c && Date.now() - c.t < 6 * 3600e3) return c.v;
+  const out: any = { id: p.id, followers: null, following: null, bio: '', joined: '' };
+  const jobs: Promise<void>[] = [];
+  for (const x of p.x) {
+    if (x.startsWith('b:')) jobs.push((async () => {
+      const j = JSON.parse(await get('https://public.api.bsky.app/xrpc/app.bsky.actor.getProfile?actor=' + x.slice(2)));
+      if (num(j.followersCount) != null) out.bsky = { followers: num(j.followersCount), following: num(j.followsCount), posts: num(j.postsCount), handle: x.slice(2) };
+      if (j.description) out.bio = out.bio || String(j.description).slice(0, 200);
+      if (j.createdAt) out.joined = out.joined || String(j.createdAt).slice(0, 10);
+    })());
+    else if (x.startsWith('m:')) jobs.push((async () => {
+      const [u, host] = x.slice(2).split('@');
+      const j = JSON.parse(await get(`https://${host}/api/v1/accounts/lookup?acct=${u}`));
+      out.masto = { followers: num(j.followers_count), following: num(j.following_count), handle: x.slice(2) };
+      if (j.created_at) out.joined = out.joined || String(j.created_at).slice(0, 10);
+    })());
+    else if (x.startsWith('t:')) jobs.push((async () => {
+      const html = await get('https://t.me/' + x.slice(2));
+      const m = html.match(/tgme_page_extra">\s*([\d\s.,KkMm]+)\s*(?:subscribers|members)/i);
+      if (m) { const raw = m[1].trim(); const mult = /k/i.test(raw) ? 1e3 : /m/i.test(raw) ? 1e6 : 1; const v = /[kKmM]/.test(raw) ? parseFloat(raw.replace(/[^\d.]/g, '')) * mult : parseInt(raw.replace(/\D/g, ''), 10); if (v) out.tg = { followers: Math.round(v), handle: x.slice(2) }; }
+    })());
+  }
+  if (p.h) jobs.push((async () => { out.wd = await wdX(p.h); })());
+  await Promise.allSettled(jobs);
+  // best live number first (Bluesky / Mastodon / Telegram are live), else the dated X snapshot
+  if (out.bsky) { out.followers = { n: out.bsky.followers, src: 'Bluesky (live)' }; out.following = { n: out.bsky.following, src: 'Bluesky (live)' }; }
+  else if (out.masto && out.masto.followers != null) { out.followers = { n: out.masto.followers, src: 'Mastodon (live)' }; out.following = { n: out.masto.following, src: 'Mastodon (live)' }; }
+  else if (out.tg) out.followers = { n: out.tg.followers, src: 'Telegram subscribers (live)' };
+  if (out.wd && out.wd.n != null) out.xfollowers = { n: out.wd.n, asOf: out.wd.asOf, src: out.wd.src };
+  pcache.set(key, { t: Date.now(), v: out });
+  return out;
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
   const u = new URL(req.url);
+  if (u.searchParams.get('profile')) {
+    const [id, name, ex = '', h = ''] = (u.searchParams.get('profile') || '').split('!');
+    if (!/^[a-z0-9_-]{1,30}$/i.test(id || '')) return new Response(JSON.stringify({ error: 'bad id' }), { status: 400, headers: CORS });
+    const x: string[] = [];
+    for (const s of ex.split('+').filter(Boolean)) {
+      if (/^b:[a-z0-9.-]{3,60}$/i.test(s)) x.push(s);
+      else if (/^m:[a-z0-9_]{1,30}@[a-z0-9.-]{3,40}$/i.test(s) && MASTO_HOSTS.includes(s.split('@')[1].toLowerCase())) x.push(s);
+      else if (/^t:[A-Za-z0-9_]{4,32}$/.test(s)) x.push(s);
+    }
+    try { return new Response(JSON.stringify(await profile({ id, name, x, h: /^[A-Za-z0-9_]{1,30}$/.test(h) ? h : '' })), { headers: CORS }); }
+    catch (e) { return new Response(JSON.stringify({ id, followers: null, following: null, error: String(e).slice(0, 80) }), { headers: CORS }); }
+  }
   const raw = (u.searchParams.get('p') || '').split(',').filter(Boolean).slice(0, 40);
   const people: any[] = [];
   for (const e of raw) {
