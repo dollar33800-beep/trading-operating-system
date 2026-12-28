@@ -187,7 +187,10 @@ function paintD(){if(!dx)return;dx.setTransform(st.d,0,0,st.d,0,0);dx.clearRect(
 /* ---------------- chart rendering ---------------- */
 const TH={black:{bg:'#0f1a17',grid:'rgba(220,235,215,.07)',txt:'#cfe0cc',up:'#34e0a1',dn:'#ff6b6b',ink:'#eef2ea'},white:{bg:'#f4f1e8',grid:'rgba(40,50,60,.09)',txt:'#4a5568',up:'#0f9d6b',dn:'#d64550',ink:'#1c2330'}};
 const COLS={g:'#34e0a1',r:'#ff6b6b',b:'#5ec8ff',y:'#ffd54a',p:'#c9a0ff'};const colr=c=>COLS[c]||c||'#ffd54a';
-function lay(){const bt=$('.bot',root),tp=$('.top',root);const top=(tp?tp.offsetHeight:50)+6,bot=H-(bt?bt.offsetHeight:190)-10;return{l:10,r:W-58,t:top,b:Math.max(top+120,bot)};}
+function lay(){const bt=$('.bot',root),tp=$('.top',root);const top=(tp?tp.offsetHeight:50)+6,bot=H-(bt?bt.offsetHeight:190)-10,rs=st.anns.some(a=>a.k==='rsi');return{l:10,r:W-58,t:top,b:Math.max(top+120,bot-(rs?84:0)),pane:rs?bot:0};}
+function smaArr(cs,n){const o=[];for(let i=0;i<cs.length;i++){if(i<n-1){o.push(null);continue;}let s=0;for(let j=i-n+1;j<=i;j++)s+=cs[j].c;o.push(s/n);}return o;}
+function emaArr(cs,n){const o=[],k=2/(n+1);let e=null;for(let i=0;i<cs.length;i++){e=e==null?cs[i].c:cs[i].c*k+e*(1-k);o.push(i<n-1?null:e);}return o;}
+function rsiArr(cs,n){n=n||14;const o=[];let ag=0,al=0;for(let i=0;i<cs.length;i++){if(i===0){o.push(null);continue;}const d=cs[i].c-cs[i-1].c,g=Math.max(0,d),l=Math.max(0,-d);if(i<=n){ag+=g/n;al+=l/n;o.push(i===n?(al===0?100:100-100/(1+ag/al)):null);}else{ag=(ag*(n-1)+g)/n;al=(al*(n-1)+l)/n;o.push(al===0?100:100-100/(1+ag/al));}}return o;}
 function fmt(p){return Math.abs(p)>=1000?p.toFixed(1):Math.abs(p)>=100?p.toFixed(2):Math.abs(p)>=10?p.toFixed(2):p.toFixed(3);}
 function cand(i){if(i<st.shown)return st.cands[i];if(st.fc&&st.fc.i===i)return st.fc.cur;return null;}
 function render(ts){raf=requestAnimationFrame(render);if(!st.open)return;const dt=Math.min(60,ts-(last||ts));last=ts;if(!st.paused){st.clock+=dt;tickForm(dt);}
@@ -221,8 +224,14 @@ function render(ts){raf=requestAnimationFrame(render);if(!st.open)return;const d
     else if(a.k==='text'){lab(a.label,X(a.i),Y(a.p),'center');}
     else if(a.k==='hl'){const x1=X(a.i1)-cw/2,x2=X(a.i2)+cw/2;cx.globalAlpha=(.1+.06*Math.sin(st.clock/260))*p;cx.fillRect(x1,L.t,x2-x1,L.b-L.t);cx.globalAlpha=1;lab(a.label,(x1+x2)/2,L.t+12,'center');}
     else if(a.k==='fib'){const hi2=Math.max(a.p1,a.p2),lo2=Math.min(a.p1,a.p2),up=a.p2>a.p1,x0=X(a.i1);[0,.236,.382,.5,.618,.786,1].forEach(r=>{const pr=up?a.p2-r*(a.p2-a.p1):a.p2+r*(a.p1-a.p2),y=Y(pr);cx.globalAlpha=.85*p;cx.setLineDash([5,4]);cx.beginPath();cx.moveTo(x0,y);cx.lineTo(L.r,y);cx.stroke();cx.setLineDash([]);cx.globalAlpha=1;lab((r*100).toFixed(1)+'%',L.r-4,y-8,'right');});}
+    else if(a.k==='ma'){const arr=a.ema?emaArr(st.cands,a.n):smaArr(st.cands,a.n),m=Math.max(0,st.shown-1);cx.globalAlpha=p;cx.beginPath();let f=false,lx=0,ly=0;for(let i=0;i<=m;i++){if(arr[i]==null)continue;const x=X(i),y=Y(arr[i]);if(!f){cx.moveTo(x,y);f=true;}else cx.lineTo(x,y);lx=x;ly=y;}cx.stroke();cx.globalAlpha=1;if(f)lab(a.label||('MA '+a.n),Math.min(lx,L.r-60),ly-10,'left');}
+    else if(a.k==='bb'){const arr=smaArr(st.cands,20),m=Math.max(0,st.shown-1),up=[],dn=[];for(let i=0;i<st.cands.length;i++){if(arr[i]==null){up.push(null);dn.push(null);continue;}let v=0;for(let j=i-19;j<=i;j++)v+=Math.pow(st.cands[j].c-arr[i],2);const sd=Math.sqrt(v/20);up.push(arr[i]+2*sd);dn.push(arr[i]-2*sd);}
+      cx.globalAlpha=p;[up,arr,dn].forEach((s,k)=>{cx.setLineDash(k===1?[4,4]:[]);cx.beginPath();let f=false;for(let i=0;i<=m;i++){if(s[i]==null)continue;if(!f){cx.moveTo(X(i),Y(s[i]));f=true;}else cx.lineTo(X(i),Y(s[i]));}cx.stroke();});cx.setLineDash([]);cx.globalAlpha=1;lab('Bollinger Bands',L.l+6,L.t+26);}
+    else if(a.k==='rsi'){}
     else if(a.k==='ohlc'){const c=st.cands[a.i];if(!c)continue;const x=X(a.i)+bw/2+6;[['Open',c.o],['High',c.h],['Low',c.l],['Close',c.c]].forEach(([n,v],k)=>{const y=Y(v);cx.globalAlpha=p;cx.beginPath();cx.moveTo(X(a.i)+bw/2,y);cx.lineTo(x+22,y);cx.stroke();cx.globalAlpha=1;lab(n,x+26,y+((n==='Close'&&c.c<c.o)||(n==='Open'&&c.c>=c.o)?7:-7));});}}
   cx.restore();
+  if(L.pane){const y0=L.b+14,y1=L.pane,rs=rsiArr(st.cands,14),m=Math.max(0,st.shown-1),R=v=>y1-(v/100)*(y1-y0);cx.strokeStyle=T.grid;cx.lineWidth=1;cx.setLineDash([3,4]);[30,70].forEach(v=>{cx.beginPath();cx.moveTo(L.l,R(v));cx.lineTo(L.r,R(v));cx.stroke();});cx.setLineDash([]);cx.fillStyle=T.txt;cx.font='11px ui-monospace,monospace';cx.textAlign='left';cx.fillText('RSI 14',L.l+4,y0+6);cx.fillText('70',L.r+5,R(70));cx.fillText('30',L.r+5,R(30));
+    const ra=st.anns.find(a=>a.k==='rsi'),pp=ra?Math.min(1,(st.clock-ra.born)/520):1;cx.strokeStyle=colr('p');cx.lineWidth=2;cx.globalAlpha=pp;cx.beginPath();let f=false;for(let i=0;i<=m;i++){if(rs[i]==null)continue;if(!f){cx.moveTo(X(i),R(rs[i]));f=true;}else cx.lineTo(X(i),R(rs[i]));}cx.stroke();cx.globalAlpha=1;}
   if(!st.cands.length){cx.fillStyle=T.txt;cx.textAlign='center';cx.font='600 15px system-ui';cx.fillText('Class shuru ho rahi hai…',W/2,H/2);}
   cx.textAlign='left';
 }
@@ -234,15 +243,16 @@ function tickForm(dt){const f=st.fc;if(!f)return;f.t=Math.min(1,f.t+dt/f.dur);le
   const c=f.cur;c.c=p;c.h=Math.max(c.h,p);c.l=Math.min(c.l,p);if(f.t>=1){const r=st.cands[f.i];f.cur.h=r.h;f.cur.l=r.l;f.cur.c=r.c;st.fc=null;st.shown=f.i+1;f.done();}}
 /* ---------------- speech + scene engine ---------------- */
 const V=()=>window.__rxVoice;let spGen=0;
-function speak(t){const my=++spGen;setCap(t);if(!t)return Promise.resolve();root.classList.add('talk');const done=()=>{if(my===spGen)root.classList.remove('talk');};
-  const v=V();if(v&&v.speakAny)return v.speakAny(t).then(done);return sleep(Math.max(1500,t.length*55)).then(done);}
+function speak(t,sp){const my=++spGen;setCap(t);if(!t)return Promise.resolve();root.classList.add('talk');const done=()=>{if(my===spGen)root.classList.remove('talk');};
+  const v=V();if(v&&v.speakAny)return v.speakAny(sp||t,{rate:.84,pitch:1.02,gap:260}).then(done);return sleep(Math.max(1500,t.length*70)).then(done);}
+async function speakLines(arr){for(const l of arr){await speak(l);await sleep(180);}}
 function spPause(on){const v=V();if(v&&v.pauseAny)v.pauseAny(on);else try{on?speechSynthesis.pause():speechSynthesis.resume();}catch(e){}}
 function stopSpeak(){spGen++;root.classList.remove('talk');const v=V();if(v&&v.stopSpeakAny)v.stopSpeakAny();else try{speechSynthesis.cancel();}catch(e){}}
 function setCap(t){const c=$('#clsCap');if(c)c.textContent=t;}
 async function gate(my){while(st.paused&&my===st.run)await sleep(90);}
 const api=()=>({n:()=>st.cands.length,i:t=>st.scene.idx[t],hi:t=>st.cands[typeof t==='string'?st.scene.idx[t]:t].h,lo:t=>st.cands[typeof t==='string'?st.scene.idx[t]:t].l,o:t=>st.cands[typeof t==='string'?st.scene.idx[t]:t].o,c:t=>st.cands[typeof t==='string'?st.scene.idx[t]:t].c,
   zone:(lo,hi,col,label,i0)=>add({k:'zone',lo,hi,col,label,i0}),hline:(p,col,label,i0)=>add({k:'hline',p,col,label,i0,lo:p,hi:p}),tline:(i1,p1,i2,p2,col,label)=>add({k:'tline',i1,p1,i2,p2,col,label,lo:Math.min(p1,p2),hi:Math.max(p1,p2)}),seg:(i1,p1,i2,p2,col,label)=>add({k:'seg',i1,p1,i2,p2,col,label,lo:Math.min(p1,p2),hi:Math.max(p1,p2)}),
-  box:(i1,i2,lo,hi,col,label)=>add({k:'box',i1,i2,lo,hi,col,label}),mark:(i,dir,label,col)=>add({k:'mark',i,dir,label,col}),dot:(i,p,col,label)=>add({k:'dot',i,p,col,label,lo:p,hi:p}),text:(i,p,label,col)=>add({k:'text',i,p,label,col,lo:p,hi:p}),hl:(i1,i2,col,label)=>add({k:'hl',i1,i2,col,label}),fib:(i1,p1,i2,p2)=>add({k:'fib',i1,p1,i2,p2,col:'y',lo:Math.min(p1,p2),hi:Math.max(p1,p2)}),ohlc:i=>add({k:'ohlc',i,col:'y'}),clear:()=>{st.anns=[];}});
+  box:(i1,i2,lo,hi,col,label)=>add({k:'box',i1,i2,lo,hi,col,label}),mark:(i,dir,label,col)=>add({k:'mark',i,dir,label,col}),dot:(i,p,col,label)=>add({k:'dot',i,p,col,label,lo:p,hi:p}),text:(i,p,label,col)=>add({k:'text',i,p,label,col,lo:p,hi:p}),hl:(i1,i2,col,label)=>add({k:'hl',i1,i2,col,label}),fib:(i1,p1,i2,p2)=>add({k:'fib',i1,p1,i2,p2,col:'y',lo:Math.min(p1,p2),hi:Math.max(p1,p2)}),ohlc:i=>add({k:'ohlc',i,col:'y'}),ma:(n,col,label,ema)=>add({k:'ma',n,col,label,ema}),bb:()=>add({k:'bb',n:20,col:'b'}),rsi:()=>add({k:'rsi',col:'p'}),clear:()=>{st.anns=[];}});
 function add(a){a.born=st.clock;st.anns.push(a);}
 async function runScene(sc,from){const my=++st.run;stopSpeak();st.scene=sc;st.cands=sc.candles;st.shown=0;st.fc=null;st.anns=[];st.hi=null;st.paused=false;$('#clsP').textContent='Pause';st.askWait=false;
   $('#clsT').textContent=sc.title;$('#clsB').textContent=sc.badge||(sc.real?'':'Teaching example: yahan ki prices banai hui hain, real market nahi.');hideAct();
@@ -258,9 +268,63 @@ function endScene(sc){st.askWait=true;const q=sc.ask||'Samajh aaya? Koi sawal ho
   const real=!sc.real&&sc.key&&window.__rxLearn&&window.__rxLearn.realKind&&window.__rxLearn.realKind(sc.key);
   speak(q+(n?' Ya bolo aage, to main agla topic dikhaungi.':'')+(real?' Chaho to isi ko real chart par bhi dikha sakti hu.':''));
   act([['Samajh aaya, aage','next',1],['Dobara dikhao','replay'],['Dheere dikhao','slow'],['Samajh nahi aaya','confuse'],...(real?[['Real chart par dikhao','real']]:[])]);}
-const nextKey=()=>{if(st.mode!=='syl')return null;const k=SYLLABUS[st.pos+1];return k||null;};
+const nextKey=()=>{if(st.mode!=='syl'||!st.syl)return null;return st.syl[st.pos+1]||null;};
 function act(list){const a=$('#clsAct');a.innerHTML=list.map(([t,k,p])=>`<button data-a="${k}" class="${p?'pri':''}">${t}</button>`).join('');}
 function hideAct(){const a=$('#clsAct');if(a)a.innerHTML='';}
+
+/* ---------------- AI-made scenes for any topic (candles + drawing steps made by the teacher AI, animated here) ---------------- */
+const num=v=>typeof v==='number'&&isFinite(v);
+function fromSpec(sp,title){const cs=[],idx={};let p=num(+sp.start)&&+sp.start>0?+sp.start:100;
+  for(const it of(sp.candles||[])){if(cs.length>=70)break;
+    if(it&&it.to!=null&&num(+it.to)){const to=Math.max(1,+it.to),n=Math.max(1,Math.min(24,Math.round(+it.n||4))),step=(to-p)/n,sz=Math.max(.15,Math.abs(to-p)/n*.7);let prev=p;for(let j=1;j<=n&&cs.length<70;j++){const tg=j===n?to:p+step*j+(rnd()-.5)*Math.abs(step)*.9,o=prev,cl=tg,h=Math.max(o,cl)+.1+rnd()*sz*.6,l=Math.min(o,cl)-.1-rnd()*sz*.6;cs.push({o,h,l,c:cl});prev=cl;}p=to;}
+    else if(it&&num(+it.o)&&num(+it.c)){const o=+it.o,cl=+it.c,h=Math.max(num(+it.h)?+it.h:0,o,cl),l=Math.min(num(+it.l)?+it.l:1e9,o,cl);cs.push({o,h,l,c:cl});p=cl;}
+    else continue;
+    if(it.tag)idx[String(it.tag).slice(0,12)]=cs.length-1;}
+  if(cs.length<3)throw new Error('few candles');
+  const ix=t=>t==null?null:(idx[t]!=null?idx[t]:(Number.isInteger(+t)&&+t>=0&&+t<cs.length?+t:null));
+  const val=(at,v)=>{if(num(+v)&&v!==''&&v!==null)return +v;const c=cs[ix(at)];if(!c)return null;const m={high:'h',low:'l',open:'o',close:'c'}[v];return m?c[m]:c.c;};
+  const COL=c=>['g','r','b','y','p'].includes(c)?c:'y',lb=s=>String(s==null?'':s).slice(0,34);
+  const mk=o=>{if(!o||typeof o!=='object')return null;const a=ix(o.at),a2=ix(o.at2),col=COL(o.col),label=lb(o.label);
+    switch(o.op){
+      case'hline':{const v=val(o.at,o.p);return num(v)?S=>S.hline(v,col,label):null;}
+      case'zone':return num(+o.lo)&&num(+o.hi)?S=>S.zone(Math.min(+o.lo,+o.hi),Math.max(+o.lo,+o.hi),col,label,a):null;
+      case'mark':return a!=null?S=>S.mark(a,o.dir==='down'?'down':'up',label,col):null;
+      case'dot':{const v=val(o.at,o.p);return a!=null&&num(v)?S=>S.dot(a,v,col,label):null;}
+      case'tline':case'seg':{const v1=val(o.at,o.p),v2=val(o.at2,o.p2);if(a==null||a2==null||!num(v1)||!num(v2))return null;return o.op==='tline'?S=>S.tline(a,v1,a2,v2,col,label):S=>S.seg(a,v1,a2,v2,col,label);}
+      case'box':{if(a==null)return null;const b2=a2==null?a:a2,sl=cs.slice(Math.min(a,b2),Math.max(a,b2)+1);const lo=num(+o.lo)?+o.lo:Math.min(...sl.map(x=>x.l)),hi=num(+o.hi)?+o.hi:Math.max(...sl.map(x=>x.h));return S=>S.box(Math.min(a,b2),Math.max(a,b2),lo,hi,col,label);}
+      case'text':{const v=val(o.at,o.p);return a!=null&&num(v)?S=>S.text(a,v,label,col):null;}
+      case'hl':return a!=null&&a2!=null?S=>S.hl(Math.min(a,a2),Math.max(a,a2),col,label):null;
+      case'fib':{const v1=val(o.at,o.p),v2=val(o.at2,o.p2);return a!=null&&a2!=null&&num(v1)&&num(v2)?S=>S.fib(a,v1,a2,v2):null;}
+      case'ma':return S=>S.ma(Math.max(2,Math.min(60,Math.round(+o.n||20))),col==='y'?'b':col,label,!!o.ema);
+      case'bb':return S=>S.bb();
+      case'rsi':return cs.length>=20?S=>S.rsi():null;}
+    return null;};
+  const beats=[];let tot=0;
+  for(const b of(sp.beats||[]).slice(0,10)){let to=b.to==='end'||b.to==null?'end':(ix(b.to)!=null?ix(b.to)+1:(num(+b.to)?Math.max(0,Math.min(cs.length,Math.round(+b.to))):'end'));
+    const ops=[];for(const o of(b.ops||[]).slice(0,8)){if(tot>=16)break;const f=mk(o);if(f){ops.push(f);tot++;}}
+    const say=String(b.say||'').replace(/[\u0000-\u001f]/g,' ').slice(0,420);if(!say&&!ops.length)continue;beats.push({to,say,ops});}
+  if(!beats.length)throw new Error('no beats');
+  beats[beats.length-1].to='end';
+  return{title:String(sp.title||title||'Live lesson').slice(0,60),candles:cs,idx,beats,ask:String(sp.ask||'').slice(0,200)||'Samajh aaya? Koi sawal ho to pucho.',real:false,gen:true};}
+const SCK='rxSc2:';
+function cacheGet(t){try{const j=JSON.parse(localStorage.getItem(SCK+t.toLowerCase().trim())||'null');return j;}catch(e){return null;}}
+function cacheSet(t,spec){try{const k=SCK+t.toLowerCase().trim();localStorage.setItem(k,JSON.stringify(spec));let ix=JSON.parse(localStorage.getItem('rxSc2idx')||'[]').filter(x=>x!==k);ix.push(k);while(ix.length>24)localStorage.removeItem(ix.shift());localStorage.setItem('rxSc2idx',JSON.stringify(ix));}catch(e){}}
+const pre={};
+async function getSpec(t){const c=cacheGet(t);if(c)return c;if(pre[t])return pre[t];const L=window.__rxLearn;if(!L||!L.sceneSpec)throw new Error('no teacher');const pr=L.sceneSpec(t).then(s=>{cacheSet(t,s);return s;});pre[t]=pr;pr.catch(()=>{delete pre[t];});return pr;}
+function prefetch(){const n=nextKey();if(n&&!(n.key&&SC[n.key])&&!cacheGet(n.title)&&!pre[n.title])getSpec(n.title).catch(()=>{});}
+async function genTopic(title,o){o=o||{};open();const my=++st.run;stopSpeak();hideAct();st.paused=false;st.scene={title,key:'gen:'+title,candles:[],idx:{},beats:[]};st.cands=[];st.shown=0;st.fc=null;st.anns=[];st.hi=null;st.lastTopic=title;st.strokes=[];paintD();
+  $('#clsT').textContent=title;$('#clsB').textContent='Ruoxi is topic ka live chart taiyaar kar rahi hai…';
+  if(!o.silent)speak('Ek second, main '+title+' ka live chart taiyaar karti hu.');else setCap('Live chart taiyaar ho raha hai…');
+  let sc=null;try{sc=fromSpec(await getSpec(title),title);}catch(e){sc=null;}
+  if(my!==st.run)return;
+  if(!sc){stopSpeak();const L=window.__rxLearn;await speak('Abhi is topic ka live chart nahi ban paya. Main isse shabdon me samjhati hu.');let r=null;try{r=await L.ask('Mujhe '+title+' sikhao',null);}catch(e){}if(my!==st.run)return;await speak(r&&r.say?r.say:'Thodi der baad dobara try karo, main phir se live chart banaungi.');if(my!==st.run)return;act([['Dobara koshish karo','retry:'+title],...(nextKey()?[['Agla topic','next']]:[])]);return;}
+  st.speed=1;runScene({...sc,key:'gen:'+title});prefetch();}
+const itemKey=it=>it&&it.key&&SC[it.key]?it.key:null;
+function playItem(it){if(!it)return;const k=itemKey(it);if(k){st.speed=1;st.lastTopic=k;st.strokes=[];paintD();open();runScene({...SC[k],key:k});prefetch();}else genTopic(it.title,{silent:true});}
+function buildSyl(){const L=window.__rxLearn,items=[{title:SC.candle_anatomy.title,key:'candle_anatomy'}],used=new Set(['candle_anatomy']);
+  if(L&&L.MODS)for(const m of L.MODS)for(const l of m.l){const b=l.board||l[1],ti=l.t||l[0];if(!ti||b==='candle_anatomy')continue;let key=null;if(b&&SC[b]&&!used.has(b)){key=b;used.add(b);}items.push({title:ti,key,mod:m.t});}
+  else for(const k of SYLLABUS.slice(1))items.push({title:SC[k].title,key:k});
+  return items;}
 /* ---------------- controls ---------------- */
 async function onClick(e){const b=e.target.closest('button,[data-c]');if(!b)return;const id=b.id;
   if(b.dataset.c){st.col=b.dataset.c;st.era=false;return;}
@@ -274,28 +338,36 @@ function save(){const c=document.createElement('canvas');c.width=cv.width;c.heig
 function replay(sp){if(!st.scene)return;st.speed=sp||1;runScene(st.scene);}
 async function action(k){if(k==='next'){try{const L=window.__rxLearn;if(L&&L.done&&st.scene&&st.scene.key)L.done(st.scene.key);}catch(e){}gotoNext();}else if(k==='replay')replay(1);else if(k==='slow')replay(.55);
   else if(k==='restart')study();else if(k==='confuse')confused();else if(k==='real'){const L=window.__rxLearn;if(L&&L.playReal)L.playReal(st.scene.key);}}
-function gotoNext(){const n=nextKey();if(n){st.pos++;play(n,{keep:1});}else{stopSpeak();speak('Ye is sequence ka aakhri topic tha. Ab tum kuch bhi pooch sakte ho, ya koi topic bolo, jaise Fibonacci ya order block.');act([['Dobara shuru se','restart']]);}}
+function gotoNext(){const n=nextKey();if(n){st.pos++;playItem(n);}else{stopSpeak();speak('Ye is sequence ka aakhri topic tha. Ab tum kuch bhi pooch sakte ho, ya koi topic bolo, jaise Fibonacci ya order block.');act([['Dobara shuru se','restart']]);}}
 
 
-/* ---------------- motivation proverbs (Japanese / Chinese), a different one each time ---------------- */
+/* ---------------- motivation: a different Japanese / Chinese proverb + story every time ---------------- */
+/* [script, roman, reading for the Hindi voice (Devanagari, approximate), language, meaning, lines (7-8)] */
 const QT=[
-['ja','塵も積もれば山となる','Japani','Chhoti chhoti cheezein roz judti rahein to ek din pahaad ban jaati hain. Yahi roz ek percent behtar hone ka asli matlab hai: aaj thoda, kal thoda, aur ek din bada fark.'],
-['zh','千里之行，始于足下','Chini','Hazaar meel ka safar bhi pehle ek kadam se shuru hota hai. Trading bhi ek ek candle samajhne se aati hai, ghabrao mat.'],
-['ja','七転び八起き','Japani','Saat baar gir jao to aath baar uth jao. Samajh na aana haar nahi hai, seekhne ka hissa hai.'],
-['zh','水滴石穿','Chini','Paani ki boondein lagatar girti rahein to patthar me bhi chhed kar deti hain. Roz thoda padhoge to mushkil topic bhi aasan ho jayega.'],
-['ja','継続は力なり','Japani','Lagatar karte rehna hi sabse badi taakat hai. Roz thoda abhyas, bina ruke.'],
-['zh','熟能生巧','Chini','Baar baar karne se kala aati hai. Ek baar aur dekhte hain, is baar aur aasaan tareeke se.'],
-['ja','急がば回れ','Japani','Jaldi ho to bhi seedha raasta nahi, sahi raasta chuno. Dheere aur pakka seekhna, jaldi aur adhoora seekhne se behtar hai.'],
-['zh','不怕慢，就怕站','Chini','Dheere chalna dikkat nahi, ruk jaana dikkat hai. Tum ruke nahi ho, bas ek step aur.'],
-['ja','雨降って地固まる','Japani','Baarish ke baad zameen aur mazboot ho jaati hai. Mushkil ke baad samajh bhi pakki ho jaati hai.'],
-['zh','失败是成功之母','Chini','Galti aur haar hi safalta ki maa hain. Jo cheez abhi nahi samajh aayi, wahi kal tumhari sabse badi taakat banegi.'],
-['ja','石の上にも三年','Japani','Patthar par bhi teen saal baithne se wo garam ho jaata hai. Sabr rakho, natija zaroor aata hai.'],
-['zh','活到老，学到老','Chini','Jab tak jeeyo tab tak seekho. Seekhne ki koi umar ya jaldi nahi hoti.'],
-['ja','初心忘るべからず','Japani','Shuruaat ka jazba kabhi mat bhoolo. Har expert kabhi na kabhi bilkul naya tha.'],
-['ja','猿も木から落ちる','Japani','Bandar bhi ped se gir jaata hai. Sabse achhe log bhi galti karte hain, isliye ghabrao mat.']];
+['塵も積もれば山となる','Chiri mo tsumoreba yama to naru','चिरी मो त्सुमोरेबा यामा तो नारु','Japani','Chhoti chhoti cheezein judte judte pahaad ban jaati hain.',[
+'Roz sirf ek percent behtar hone ki baat chhoti lagti hai.','Par ganit dekho. Roz ek percent behtar hote ho, to ek saal me lagbhag adtees guna behtar ho jaate ho.','Ye kahavat yahi sikhati hai.','Ek candle samajhna chhota kaam lagta hai.','Par roz ek candle, ek pattern, ek galti se seekh, ye sab judkar ek din tumhe bada trader banata hai.','Aaj ka din chhota lag sakta hai.','Magar jo roz thoda karta hai, wo ek din sabko peeche chhod deta hai.','Isliye ghabrao mat. Ek kadam aur, ek candle aur. Tum theek raste par ho.']],
+['七転び八起き','Nana korobi, ya oki','नाना कोरोबी, या ओकी','Japani','Saat baar giro to aath baar utho.',[
+'Japan me Daruma naam ki ek gudiya hoti hai, jiska neeche ka hissa gol aur bhaari hota hai.','Tum use kitni bhi baar dhakka do, wo gir kar phir seedhi khadi ho jaati hai.','Ye gudiya Bodhidharma naam ke Zen guru ki yaad se judi maani jaati hai.','Kaha jaata hai ki unhone bahut saalon tak dhairya se dhyaan lagaya.','Japan me log nayi shuruaat par Daruma kharidte hain, aur ek aankh me rang bharkar ek sankalp lete hain.','Jab sankalp poora ho jaata hai, tab doosri aankh bhi bhar di jaati hai.','Seekh ye hai ki girna haar nahi hai. Gir kar na uthna haar hai.','Aaj ek concept samajh nahi aaya, to koi baat nahi. Hum phir uthenge aur phir seekhenge.']],
+['愚公移山','Yu Gong yi shan','यू गोंग यी शान','Chini','Yu Gong ne pahaad hataya.',[
+'Ye China ki sabse mashhoor kahaniyon me se ek hai.','Yu Gong naam ke ek boodhe aadmi ka ghar do bade pahaadon ke peeche tha, aur raasta bahut lamba tha.','Usne apne bete aur pote ke saath milkar pahaad ki mitti tokariyon me bhar bharkar door pheknna shuru kiya.','Gaon ka ek samajhdaar aadmi hans pada aur bola, tum to boodhe ho, ye kaam kabhi poora nahi hoga.','Yu Gong ne shaanti se kaha, main nahi rahunga to mere bete rahenge, phir unke bete rahenge. Par pahaad to badhta nahi.','Kahani kehti hai ki uski lagan dekhkar devta bhi prabhavit hue, aur unhone pahaad hata diye.','Seekh ye hai ki bada kaam bhi roz ki chhoti mehnat se poora hota hai.','Trading seekhna bhi ek pahaad hai, aur hum use tokri tokri hataenge.']],
+['失敗は成功のもと','Shippai wa seiko no moto','शिप्पाई वा सेइको नो मोतो','Japani','Galti hi safalta ki jad hai.',[
+'Kaha jaata hai ki Thomas Edison ne bijli ka bulb banane me hazaaron koshishein kin.','Ek patrakaar ne unse poochha, kya aapko itni baar fail hone par bura nahi laga.','Edison ne kaha, maine fail nahi kiya, maine hazaar tareeke seekhe jo kaam nahi karte.','Sachchai ye hai ki alag alag kitabon me ginti alag milti hai, par seekh wahi rehti hai.','Har galat koshish ek raasta band karti hai aur sahi raasta saaf karti hai.','Trading me bhi galti se seekhne wala hi aage badhta hai.','Isliye jab kuch samajh na aaye, to ise haar mat maano.','Ye bas wo ek tareeka hai jo abhi kaam nahi kiya, aur hum doosra tareeka dekhte hain.']],
+['千里の道も一歩から','Senri no michi mo ippo kara','सेन्री नो मिची मो इप्पो कारा','Japani','Hazaar meel ka safar bhi ek kadam se shuru hota hai.',[
+'Ye soch China ke daarshanik Laozi se aayi, aur Japan me bhi bahut maani jaati hai.','Jab koi bahut bada lakshya dekhta hai, to pehle dar jaata hai.','Par safar kabhi poora ek saath nahi hota.','Wo ek ek kadam se hota hai.','Tumhara kadam aaj ye ek concept hai.','Ise samajh lo, phir agla, phir agla.','Kuch hi dinon me tum peeche mudkar dekhoge ki kitna aage aa gaye.']],
+['継続は力なり','Keizoku wa chikara nari','केइज़ोकु वा चिकारा नारी','Japani','Lagatar karte rehna hi sabse badi taakat hai.',[
+'Japan me ye kahavat bachche bachche ko sikhayi jaati hai.','Talent shuru me kaam aata hai, par aage ki daud lagatar abhyas jeet-ta hai.','Jo roz thoda padhta hai, wo hafte me bahut aage nikal jaata hai.','Trading me bhi wahi jeet-ta hai jo bina ruke seekhta hai.','Roz chhota abhyas, roz chhota review.','Aaj thoda dheere ho to chalega, par rukna nahi hai.','Tum roz aate rahoge to main roz sikhati rahungi.']],
+['水滴石穿','Shui di shi chuan','शुइ दी शी छुआन','Chini','Paani ki boondein patthar me chhed kar deti hain.',[
+'Ye Chini kahavat bahut purani hai.','Ek boond paani ka koi asar nahi dikhta.','Par wahi boond saalon tak ek hi jagah girti rahe, to kathor patthar me bhi chhed kar deti hai.','Boond me taakat nahi hoti, uska lagatar girna taakat hai.','Mushkil topic bhi isi tarah dheere dheere khulta hai.','Aaj tumne ek boond daali, kal doosri daalenge.','Ek din ye patthar bhi tumhare liye raasta ban jayega.']],
+['初心忘るべからず','Shoshin wasuru bekarazu','शोशिन वासुरु बेकारज़ु','Japani','Shuruaat ka jazba kabhi mat bhoolo.',[
+'Ye baat Zeami Motokiyo naam ke Japani natak kalakar se jodi jaati hai.','Iska matlab hai ki shuruaat ka seekhne wala dil hamesha saath rakho.','Shuru me hum har cheez par sawal poochte hain, aur wahi sawal hamein tez seekhate hain.','Jo khud ko sab kuch jaanne wala maan leta hai, wo seekhna band kar deta hai.','Isliye sawal poochne se kabhi mat sharmao.','Jitna aasan sawal, utna pakki neev.','Tum jo bhi puchhna chaho, main sabr se samjhaungi.']],
+['千里之行，始于足下','Qian li zhi xing, shi yu zu xia','छ्येन ली ज़ी शिंग, शी यू ज़ू शिया','Chini','Hazaar meel ka safar pair ke neeche ke kadam se shuru hota hai.',[
+'Ye Laozi ki mashhoor baat hai, jo Dao De Jing me milti hai.','Kisi bhi bade kaam ki shuruaat bahut chhoti hoti hai.','Aaj tum thak gaye ho, ya confuse ho, ye bhi us safar ka ek hissa hai.','Safar me rukna theek hai, par wapas lautna zaroori nahi.','Thoda saans lo, phir ek kadam.','Main yahi hoon, tumhare saath chalungi.','Chalo, ek baar aur dekhte hain, is baar aur dheere.']]];
 let qi=-1;try{qi=parseInt(localStorage.getItem('rxQI')||'-1',10);}catch(e){}
 function nextQuote(){qi=(qi+1)%QT.length;try{localStorage.setItem('rxQI',String(qi));}catch(e){}return QT[qi];}
-async function motivate(){const q=nextQuote();setCap(q[1]);await speak(q[1]);await sleep(250);await speak('Ye '+q[2]+' kahavat hai. '+q[3]);}
+async function motivate(){const q=nextQuote();
+  await speak(q[0]+'\n'+q[1],q[2]);await sleep(500);
+  await speak('Ye '+q[3]+' kahavat hai. Iska matlab: '+q[4]);await sleep(400);
+  await speakLines(q[5]);}
 async function confused(){const L=window.__rxLearn;st.paused=false;const my=++st.run;stopSpeak();hideAct();try{await motivate();}catch(e){}if(my!==st.run)return;if(L&&L.explainAgain){setCap('Ruoxi simple tarike se soch rahi hai…');const t=await L.explainAgain(st.scene);if(my!==st.run)return;await speak(t);}if(my!==st.run)return;replay(.55);}
 function input(){const i=$('#clsIn'),t=(i.value||'').trim();if(!t)return;i.value='';handleInput(t);}
 async function handleInput(t){const lo=t.toLowerCase();
@@ -303,6 +375,8 @@ async function handleInput(t){const lo=t.toLowerCase();
   if(/^(aage|next|agla|chalo|haan|ha|yes|ok|theek|samajh aa gaya|samajh aaya)\b/.test(lo)&&st.askWait){gotoNext();return;}
   if(/(dobara|replay|phir se|once more)/.test(lo)){replay(1);return;}if(/(dheere|slow)/.test(lo)){replay(.55);return;}
   if(/^(ruko|pause|stop$|ek minute)/.test(lo)){st.paused=true;$('#clsP').textContent='Play';spPause(true);return;}if(/^(chalo|resume|play|continue)/.test(lo)&&st.paused){st.paused=false;$('#clsP').textContent='Pause';spPause(false);return;}
+  {const L0=window.__rxLearn;if(/((trading|market|stock|share market).{0,25}(study|padh|sikh|seekh|learn)|(study|padhai|padhna).{0,25}(trading|market))/i.test(t)){study();return;}
+   if(/(sikhao|sikha do|sikhna|seekhna|samjhao|samjha do|dikhao|padhao|teach|show me|explain|shuru|start|kya hota|kya hoti|kya hai|what is|what are|batao|bata do|सिखाओ|समझाओ|दिखाओ|बताओ|क्या है|क्या होता|क्या होती)/i.test(t)&&!/\b(isko|ise|iska|isme|yahi|yahin|is candle|is chart|is scene|yeh wala|ye wala)\b/i.test(t)&&L0&&L0.topicOf){const tp=L0.topicOf(t);if(tp){if(tp.key&&SC[tp.key]){st.mode='one';play(tp.key);}else playTopic(tp.title);return;}}}
   stopSpeak();const wasPaused=st.paused;st.paused=true;hideAct();setCap('Ruoxi soch rahi hai…');
   const L=window.__rxLearn;let ans='Abhi teacher AI se baat nahi ho pa rahi.';let board=null;try{if(L&&L.ask){const r=await L.ask(t,st.scene);ans=r.say;board=r.board;}}catch(e){ans='Teacher abhi busy hai, thodi der baad pucho.';}
   st.paused=wasPaused;await speak(ans);
@@ -311,12 +385,13 @@ function mic(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition
   if(rec){try{rec.stop();}catch(e){}return;}stopSpeak();st.paused=true;$('#clsP').textContent='Play';const m=$('#clsMic');m.textContent='Sun rahi hu…';m.classList.add('pri');rec=new SR();rec.lang=(window.__rxLangPref||'hi-IN');rec.interimResults=false;rec.maxAlternatives=1;let got='';
   rec.onresult=e=>{got=(e.results[0]&&e.results[0][0]&&e.results[0][0].transcript)||'';};rec.onerror=()=>{};rec.onend=()=>{rec=null;m.textContent='Mic';m.classList.remove('pri');st.paused=false;$('#clsP').textContent='Pause';if(got){const fx=window.__rxAPI&&window.__rxAPI.fix?window.__rxAPI.fix(got):got;handleInput(fx);}};try{rec.start();}catch(e){rec=null;m.textContent='Mic';}}
 /* act buttons that carry topic keys */
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#clsAct [data-a^="topic:"]');if(b){st.mode='one';play(b.dataset.a.slice(6));}});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#clsAct [data-a^="topic:"],#clsAct [data-a^="retry:"]');if(b){const a=b.dataset.a;if(a.startsWith('retry:'))genTopic(a.slice(6));else{st.mode='one';play(a.slice(6));}}});
 /* ---------------- public API ---------------- */
 function open(){build();if(!st.open){try{const v=V();if(v&&v.state&&v.state()!=='off')v.close();}catch(e){}st.open=true;root.classList.add('on');root.classList.toggle('white',st.theme==='white');size();last=0;if(!raf)raf=requestAnimationFrame(render);}}
 function close(){if(!root)return;st.run++;stopSpeak();st.open=false;root.classList.remove('on');cancelAnimationFrame(raf);raf=0;if(rec){try{rec.abort();}catch(e){}rec=null;}}
 function play(key,o){o=o||{};const sc=SC[key];if(!sc)return false;open();if(!o.keep){st.mode=o.mode||'one';st.pos=Math.max(0,SYLLABUS.indexOf(key));}else{st.pos=Math.max(0,SYLLABUS.indexOf(key));}st.speed=1;st.lastTopic=key;st.strokes=[];paintD();runScene({...sc,key});return true;}
 function playScene(sc){open();st.mode='one';st.speed=1;runScene(sc);}
-function study(){st.mode='syl';st.pos=0;open();st.strokes=[];paintD();const sc={...SC[SYLLABUS[0]],key:SYLLABUS[0]};const first={to:0,say:'Chalo, aaj hum trading ek ek step karke seekhte hain. Main tumhe live candles bana ke dikhaungi aur saath me samjhaungi. Tum beech me kabhi bhi kuch bhi pooch sakte ho. Sabse pehle dekhte hain ki ek candle kya hoti hai.'};runScene({...sc,beats:[first,...sc.beats]});}
-window.__rxClass={play,playScene,study,open,close,isOpen:()=>st.open,has:k=>!!SC[k],title:k=>SC[k]&&SC[k].title,topics:()=>Object.keys(SC),syllabus:SYLLABUS,state:st,ask:handleInput,speakCap:setCap};
+function study(){st.mode='syl';st.syl=buildSyl();st.pos=0;open();st.strokes=[];paintD();const sc={...SC.candle_anatomy,key:'candle_anatomy'};const first={to:0,say:'Chalo, aaj hum trading ek ek step karke seekhte hain. Main tumhe live candles bana ke dikhaungi aur saath me samjhaungi. Tum beech me kabhi bhi kuch bhi pooch sakte ho, ya koi bhi topic bol sakte ho, jaise liquidity ya RSI. Sabse pehle dekhte hain ki ek candle kya hoti hai.'};runScene({...sc,beats:[first,...sc.beats]});prefetch();}
+function playTopic(title){st.mode='one';genTopic(String(title).slice(0,200));}
+window.__rxClass={play,playScene,study,playTopic,open,close,isOpen:()=>st.open,has:k=>!!SC[k],title:k=>SC[k]&&SC[k].title,topics:()=>Object.keys(SC),syllabus:SYLLABUS,state:st,ask:handleInput,speakCap:setCap};
 })();
