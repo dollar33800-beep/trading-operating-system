@@ -3723,7 +3723,7 @@ Christian Stocker|Chancellor of Austria|AT||3|EUR|`;
   addEventListener('keydown',e=>{if(e.key==='Escape')closeProf();});
   function paintProf(){const m=BYID[pfId];if(!m)return;const el=pfEl(),h=hue(m.name),P=PR[pfId]||{};
     const all=build().filter(p=>p.pid===pfId).sort((a,b)=>b.ts-a.ts),hi=all.filter(p=>p.lvl!=='low'),L=pfTab==='hi'?hi:all;
-    const stat=(v,lab,sub)=>`<div class="pf-st"><b>${v}</b><span>${lab}</span>${sub?`<small>${E(sub)}</small>`:''}</div>`;
+    const stat=(v,lab)=>`<div class="pf-st"><b>${v}</b><span>${lab}</span></div>`;
     let fol='—',folS='',fng='—',fngS='';
     if(P.followers&&P.followers.n!=null){fol=kfmt(P.followers.n);folS=P.followers.src;}
     else if(P.xfollowers&&P.xfollowers.n!=null){fol='~'+kfmt(P.xfollowers.n);folS='X, as of '+mshort(P.xfollowers.asOf)+' (Wikidata)';}
@@ -3744,8 +3744,8 @@ Christian Stocker|Chancellor of Austria|AT||3|EUR|`;
       <h2>${E(m.name)}${tickSvg(m)}</h2>${m.x?`<p class="pf-h">@${E(m.x)}</p>`:''}
       <p class="pf-bio">${E(m.role)} ${flag(m.cc)}${P.bio?'<br>'+E(P.bio):''}</p>
       <p class="pf-meta">${m.tags.length?`<span>📈 Moves ${E(m.tags.slice(0,4).join(' · '))}</span>`:''}${P.joined?`<span>🗓 Joined ${E(mon(P.joined))}</span>`:''}${m.x?`<a href="https://x.com/${E(m.x)}" target="_blank" rel="noopener noreferrer">🔗 x.com/${E(m.x)}</a>`:''}</p>
-      <div class="pf-sts">${stat(fng,'Following',fngS)}${stat(fol,'Followers',folS)}</div>
-      <p class="pf-note">${loadingP?'Loading profile numbers…':'Numbers come from open public sources. X gives no free live counts, so "—" means unknown, and "~" means an older snapshot, not today\'s number.'}</p></div>
+      <div class="pf-sts">${stat(fng,'Following')}${stat(fol,'Followers')}</div>
+      </div>
      <div class="pf-tabs"><button data-pft="posts" class="${pfTab==='posts'?'on':''}">Posts</button><button data-pft="hi" class="${pfTab==='hi'?'on':''}">Market-moving${hi.length?' ('+hi.length+')':''}</button></div>
      <div class="pf-list">${L.length?L.map(row).join(''):`<div class="pf-empty">${St.loaded[pfId]?(pfTab==='hi'?'No market-moving statements in the last 48 hours.':'No recent public statements found in the last 48 hours.'):'Loading posts…'}</div>`}</div>`;}
   let timer=0;
@@ -4284,15 +4284,15 @@ Christian Stocker|Chancellor of Austria|AT||3|EUR|`;
 <script src="tiktok.js"></script>
 <script src="reels.js"></script>
 <script src="strategylab.js"></script>
-<script src="ruoxi-engine.js?v=20261229a"></script>
-<script src="ruoxi-manual.js?v=20261229a"></script>
-<script src="ruoxi.js?v=20261229a"></script>
-<script src="ruoxi-site.js?v=20261229a"></script>
-<script src="ruoxi-board.js?v=20261229a"></script>
-<script src="ruoxi-chart.js?v=20261229a"></script>
-<script src="ruoxi-class.js?v=20261229a"></script>
-<script src="ruoxi-learn.js?v=20261229a"></script>
-<script src="ruoxi-dev.js?v=20261229a"></script>
-<script src="ruoxi-voice.js?v=20261229a"></script>
+<script src="ruoxi-engine.js?v=20261229b"></script>
+<script src="ruoxi-manual.js?v=20261229b"></script>
+<script src="ruoxi.js?v=20261229b"></script>
+<script src="ruoxi-site.js?v=20261229b"></script>
+<script src="ruoxi-board.js?v=20261229b"></script>
+<script src="ruoxi-chart.js?v=20261229b"></script>
+<script src="ruoxi-class.js?v=20261229b"></script>
+<script src="ruoxi-learn.js?v=20261229b"></script>
+<script src="ruoxi-dev.js?v=20261229b"></script>
+<script src="ruoxi-voice.js?v=20261229b"></script>
 </body>
 </html>
