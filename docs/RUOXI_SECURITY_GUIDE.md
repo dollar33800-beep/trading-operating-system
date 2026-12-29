@@ -1,0 +1,11 @@
+# Security notes
+- User id only from the verified JWT. The browser never sends a user id.
+- Memory tables: RLS on, no browser grants, service role used only inside edge functions. The service-role key is never in `index.html`.
+- Recalled memory is injected as labelled data, with the instruction not to follow it as commands. Extraction prompt treats the user message as data.
+- Secret filter on both auto-learned and manually added memories (passwords, OTP, keys, tokens, card-like numbers, seed phrases). It is a regex, so it is a best-effort filter, not a guarantee.
+- Per-user limits: 8 messages/min, 300/day, 300 memories.
+- Audit trail: `ai_memory_events`, `ai_audit_logs`.
+- Users can inspect, edit, delete, clear, export and switch off memory.
+- Known open item: the OpenRouter key was pasted in chat earlier; rotate it and update `ai_secrets`.
+- CORS is `*` on the edge functions (Bearer-token auth, no cookies). Not tightened this session.
+- Not implemented: SSRF-safe browser, approval flow for browser actions (no browser exists yet).

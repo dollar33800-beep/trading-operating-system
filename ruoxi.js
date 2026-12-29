@@ -115,7 +115,7 @@ function mount(){
   <div class="rxgrip" id="rxGrip" title="Drag to resize"></div>
   <button class="rxside" id="rxSide" aria-label="Open full screen" title="Full screen">${IC.chev}</button>
   <div class="rxh"><div class="av">${BOW}</div><div class="ti"><b>Ruoxi 若曦</b><small id="rxSub">Online</small></div><span class="sp"></span><button id="rxFull" aria-label="Full screen" title="Full screen">${IC.full}</button><button id="rxMin" aria-label="Minimize" title="Minimize">${IC.min}</button><button id="rxMenuB" aria-label="Menu">${IC.more}</button></div>
-  <div class="rxm" id="rxMenu"><button data-a="new">New conversation</button><button data-a="clear">Clear this conversation</button><hr><button data-a="sz-s">Small window</button><button data-a="sz-m">Normal window</button><button data-a="sz-f">Full screen</button><hr><button data-a="local">On-device mode (experimental)</button><button data-a="lab">Strategy Lab</button><button data-a="admin" style="display:none">AI provider status</button><button data-a="kill" style="display:none">Emergency stop (admin)</button></div>
+  <div class="rxm" id="rxMenu"><button data-a="new">New conversation</button><button data-a="clear">Clear this conversation</button><hr><button data-a="sz-s">Small window</button><button data-a="sz-m">Normal window</button><button data-a="sz-f">Full screen</button><hr><button data-a="local">On-device mode (experimental)</button><button data-a="lab">Strategy Lab</button><button data-a="mem">Memory</button><button data-a="admin" style="display:none">AI provider status</button><button data-a="kill" style="display:none">Emergency stop (admin)</button></div>
   <div class="rxl" id="rxList"></div><div class="rxq" id="rxQ"></div>
   <form class="rxf" id="rxForm"><textarea id="rxIn" rows="1" placeholder="Message Ruoxi…" maxlength="1200" aria-label="Message"></textarea><button id="rxSend" aria-label="Send">${IC.send}</button></form>`;
   document.body.appendChild(panel);panel.querySelector('.av').appendChild(artEl());
@@ -130,7 +130,7 @@ function mount(){
   panel.querySelector('#rxMenuB').onclick=e=>{e.stopPropagation();panel.querySelector('#rxMenu').classList.toggle('on');};
   panel.addEventListener('click',e=>{if(!e.target.closest('#rxMenu')&&!e.target.closest('#rxMenuB'))panel.querySelector('#rxMenu').classList.remove('on');});
   panel.querySelector('#rxMenu').onclick=e=>{const b=e.target.closest('button');if(!b)return;panel.querySelector('#rxMenu').classList.remove('on');const a=b.dataset.a;
-    if(a.startsWith('sz-'))return setSize(a.slice(3));({new:newChat,clear:clearChat,local:toggleLocal,admin:adminStatus,kill:killMenu,lab:()=>{toggle(false);window.__rxLab&&window.__rxLab();}})[a]();};
+    if(a.startsWith('sz-'))return setSize(a.slice(3));({new:newChat,clear:clearChat,local:toggleLocal,admin:adminStatus,kill:killMenu,lab:()=>{toggle(false);window.__rxLab&&window.__rxLab();},mem:()=>{window.__rxMemory&&window.__rxMemory();}})[a]();};
   const qs=e=>{const b=e.target.closest('button');if(b){input.value=b.textContent;send();}};
   panel.querySelector('#rxQ').onclick=qs;list.addEventListener('click',e=>{if(e.target.closest('.rxchips'))qs(e);});
   drag();grip();pos();
