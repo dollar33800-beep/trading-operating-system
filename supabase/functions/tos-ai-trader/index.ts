@@ -159,6 +159,9 @@ async function save(S:any,ver:any){const{trades,dec,strat,...core}=S;const ts=ne
 function logDec(S:any,o:any){o.ts=Date.now();S.dec.unshift(o);if(S.dec.length>300)S.dec.pop();}
 function pushEv(S:any,e:any){e.n=++S.evn;e.ts=Date.now();S.ev.unshift(e);if(S.ev.length>10)S.ev.pop();}
 const avoid=(S:any,k:string)=>{S.avoid=S.avoid||{};S.avoid[k]=(S.avoid[k]||0)+1;};
+/* filter evidence: every candidate trade (allowed or rejected) is stored so the tos-filter-eval function can later simulate what would have happened */
+let SIGS:any[]=[];
+const sigRow=(sym:string,P:any,ix:number,b:any,decision:string,filter:string,rg:string,cx:any)=>({bar_t:P.t[ix],sym,side:b.side,strategy:b.id,decision,filter,entry:b.entry,sl:b.sl,tp:b.tp,rr:+(+b.rr).toFixed(3),regime:String(rg||'').split(' / ')[0],session:sessOf(P.t[ix]),ctx:cx});
 function equity(S:any){let eq=S.cash;for(const p of S.pos){const px=S.px[p.sym]||p.entry;eq+=p.entry*p.qty+(px-p.entry)*p.qty*p.side;}return eq;}
 function closePos(S:any,p:any,price:number,reason:string,ts:number,slip:boolean){
   if(slip)price=price*(1-p.side*SLIP);
@@ -206,16 +209,16 @@ function riskCheck(S:any,sym:string,side:number,now:number){const rk=S.rk,eq=equ
   if(sym!=='PAXGUSDT'&&S.pos.filter((p:any)=>p.side===side&&p.sym!=='PAXGUSDT').length>=3)return 'Correlation limit: 3 crypto trades already open in the same direction';
   if(MAJ.includes(sym)&&S.pos.filter((p:any)=>p.side===side&&MAJ.includes(p.sym)).length>=2)return 'Correlation limit: 2 major coins already open in the same direction';
   return null;}
-function openPos(S:any,sym:string,c:any,a:number,rg:string,now:number,cx:any){const side=c.side,mid=S.px[sym];if(!mid)return;const px=mid*(1+side*SLIP),base={sym,side,st:c.name,sc:c.score,rg};
-  if(Math.abs(px-c.entry)>.5*a||(side>0?px>=c.tp||px<=c.sl:px<=c.tp||px>=c.sl)){logDec(S,{...base,v:'S',r:['Price already ran away from the setup, skipped']});return;}
-  const sd=Math.abs(px-c.sl),rr=Math.abs(c.tp-px)/sd;if(rr<Math.max(1.4,c.rr*.8)){logDec(S,{...base,v:'S',r:['Reward/risk after the live entry price is only '+rr.toFixed(2)+', skipped']});return;}
+function openPos(S:any,sym:string,c:any,a:number,rg:string,now:number,cx:any){const side=c.side,mid=S.px[sym];if(!mid)return false;const px=mid*(1+side*SLIP),base={sym,side,st:c.name,sc:c.score,rg};
+  if(Math.abs(px-c.entry)>.5*a||(side>0?px>=c.tp||px<=c.sl:px<=c.tp||px>=c.sl)){logDec(S,{...base,v:'S',r:['Price already ran away from the setup, skipped']});return false;}
+  const sd=Math.abs(px-c.sl),rr=Math.abs(c.tp-px)/sd;if(rr<Math.max(1.4,c.rr*.8)){logDec(S,{...base,v:'S',r:['Reward/risk after the live entry price is only '+rr.toFixed(2)+', skipped']});return false;}
   const rm=riskMult(S);const eq=equity(S);let qty=eq*RISK*rm/sd,size=qty*px;const cap=Math.min(eq*NOTIONAL,S.cash/(1+FEE)*.999);if(size>cap){size=cap;qty=size/px;}
-  if(size<10){logDec(S,{...base,v:'S',r:['Not enough free cash for a position']});return;}
+  if(size<10){logDec(S,{...base,v:'S',r:['Not enough free cash for a position']});return false;}
   const fee=size*FEE;S.cash-=size+fee;
   const p={id:S.nid++,sym,side,qty,qty0:qty,entry:px,sl:c.sl,tp:c.tp,fee,opened:now,chk:now,sid:c.id,strategy:c.name,trader:c.trader,concepts:c.concepts,why:c.note,also:c.also||[],score:c.score,rr:+rr.toFixed(2),p:+c.p.toFixed(3),ev:+c.ev.toFixed(2),r0:sd,atr0:a,risk:qty*sd,partial:false,peak:px,pnlAcc:0,feeAcc:0,regime:rg,ctx:{...(cx||{}),rm:+rm.toFixed(2)}};
   S.pos.push(p);S.rk.today++;
   logDec(S,{...base,v:'T',r:[c.note].concat(c.also&&c.also.length?['Also agreed: '+c.also.join(', ')]:[]).concat(rm<1?['Position size reduced to '+Math.round(rm*100)+'% after recent losses']:[]),p:p.p,ev:p.ev,rr:p.rr});
-  pushEv(S,{k:'open',sym,side,strategy:c.name,trader:c.trader,why:c.note});}
+  pushEv(S,{k:'open',sym,side,strategy:c.name,trader:c.trader,why:c.note});return true;}
 /* admin-approved strategy versions (tighten-only filters). Empty by default = engine unchanged. */
 let OVR:any={};
 const sessOf=(t:number)=>{const h=new Date(t).getUTCHours();return h<7?'asia':h<13?'london':h<21?'newyork':'late';};
@@ -250,9 +253,10 @@ async function scan(S:any,now:number,MC:any){
       if(d.best){const b=d.best,ix=P.n-1,A=P.atr[ix],ext=Math.abs(P.c[ix]-P.e21[ix])/A,rng=(P.h[ix]-P.l[ix])/A;
         const cx={ext:+ext.toFixed(2),rng:+rng.toFixed(2),rsi:Math.round(P.rsi[ix]),adx:Math.round(P.adx[ix]),hr:new Date(P.t[ix]).getUTCHours(),btc1h:MC?+(MC.ch1h*100).toFixed(2):null};
         const base={sym,v:'S',side:b.side,st:b.name,sc:b.score,rg};
-        if(b.type!=='meanrev'&&(ext>CHASE.ext||rng>CHASE.rng)){avoid(S,'chasing');logDec(S,{...base,r:['Overextended entry skipped (price is '+ext.toFixed(1)+' ATR from EMA21, signal candle '+rng.toFixed(1)+' ATR). Chasing is the main cause of instant stop-outs.']});return;}
-        if(MC&&MC.shock&&sym!=='PAXGUSDT'&&b.side===-MC.shock){avoid(S,'btc_shock');logDec(S,{...base,r:['BTC moved '+(MC.ch1h*100).toFixed(2)+'% in the last hour against this trade, waiting for the market to settle']});return;}
-        const rc=riskCheck(S,sym,b.side,now);if(rc){logDec(S,{...base,r:[rc]});return;}openPos(S,sym,b,A,rg,now,cx);return;}
+        if(b.type!=='meanrev'&&(ext>CHASE.ext||rng>CHASE.rng)){avoid(S,'chasing');SIGS.push(sigRow(sym,P,ix,b,'rejected','anti_chase',rg,cx));logDec(S,{...base,r:['Overextended entry skipped (price is '+ext.toFixed(1)+' ATR from EMA21, signal candle '+rng.toFixed(1)+' ATR). Chasing is the main cause of instant stop-outs.']});return;}
+        if(MC&&MC.shock&&sym!=='PAXGUSDT'&&b.side===-MC.shock){avoid(S,'btc_shock');SIGS.push(sigRow(sym,P,ix,b,'rejected','btc_shock',rg,cx));logDec(S,{...base,r:['BTC moved '+(MC.ch1h*100).toFixed(2)+'% in the last hour against this trade, waiting for the market to settle']});return;}
+        const rc=riskCheck(S,sym,b.side,now);if(rc){SIGS.push(sigRow(sym,P,ix,b,'rejected',/ paused:/.test(rc)?'coin_gate':'risk_limits',rg,cx));logDec(S,{...base,r:[rc]});return;}
+        const opened=openPos(S,sym,b,A,rg,now,cx);SIGS.push(sigRow(sym,P,ix,b,opened?'allowed':'rejected',opened?'none':'late_entry',rg,cx));return;}
       if(near)logDec(S,{sym,v:'S',side:near.side,st:near.name,sc:near.score,rg,r:near.why.slice(0,3)});else if(d.note)logDec(S,{sym,v:'S',rg,r:[d.note]});
     }catch(e){}
   }));}
@@ -271,7 +275,7 @@ function lesson(S:any,now:number){const tr=(S.trades||[]).filter((t:any)=>t.clos
 Deno.serve(async()=>{
   const now=Date.now(),json=(o:any,c=200)=>new Response(JSON.stringify(o),{status:c,headers:{'content-type':'application/json'}});
   try{
-    const{S,ver}=await load(now);
+    SIGS=[];const{S,ver}=await load(now);
     if(now-S.lastRun<25000)return json({skipped:true});
     try{const{data:ov}=await sb.rpc('strategy_active_overrides');OVR=ov&&typeof ov==='object'?ov:{};}catch(_){OVR={};}
     const prices=await jget('/api/v3/ticker/price?symbols='+encodeURIComponent(JSON.stringify(SYMS)));for(const x of prices)S.px[x.symbol]=+x.price;
@@ -282,6 +286,7 @@ Deno.serve(async()=>{
     S.eq=equity(S);S.lastRun=now;S.err=null;
     if(!S.curve.length||now-S.curve[S.curve.length-1][0]>=6e5){S.curve.push([now,Math.round(S.eq*100)/100]);if(S.curve.length>300)S.curve.shift();}
     const ok=await save(S,ver);
+    if(ok&&SIGS.length){try{await sb.from('filter_signals').upsert(SIGS,{onConflict:'sym,bar_t,strategy,decision,filter',ignoreDuplicates:true});}catch(_){}}
     return json({ok,eq:S.eq,pos:S.pos.length,trades:S.stats.n});
   }catch(e){return json({error:String(e)},500);}
 });

@@ -2319,7 +2319,7 @@ const Local=(()=>{
     const L=d.list,tn=L.reduce((t,x)=>t+x.live.n,0),tw=L.reduce((t,x)=>t+x.live.w,0),tp=L.reduce((t,x)=>t+x.live.pnl,0);
     let h=tiles([['AI trades',tn],['Win rate',pc1(tw,tn)],['Net profit',sg(tp),cl(tp)]]);
     h+=`<div class="tcg">`+L.map(x=>`<div class="tc"><div class="tc1"><span class="coin" style="font-size:13px">${esc2(x.name)}</span><b class="amt ${cl(x.live.pnl)}" style="font-size:14px">${x.live.n?sg(x.live.pnl):'—'}</b></div><div class="tc3" style="margin-top:2px">${esc2(x.trader)} · ${esc2(x.type)}</div><div class="tc2"><span><i>Trades</i>${x.live.n}</span><span><i>Win rate</i>${pc1(x.live.w,x.live.n)}</span><span><i>Avg R</i>${x.live.n?sR(x.live.avgR):'—'}</span><span><i>Profit factor</i>${x.live.n?rf(x.live.pf):'—'}</span></div></div>`).join('')+`</div><div class="tk-f">Win rate on a few trades means little. Wait for 30+ trades per strategy. R = profit in units of risk taken.</div>`;
-    return h+optView()+lesView();}
+    return h+optView()+lesView()+fltView();}
   const SLB={asia:'Asia',london:'London',newyork:'New York',late:'Late'};
   function optView(){
     const o=st.opt;if(!o)return `<div class="tc" style="margin-top:12px"><div class="tc3">AI Optimizer loading…</div></div>`;
@@ -2335,7 +2335,18 @@ const Local=(()=>{
       ${o.is_admin?`<button class="btn" data-opt="toggle" style="margin-top:10px">${o.enabled?'Switch off':'Switch on'}</button> <button class="btn" data-opt="run" style="margin-top:10px">Run now</button>`:''}</div>`;}
   const optCall=b=>{const A=window.__rxAPI;if(!A||!A.fn)return Promise.reject();return A.fn('ruoxi-optimizer',b).then(r=>r.json());};
   const loadLes=()=>{try{return fetch(SUPABASE_URL+'/rest/v1/tos_ai_state?select=data&id=eq.1',{headers:{apikey:SUPABASE_ANON_KEY,authorization:'Bearer '+SUPABASE_ANON_KEY}}).then(r=>r.ok?r.json():[]).then(j=>{const d=j[0]&&j[0].data;if(d){st.les=d.lessons||[];st.mkt=d.mkt||null;st.avoid=d.avoid||{};}}).catch(()=>{});}catch(e){return Promise.resolve();}};
-  const loadOpt=()=>Promise.all([optCall({action:'status'}).catch(()=>null),loadLes()]).then(([r])=>{if(r&&!r.error)st.opt=r;if(st.tab==='strat')render();}).catch(()=>{});
+  const loadFlt=()=>{try{return fetch(SUPABASE_URL+'/functions/v1/tos-filter-eval',{method:'POST',headers:{'content-type':'application/json',apikey:SUPABASE_ANON_KEY,authorization:'Bearer '+SUPABASE_ANON_KEY},body:JSON.stringify({action:'report'})}).then(r=>r.ok?r.json():null).then(j=>{if(j&&!j.error)st.flt=j;}).catch(()=>{});}catch(e){return Promise.resolve();}};
+  function fltView(){const f=st.flt;if(!f)return `<div style="margin-top:14px"><div class="tc1"><b>Filter performance</b></div><div class="tc3">Loading…</div></div>`;
+    const A=f.allowed||{},VL={helped:'helped',hurt:'hurt',inconclusive:'inconclusive',collecting:'collecting data'},NM={anti_chase:'Anti-chase',btc_shock:'BTC shock',coin_gate:'Coin gate',risk_limits:'Risk limits',late_entry:'Late entry'};
+    const rows=(f.filters||[]).map(x=>`<div class="tc"><div class="tc1"><span class="coin" style="font-size:13px">${esc2(NM[x.filter]||x.filter)}</span><span class="chip ${x.verdict.label==='helped'?'up':x.verdict.label==='hurt'?'dn':''}">${esc2(VL[x.verdict.label]||x.verdict.label)}</span></div>
+      <div class="tc3">Rejected ${x.signals_rejected} · checked ${x.resolved} · still pending ${x.pending}</div>
+      ${x.resolved?`<div class="tc3">Of the checked ones, ${x.winners_rejected} would have won and ${x.losers_avoided} would have lost. Net effect of rejecting them: <b>${x.r_avoided>0?'+':''}${x.r_avoided}R</b> ${x.r_avoided>0?'saved':'given up'}.</div>`:''}
+      <div class="tc3" style="opacity:.75">${esc2(x.verdict.note)}</div></div>`).join('')||'<div class="tc"><div class="tc3">No rejected signals recorded yet. They are stored as the trader sees setups.</div></div>';
+    return `<div style="margin-top:14px"><div class="tc1"><b>Filter performance</b></div>
+      <div class="tc3" style="margin:4px 0 8px">Every setup a filter blocks is replayed on real candles that closed afterwards, to see whether blocking it saved or cost money. A filter only gets a verdict after ${f.min_sample} checked signals. ${esc2(f.method)}</div>
+      <div class="tc"><div class="tc3">Allowed setups checked: ${A.n||0}${A.n?` · win rate ${A.win_rate_pct}% · avg ${A.avg_r}R`:''} · all signals stored: ${f.signals_total} (${f.signals_pending} pending)</div></div>
+      <div class="tcg" style="margin-top:8px">${rows}</div></div>`;}
+  const loadOpt=()=>Promise.all([optCall({action:'status'}).catch(()=>null),loadLes(),loadFlt()]).then(([r])=>{if(r&&!r.error)st.opt=r;if(st.tab==='strat')render();}).catch(()=>{});
   function lesView(){const L=st.les||[],m=st.mkt,av=st.avoid||{},tot=Object.values(av).reduce((a,b)=>a+b,0);
     const mk=m?`<div class="tc"><div class="tc3">Live market check (BTC leads): last 15 min <b>${m.ch15>0?'+':''}${m.ch15}%</b> · last hour <b>${m.ch1h>0?'+':''}${m.ch1h}%</b> · ${m.shock?'sharp move, trades against it are paused':'no shock, entries allowed'}</div></div>`:'';
     const rows=L.slice(0,5).map(x=>`<div class="tc"><div class="tc1"><span class="coin" style="font-size:13px">${esc2(x.day)}</span><b class="amt ${cl(x.net)}" style="font-size:14px">${x.n?sg(x.net):'—'}</b></div><div class="tc3">${x.n} trades · ${x.w} wins · ${x.fast} stopped within 1h</div>${(x.notes||[]).map(n=>`<div class="tc3" style="opacity:.8">• ${esc2(n)}</div>`).join('')}</div>`).join('')||'<div class="tc"><div class="tc3">The first daily lesson is written at 00:00 UTC (05:30 IST) from that day\'s closed trades.</div></div>';

@@ -13,3 +13,6 @@
 | Acceptance TEST 1 (preference recalled in new session) | not yet verified; please try: say "I prefer short Hinglish answers", open a new chat, ask something |
 | Acceptance TESTS 3-10 (agents, browser, knowledge, strict free mode, resume, approvals) | not implemented |
 | Automated test suite in repo | none added (tests above were ad-hoc scripts) |
+
+## Correction (2026-12-29)
+The memory tables were first created without `service_role` table grants, so the memory edge functions could not read or write them (errors were swallowed). Fixed by migration `grant_service_role_new_tables`. After the fix, a service_role insert, vector match, event and settings write succeeded in a rolled-back transaction. Still NOT tested: the full chat flow with a real signed-in user.
