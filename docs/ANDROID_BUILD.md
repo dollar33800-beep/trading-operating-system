@@ -46,8 +46,7 @@ is slightly soft; replace the mipmap PNGs with a higher-res logo for a sharper i
 - **Not tested on a phone or emulator** (the build sandbox has none). Verified only: CI build succeeds,
   APK contains the config, offline page, permissions and icons. Please run the checklist below.
 - Needs internet (live-site wrapper); only the error page is offline.
-- Browser speech recognition (`webkitSpeechRecognition`) does not exist in Android WebView, so
-  Ruoxi's voice-to-text falls back to the site's existing message; no native substitute is implemented.
+- Ruoxi voice uses Android's own SpeechRecognizer and TextToSpeech through a small native plugin (`TosAudioPlugin`, `tos-native.js`), so it can keep working with the app in the background. Needs the Google speech service on the phone. Background listening depends on the phone's battery rules.
 - Blob/data "download" buttons (exports) may not save files: Capacitor's WebView has no download handler. Not implemented.
 - Play Store may reject thin website wrappers; this APK is for direct install.
 
