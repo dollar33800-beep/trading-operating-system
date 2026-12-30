@@ -25,6 +25,7 @@ public class KeepAliveService extends Service {
     public static final String ACTION_STOP = "com.zarvex.tradingos.STOP";
     private static final String CHANNEL = "tos_running";
     private static final int NOTIF_ID = 4101;
+    public static volatile boolean running = false;
     private boolean voice = false;
     private PowerManager.WakeLock wl;
 
@@ -38,6 +39,7 @@ public class KeepAliveService extends Service {
         }
         if (intent != null && intent.hasExtra("voice")) voice = intent.getBooleanExtra("voice", false);
         updateWakeLock();
+        running = true;
         createChannel();
         Intent open = new Intent(this, MainActivity.class)
                 .setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
@@ -91,6 +93,7 @@ public class KeepAliveService extends Service {
 
     @Override
     public void onDestroy() {
+        running = false;
         voice = false;
         updateWakeLock();
         super.onDestroy();

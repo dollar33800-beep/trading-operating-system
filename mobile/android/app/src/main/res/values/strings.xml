@@ -4,4 +4,6 @@
     <string name="title_activity_main">Trading OS</string>
     <string name="package_name">com.zarvex.tradingos</string>
     <string name="custom_url_scheme">com.zarvex.tradingos</string>
+    <string name="accessibility_desc">Lets Ruoxi operate a few apps (WhatsApp, Telegram, Chrome, YouTube, Maps, Gmail, Instagram, Dialer, Settings) only when you give a command. It never runs on its own, never reads passwords or one-time codes, and can be stopped any time with the Stop button.</string>
+    <string name="automation_service_label">Ruoxi Phone Control</string>
 </resources>

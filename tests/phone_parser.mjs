@@ -1,0 +1,23 @@
+// Runs the Ruoxi phone-control command parser (no device needed). Usage: node tests/phone_parser.mjs
+import fs from 'fs';import vm from 'vm';
+const w={};w.window=w;w.document={};w.Capacitor=undefined;
+vm.createContext(w);vm.runInContext(fs.readFileSync(new URL('../ruoxi-phone.js',import.meta.url),'utf8'),w);
+const parse=w.__rxPhone.parse;let fail=0;
+const T=(txt,exp)=>{const a=parse(txt)||{};const got={app:a.app,action:a.action,target:a.target,msg:a.params&&a.params.message,confirm:a.confirm};
+  const ok=Object.keys(exp).every(k=>got[k]===exp[k]);if(!ok){fail++;console.log('FAIL',txt,JSON.stringify(got),'expected',JSON.stringify(exp));}else console.log('ok  ',txt);};
+T('Open WhatsApp',{app:'whatsapp',action:'open_app'});
+T('Send Rahul a message: Hello, how are you?',{app:'whatsapp',action:'send_message',target:'Rahul',msg:'Hello, how are you?',confirm:true});
+T('open WhatsApp and send Rahul a message saying I will arrive in 10 minutes',{app:'whatsapp',action:'send_message',target:'Rahul',msg:'I will arrive in 10 minutes',confirm:true});
+T('Open WhatsApp and search Priya',{app:'whatsapp',action:'search_contact',target:'Priya'});
+T("Write this message to Amit but don't send it: see you soon",{app:'whatsapp',action:'draft_message',target:'Amit',msg:'see you soon'});
+T('Open Chrome and search for Bitcoin price',{app:'chrome',action:'search',target:'Bitcoin price'});
+T('Open YouTube and search for trading tutorials',{app:'youtube',action:'search',target:'trading tutorials'});
+T('Open Google Maps and search for the nearest hospital',{app:'maps',action:'search',target:'the nearest hospital'});
+T('Open Instagram',{app:'instagram',action:'open_app'});
+T('open telegram',{app:'telegram',action:'open_app'});
+T('call Rahul',{app:'dialer',action:'call',target:'Rahul',confirm:true});
+T('scroll down',{action:'scroll'});T('go back',{action:'back'});T('cancel',{action:'cancel'});T('stop',{action:'cancel'});
+T('read the screen',{action:'read_screen',confirm:true});
+T('tap on Settings',{action:'tap',target:'Settings'});
+console.log(parse('what is the weather')===null?'ok   unknown -> null':'FAIL unknown');if(parse('what is the weather')!==null)fail++;
+console.log(fail?fail+' FAILED':'ALL PASSED');process.exit(fail?1:0);
