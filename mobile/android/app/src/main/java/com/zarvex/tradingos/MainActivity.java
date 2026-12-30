@@ -28,6 +28,7 @@ public class MainActivity extends BridgeActivity {
         // Keep the splash on screen until the first page (site or offline error page) has loaded.
         SplashScreen splash = SplashScreen.installSplashScreen(this);
         splash.setKeepOnScreenCondition(() -> !ready);
+        registerPlugin(TosAudioPlugin.class);
         super.onCreate(savedInstanceState);
 
         bridge.addWebViewListener(new WebViewListener() {
