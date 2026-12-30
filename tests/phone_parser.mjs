@@ -19,5 +19,21 @@ T('call Rahul',{app:'dialer',action:'call',target:'Rahul',confirm:true});
 T('scroll down',{action:'scroll'});T('go back',{action:'back'});T('cancel',{action:'cancel'});T('stop',{action:'cancel'});
 T('read the screen',{action:'read_screen',confirm:true});
 T('tap on Settings',{action:'tap',target:'Settings'});
+// Hindi / Hinglish / multi-step
+const plan=w.__rxPhone.plan;
+const TP=(txt,exp)=>{const a=plan(txt);const g=a.map(x=>x.app+':'+x.action+':'+x.target+(x.params.message!==undefined?':'+x.params.message:'')).join(' | ');
+  if(g!==exp){fail++;console.log('FAIL',txt,'\n   got     ',g,'\n   expected',exp);}else console.log('ok  ',txt);};
+TP('मेरा व्हाट्सएप खोलो राजेंद्र को मैसेज करो','whatsapp:send_message:राजेंद्र:');
+TP('WhatsApp kholo','whatsapp:open_app:');
+TP('Rahul ko message bhejo ki main ghar pahunch gaya hoon','whatsapp:send_message:Rahul:main ghar pahunch gaya hoon');
+TP('Chrome open karo aur Bitcoin ki latest price search karo','chrome:search:Bitcoin latest price');
+TP('YouTube par FVG trading tutorial search karo','youtube:search:FVG trading tutorial');
+TP('Rahul ko call karo','dialer:call:Rahul');
+TP('राजेंद्र को कॉल करो','dialer:call:राजेंद्र');
+TP('abhi jo screen khuli hai use samjhao','screen:read_screen:');
+TP('pichhla action cancel karo','ruoxi:cancel:');
+TP('WhatsApp kholo, Rahul ko message bhejo ki main 20 minute late ho jaunga aur phir mujhe Chrome par BTC price search karo','whatsapp:send_message:Rahul:main 20 minute late ho jaunga | chrome:search:BTC price');
+TP('Amit ko message likho ki see you soon lekin mat bhejna','whatsapp:draft_message:Amit:see you soon');
+const tl=w.__rxPhone.nameVariants('राजेंद्र');console.log('variants',tl.join(','));if(!tl.some(x=>x.startsWith('rajendr')||x.startsWith('rajend'))){fail++;console.log('FAIL translit');}
 console.log(parse('what is the weather')===null?'ok   unknown -> null':'FAIL unknown');if(parse('what is the weather')!==null)fail++;
 console.log(fail?fail+' FAILED':'ALL PASSED');process.exit(fail?1:0);

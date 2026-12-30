@@ -11,9 +11,48 @@ const clean=s=>String(s||'').replace(/^[\s"'“”]+|[\s"'“”.]+$/g,'').trim(
 function appOf(t){for(const k in APPS)if(APPS[k].test(t))return k;return null;}
 const mk=(app,action,target,params,risk,confirm)=>({app,action,target:target||'',params:params||{},risk,confirm:!!confirm,status:'planned'});
 
+/* ---- Hindi / Hinglish support ---- */
+const STOP=new Set(('mera meri mere main mujhe mujhko apna apne please plz zara jara ab abhi phir fir aur and then the a an to ko par pe pr on in me mein se ke ka ki '
+ +'open kholo khol karo kar do dena bhejo bhej likho send message msg text whatsapp whats app kholdo chalu '
+ +'मेरा मेरी मेरे मुझे अब अभी फिर और को पर में से के का की खोलो खोल करो कर दो भेजो लिखो मैसेज संदेश व्हाट्सएप वॉट्सऐप').split(/\s+/));
+const SEARCHW=/(search|सर्च|खोजो|खोज|dhundo|dhoondo|khojo)/i;
+const OPENW=/\b(open|launch|start|kholo|khol\s?do|khol|chalu)\b|खोलो|खोल|चालू/i;
+function cleanName(raw){const toks=clean(raw).split(/\s+/).map(x=>x.replace(/[,.;:!?]/g,'')).filter(x=>x&&!STOP.has(x.toLowerCase()));return toks.slice(-2).join(' ');}
+const DEV={'अ':'a','आ':'a','इ':'i','ई':'i','उ':'u','ऊ':'u','ए':'e','ऐ':'ai','ओ':'o','औ':'au','ऋ':'ri','ा':'a','ि':'i','ी':'i','ु':'u','ू':'u','े':'e','ै':'ai','ो':'o','ौ':'au','ं':'n','ँ':'n','ः':'h','्':'',
+ 'क':'k','ख':'kh','ग':'g','घ':'gh','च':'ch','छ':'chh','ज':'j','झ':'jh','ट':'t','ठ':'th','ड':'d','ढ':'dh','ण':'n','त':'t','थ':'th','द':'d','ध':'dh','न':'n','प':'p','फ':'f','ब':'b','भ':'bh','म':'m','य':'y','र':'r','ल':'l','व':'v','श':'sh','ष':'sh','स':'s','ह':'h','ळ':'l'};
+function translit(w){if(!/[\u0900-\u097F]/.test(w))return w;let o='';const a=[...w];
+  for(let i=0;i<a.length;i++){const c=a[i],n=a[i+1],v=DEV[c];if(v===undefined){o+=c;continue;}
+    o+=v;const isCons=/[क-हळ]/.test(c);if(isCons&&n&&!/[ािीुूेैोौंँः्ऀ-ं]/.test(n)&&n!==undefined&&/[क-हळ]/.test(n))o+='a';}
+  return o.replace(/aa+/g,'a');}
+function nameVariants(n){const base=String(n||'').trim();const v=new Set([base]);const l=translit(base).toLowerCase();if(l!==base.toLowerCase()){v.add(l);if(l.length>4)v.add(l.slice(0,-1));if(l.length>5)v.add(l.slice(0,-2));}
+  return [...v].filter(x=>x.length>=2);}
+const MSGW='(?:message|मैसेज|msg|संदेश|text|massage|mesej)';
+function parseHindi(t){let m;
+  if(/(cancel|रद्द|radd|रोक|ruk|band)\b.*|(pichh?la|पिछला).*(cancel|रद्द)/i.test(t)&&/(cancel|रद्द|radd|ruk|रुक|रोक|band|बंद)/i.test(t)&&t.length<40)return mk('ruoxi','cancel','',{},'low',false);
+  const mm=t.match(new RegExp('((?:\\S+\\s+){0,3}\\S+?)\\s+(?:को|ko)\\s+(?:(?:whats\\s?app|व्हाट्सएप|वॉट्सऐप)\\s+(?:par|पर|pe)\\s+)?'+MSGW+'\\s*(.*)$','i'));
+  if(mm){const name=cleanName(mm[1]);if(name){let rest=clean(mm[2]||'');const noSend=/(mat\s+bhej|na\s+bhej|don'?t send|draft|मत\s+भेज)/i.test(rest);
+      rest=rest.replace(/^(?:(?:bhejo|भेजो|bhej do|भेज दो|karo|करो|likho|लिखो|send|do)\s*)+/i,'').replace(/^(?:ki|कि|that|:|-|saying)\s*/i,'');
+      rest=clean(rest.replace(/\s*(?:lekin|but|par)?\s*(?:mat\s+bhej\w*|मत\s+भेज\w*|don'?t send)\s*$/i,''));
+      return mk('whatsapp',noSend?'draft_message':'send_message',name,{message:rest},noSend?'medium':'high',!noSend);}}
+  if((m=t.match(/(.+?)\s+(?:को|ko)\s+(?:call|कॉल|phone|फोन|फ़ोन)(?=\s|$)/i))){const n=cleanName(m[1]);if(n)return mk('dialer','call',n,{},'medium',true);}
+  if(/(स्क्रीन|screen).*(समझा|बता|पढ़|padh|samjha|bata|dikha)|(समझा|बता|पढ़|samjha|bata).*(स्क्रीन|screen)/i.test(t))return mk('screen','read_screen','',{},'medium',true);
+  const a=appOf(t);
+  if(a&&['chrome','youtube','maps'].includes(a)&&SEARCHW.test(t)){
+    let q=t.replace(/[,]/g,' ').replace(APPS[a],' ').replace(SEARCHW,' ').replace(OPENW,' ').replace(/\b(karo|kar|do|par|pe|on|in|me|mein|aur|and|ki|ka|ke|for|mujhe|dikhao|dikha|batao|show|me|please)\b|करो|कर|पर|में|और|की|का|के|मुझे|दिखाओ|बताओ/gi,' ');
+    q=clean(q.replace(/\s+/g,' '));if(q)return mk(a,'search',q,{},'low',false);}
+  return null;}
+
+/* split a spoken request into ordered steps ("X aur phir Y") */
+function split(t){return String(t).split(/\s*(?:,?\s*(?:and then|aur phir|और फिर|phir|फिर|then|uske baad|उसके बाद)\s+)/i).map(clean).filter(Boolean);}
+function plan(text){const parts=split(text);const out=[];
+  for(const p of parts){const a=parse(p);if(a)out.push(a);else if(parts.length>1){/* unknown step: keep the plan honest */ out.push(mk('unknown','unknown',p,{},'low',false));}}
+  /* "open WhatsApp ... message Rahul" is one step: drop a bare open_app that precedes a message to the same app */
+  return out.filter((a,i)=>!(a.action==='open_app'&&out[i+1]&&out[i+1].app===a.app&&/message$/.test(out[i+1].action)));}
+
 /* ---- command -> structured action (rule based, deterministic, testable) ---- */
 function parse(text){
   const t=clean(text);if(!t)return null;
+  {const h=parseHindi(t);if(h)return h;}
   if(/^(cancel|stop|abort|ruk[oa]|band karo|रुको|बंद करो)\b/i.test(t))return mk('ruoxi','cancel','',{},'low',false);
   const noSend=/(don'?t|do not|dont|mat|na)\s+(send|bhej)|\bdraft\b|without sending|but don'?t send|bhejna mat/i.test(t);
   const strip=s=>clean(s.replace(/\s*(,|\.)?\s*(but\s+)?(don'?t|do not|dont)\s+send(\s+it)?\s*$/i,'').replace(/\s*(and\s+)?(don'?t|do not|dont)\s+send(\s+it)?\s*$/i,''));
@@ -43,7 +82,7 @@ function parse(text){
 
 const N=window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform();
 const P=N&&Capacitor.Plugins&&Capacitor.Plugins.TosPhone;
-window.__rxPhone={parse,native:!!P};
+window.__rxPhone={parse,plan,translit,nameVariants,native:!!P};
 if(!P)return;
 
 /* ---------- state ---------- */
@@ -80,65 +119,102 @@ const ERR={not_installed:a=>`${LABEL[a]||a} is not installed on this phone.`,con
 const errText=(r,a)=>(ERR[r.code]?ERR[r.code](a):'Failed: '+r.code+(r.detail?' ('+r.detail+')':''));
 
 /* ---------- execution ---------- */
+const ctx={lastApp:null,lastContact:null,lastAction:null,lastStatus:null,done:[]};
+function showPanel(){try{const A=window.__rxAPI;if(A&&A.open&&!(A.isOpen&&A.isOpen()))A.open(true);}catch(e){}if(ov)ov.hidden=false;renderPerms();}
+function askText(title,hint){return new Promise(res=>{showPanel();conf.innerHTML=`<div class="cb"><div class="ct">${esc(title)}</div><input class="at" type="text" placeholder="${esc(hint||'')}" autocomplete="off">
+  <div class="cbtn"><button class="go">OK</button><button class="no">Cancel</button></div></div>`;conf.hidden=false;const i=conf.querySelector('.at');setTimeout(()=>i.focus(),50);
+  const done=v=>{conf.hidden=true;conf.innerHTML='';res(v);};conf.querySelector('.go').onclick=()=>done(i.value.trim()||null);conf.querySelector('.no').onclick=()=>done(null);i.onkeydown=e=>{if(e.key==='Enter')done(i.value.trim()||null);};conf._abort=()=>done(null);});}
+
 async function pickContact(name,my){
-  log('Searching contacts for "'+name+'"…');
-  const r=await P.findContacts({name,cc:CC()});if(my!==gen)return null;
-  if(!r.ok)throw r;
-  const list=r.contacts||[];
+  if(/^(usko|use|unko|him|her|them|उसको|उसे)$/i.test(name)&&ctx.lastContact){log('Using the contact from before: '+ctx.lastContact.name,'ok');return ctx.lastContact;}
+  const vars=nameVariants(name);log('Searching contacts for "'+name+'"'+(vars.length>1?' (also '+vars.slice(1).join(', ')+')':'')+'…');
+  let list=[];const seen=new Set();
+  for(const v of vars){const r=await P.findContacts({name:v,cc:CC()});if(my!==gen)return null;if(!r.ok)throw r;
+    for(const c of (r.contacts||[])){const k=c.name.toLowerCase()+'|'+c.wa;if(!seen.has(k)){seen.add(k);list.push(c);}}
+    if(list.length)break;}
   if(!list.length)throw {code:'contact_not_found',detail:name};
-  const exact=list.filter(c=>c.name.toLowerCase()===name.toLowerCase());
+  const want=vars.map(v=>v.toLowerCase());const exact=list.filter(c=>want.includes(c.name.toLowerCase()));
   const cand=exact.length?exact:list;
-  if(cand.length===1&&(exact.length===1||list.length===1)){log('Contact identified: '+cand[0].name,'ok');return cand[0];}
-  log(cand.length+' matches. Choose the right one.','warn');
-  const c=await chooser(cand);if(!c)throw {code:'cancelled'};return c;}
+  if(cand.length===1){log('Contact identified: '+cand[0].name,'ok');ctx.lastContact=cand[0];return cand[0];}
+  log(cand.length+' contacts match. Choose the right one.','warn');say(cand.length+' contacts mile hain. Kaun sa?');showPanel();
+  const c=await chooser(cand);if(!c)throw {code:'cancelled'};ctx.lastContact=c;return c;}
 
 async function run(a,my){
   curEl.textContent=LABEL[a.app]||a.app;
   if(a.action==='open_app'){log('Opening '+LABEL[a.app]+'…');const r=await P.openApp({app:a.app});if(!r.ok)throw r;log(LABEL[a.app]+' opened.','ok');return 'opened';}
   if(a.action==='search'){log('Searching "'+a.target+'" in '+LABEL[a.app]+'…');const r=await P.search({app:a.app,query:a.target});if(!r.ok)throw r;log('Results opened in '+LABEL[a.app]+'.','ok');return 'opened';}
   if(a.action==='search_contact'){const c=await pickContact(a.target,my);if(!c)return 'cancelled';log('Opening WhatsApp…');await P.openApp({app:'whatsapp'});log('Opened WhatsApp. Search for '+c.name+' there.','ok');return 'opened';}
-  if(a.action==='call'){const c=await pickContact(a.target,my);if(!c)return 'cancelled';
+  if(a.action==='call'){const c=await pickContact(a.target,my);if(!c)return 'cancelled';showPanel();
     if(!await confirmBox([['Action','Open dialer'],['Contact',c.name],['Number',c.number]],'Open dialer'))throw {code:'cancelled'};
     const r=await P.dial({number:c.number});if(!r.ok)throw r;log('Dialer opened. Press the call button yourself.','ok');return 'dialer_opened';}
-  if(a.action==='read_screen'){if(!await confirmBox([['Action','Read the visible screen text'],['Note','Passwords and codes are skipped']],'Read'))throw {code:'cancelled'};
-    const r=await P.readScreen();if(!r.ok)throw r;log('On screen ('+r.package+'):');(r.texts||[]).slice(0,25).forEach(x=>log('· '+x));return 'read';}
+  if(a.action==='read_screen'){showPanel();if(!await confirmBox([['Action','Read the visible screen text'],['Note','Passwords and codes are skipped']],'Read'))throw {code:'cancelled'};
+    log('Switch to the app you want me to read; reading in 4 seconds…');say('Chaar second mein screen padhungi.');await sleep(4000);
+    const r=await P.readScreen();if(!r.ok)throw r;log('On screen ('+r.package+'):');(r.texts||[]).slice(0,25).forEach(x=>log('· '+x));
+    a.result=(r.texts||[]).slice(0,12).join('. ');return 'read';}
   if(a.action==='scroll'){const r=await P.scroll({dir:a.params.dir});if(!r.ok)throw r;log('Scrolled '+a.params.dir+'.','ok');return 'scrolled';}
   if(a.action==='back'){const r=await P.back();if(!r.ok)throw r;log('Went back.','ok');return 'back';}
-  if(a.action==='tap'){if(!await confirmBox([['Action','Tap on screen'],['Item',a.target]],'Tap'))throw {code:'cancelled'};const r=await P.tap({text:a.target});if(!r.ok)throw r;log('Tapped "'+a.target+'".','ok');return 'tapped';}
+  if(a.action==='tap'){showPanel();if(!await confirmBox([['Action','Tap on screen'],['Item',a.target]],'Tap'))throw {code:'cancelled'};const r=await P.tap({text:a.target});if(!r.ok)throw r;log('Tapped "'+a.target+'".','ok');return 'tapped';}
   if(a.action==='send_message'||a.action==='draft_message'){
     const s=await P.status();if(!s.apps.whatsapp)throw {code:'not_installed',detail:'whatsapp'};
     if(!s.contacts)throw {code:'contacts_permission'};
     const c=await pickContact(a.target,my);if(!c)return 'cancelled';
-    log('Preparing message in WhatsApp…');
-    const d=await P.whatsappDraft({wa:c.wa,name:c.name,message:a.params.message});if(!d.ok)throw d;
-    await sleep(2200);if(my!==gen)throw {code:'cancelled'};
+    let msg=a.params.message;
+    if(!msg){say(c.name+' ko kya message bhejna hai?');msg=await askText('Message to '+c.name,'Type or speak the message');if(!msg)throw {code:'cancelled'};if(my!==gen)throw {code:'cancelled'};}
+    a.params.message=msg;
+    const sendIt=a.action==='send_message';
+    /* Confirm FIRST (while Ruoxi is on screen), then open WhatsApp, verify the chat, and only then tap Send. */
+    showPanel();
+    const ok=await confirmBox([['Recipient',c.name+' ('+c.number+')'],['Application','WhatsApp'],['Message',msg],['Action',sendIt?'Send after verifying the chat':'Only type it (will not send)']],sendIt?'Confirm & Send':'Prepare draft');
+    if(!ok||my!==gen)throw {code:'cancelled'};
+    log('Opening WhatsApp chat with '+c.name+'…');
+    const d=await P.whatsappDraft({wa:c.wa,name:c.name,message:msg});if(!d.ok)throw d;
+    await sleep(2500);if(my!==gen){await P.stop();throw {code:'cancelled'};}
     let chk={};try{chk=await P.whatsappCheck();}catch(e){}
-    const title=chk.title||'';
-    if(chk.accessibility===false)log('Accessibility is off: I cannot verify the chat or tap Send.','warn');
-    else if(title)log('Chat title on screen: '+title,title.toLowerCase().includes(c.name.split(' ')[0].toLowerCase())||title.replace(/\D/g,'').endsWith(c.wa.slice(-8))?'ok':'warn');
-    if(chk.accessibility&&!chk.messageInBox)log('Message box could not be confirmed.','warn');
-    if(a.action==='draft_message'){log('Message prepared in WhatsApp. Not sent.','ok');return 'drafted';}
-    if(!chk.accessibility){log('Message is typed in WhatsApp. Turn on Accessibility to let Ruoxi tap Send, or press Send yourself. Nothing was sent by Ruoxi.','warn');return 'drafted_manual';}
-    const ok=await confirmBox([['Recipient',c.name+' ('+c.number+')'],['Application','WhatsApp'],['Message',a.params.message]],'Confirm & Send');
-    if(!ok||my!==gen){await P.stop();throw {code:'cancelled'};}
-    log('Sending…');const r=await P.whatsappSend({confirmed:true});if(!r.ok)throw r;
+    const title=(chk.title||'').toLowerCase();
+    const first=translit(c.name).toLowerCase().split(/\s+/)[0];
+    const titleOk=title&&(title.includes(first)||title.replace(/\D/g,'').endsWith(c.wa.slice(-8)));
+    if(chk.accessibility===false){log('Accessibility is off: the message is typed in WhatsApp but Ruoxi cannot verify or tap Send. Press Send yourself. Nothing was sent by Ruoxi.','warn');return 'drafted_manual';}
+    if(title)log('Chat title on screen: '+chk.title,titleOk?'ok':'warn');else log('Could not read the chat title.','warn');
+    if(!chk.messageInBox){log('The message is not confirmed in the chat box. Nothing was sent.','err');return 'not_verified';}
+    if(!sendIt){log('Message prepared in WhatsApp. Not sent.','ok');return 'drafted';}
+    if(!titleOk){log('The open chat does not match "'+c.name+'". Nothing was sent. Check WhatsApp.','err');return 'chat_mismatch';}
+    log('Chat verified. Sending…');const r=await P.whatsappSend({confirmed:true});if(!r.ok)throw r;
     log(r.verified?'Send tapped and the message is visible in the chat. (Not a delivery receipt.)':'Send tapped, but I could not see the message in the chat. Please check WhatsApp.',r.verified?'ok':'warn');
     return r.verified?'sent_visible':'sent_unverified';}
+  if(a.action==='unknown')throw {code:'not_understood',detail:a.target};
   throw {code:'unsupported_action',detail:a.action};}
 
-async function exec(text){
-  if(busy){log('Another command is running. Press Stop first.','warn');return;}
-  const a=parse(text);
-  if(!a){log('I did not understand that. Try: "open WhatsApp", "send Rahul a message saying I will be late", "open Chrome and search bitcoin price".','warn');return;}
-  if(a.action==='cancel'){stopAll();return;}
-  busy=true;const my=++gen;logEl.innerHTML='';log('You: '+(a.params.message?text.replace(a.params.message,'…'):text));
-  log('Plan: '+LABEL[a.app]+' → '+a.action+(a.target?' → '+a.target:'')+' (risk '+a.risk+(a.confirm?', needs confirmation':'')+')');
-  let st='failed';
-  try{st=await run(a,my);a.status=st;say(st==='cancelled'?'Cancelled.':'Done.');}
-  catch(e){a.status='failed';const msg=e&&e.code==='contact_not_found'?'Contact "'+e.detail+'" not found.':errText(e||{code:'error'},a.app);log(msg,'err');say(msg);st=(e&&e.code)||'failed';}
-  finally{busy=false;curEl.textContent='—';addHist(a,st);}
-}
+const SAY={opened:'Ho gaya.',sent_visible:'Message bhej diya. Chat mein dikh raha hai. Delivery ki confirmation nahi hai.',sent_unverified:'Send dabaya, par chat mein confirm nahi kar paayi. WhatsApp check kar lijiye.',
+  drafted:'Message likh diya hai, bheja nahi.',drafted_manual:'Message likh diya hai. Send aap dabaiye.',cancelled:'Cancel kar diya.',dialer_opened:'Dialer khol diya.',read:'',scrolled:'Ho gaya.',back:'Ho gaya.',tapped:'Ho gaya.',not_verified:'Message box confirm nahi hua, isliye kuch nahi bheja.',chat_mismatch:'Chat match nahi hui, isliye kuch nahi bheja.'};
+
+/* runs a whole plan, step by step; stops at the first failure/cancel (never assumes an unverified step worked) */
+async function exec(text,quiet){
+  if(busy){log('Another command is running. Press Stop first.','warn');return 'Ek command pehle se chal raha hai.';}
+  const steps=plan(text);
+  if(!steps.length){const m='Samajh nahi aaya. Try: "WhatsApp kholo", "Rahul ko message bhejo ki main late hoon", "Chrome par bitcoin price search karo".';log(m,'warn');return m;}
+  if(steps.length===1&&steps[0].action==='cancel'){stopAll();return 'Cancel kar diya.';}
+  busy=true;const my=++gen;logEl.innerHTML='';
+  log('You: '+text.replace(/(ki|कि|saying|:)\s+.+$/i,'$1 …'));
+  const results=[];
+  for(let i=0;i<steps.length&&my===gen;i++){const a=steps[i];
+    log((steps.length>1?'Step '+(i+1)+'/'+steps.length+': ':'Plan: ')+LABEL[a.app]+' → '+a.action+(a.target?' → '+a.target:'')+' (risk '+a.risk+(a.confirm?', needs confirmation':'')+')');
+    let st;
+    try{st=await run(a,my);a.status=st;ctx.lastApp=a.app;ctx.lastAction=a.action;ctx.lastStatus=st;ctx.done.push({app:a.app,action:a.action,status:st});results.push(SAY[st]||'');
+      if(st==='cancelled'||st==='not_verified'||st==='chat_mismatch'){addHist(a,st);break;}}
+    catch(e){a.status='failed';const msg=e&&e.code==='contact_not_found'?'Contact "'+e.detail+'" nahi mila.':e&&e.code==='not_understood'?'Yeh step samajh nahi aaya: '+e.detail:errText(e||{code:'error'},a.app);
+      log(msg,'err');results.push(msg);st=(e&&e.code)||'failed';addHist(a,st);if(i<steps.length-1)log('Stopping here: later steps depend on this one.','warn');break;}
+    addHist(a,st);}
+  busy=false;curEl.textContent='—';ctx.done=ctx.done.slice(-10);
+  const out=results.filter(Boolean).join(' ')||'Ho gaya.';if(!quiet)say(out);return out;}
 function stopAll(){gen++;busy=false;try{P.stop();}catch(e){}if(conf&&conf._abort)conf._abort();log('Stopped. Nothing is running.','warn');curEl.textContent='—';}
+
+/* ---------- route Ruoxi chat / voice commands to phone control (in the Android app) ---------- */
+const PHONEISH=/(whats\s?app|व्हाट्सएप|वॉट्सऐप|telegram|टेलीग्राम|instagram|इंस्टाग्राम|chrome|क्रोम|gmail|dialer)|(को|ko)\s+(message|मैसेज|msg|संदेश|call|कॉल)|^(call|dial)\s|स्क्रीन.*(समझा|बता)|screen.*(samjha|bata|padh)|^(scroll|go back)\b/i;
+(function hook(){const S=window.__rxSite;if(!S||!S.run||S.__phoneHooked)return;const orig=S.run;S.__phoneHooked=true;
+  S.run=async function(text,opts){try{const t=String(text||'');
+      if(PHONEISH.test(t)){const steps=plan(t);if(steps.length&&steps.some(x=>x.action!=='unknown')){if(opts&&opts.before){try{await opts.before();}catch(e){}}
+        if(!ov||!logEl||!conf)throw 0;const sy=await exec(t,true);return {handled:true,say:sy||'Ho gaya.'};}}}catch(e){}
+    return orig.apply(this,arguments);};})();
 
 /* ---------- UI ---------- */
 const CSS=`#rxp .rxph{position:absolute;inset:0;z-index:62!important;display:flex;flex-direction:column;background:#fff8fd;color:#3a2a5c;border-radius:inherit;overflow:hidden;font-size:13px}

@@ -21,6 +21,14 @@ No AI-generated code or shell command is ever run. The parser only produces a fi
 Not implemented: Telegram/Instagram/Gmail message automation (open only), website→phone remote control (needs a relay;
 a browser cannot control the phone), LLM-based planning (parser is rule-based), contact disambiguation by number beyond the chooser.
 
+## Chat / voice routing (new)
+In the Android app, Ruoxi chat and voice send phone-style commands to Phone Control automatically
+(e.g. "मेरा व्हाट्सएप खोलो राजेंद्र को मैसेज करो", "Rahul ko message bhejo ki main late hoon", "Chrome par bitcoin price search karo").
+Hindi, English and Hinglish are parsed; Devanagari contact names are also searched in Latin spelling (राजेंद्र → rajendr…).
+If the message text is missing Ruoxi asks for it. Several steps in one sentence ("... aur phir Chrome par ...") run in order and stop at the first failure or cancel.
+Confirmation now happens **before** WhatsApp opens; Ruoxi then verifies the chat title and message box and only then taps Send
+(if the chat does not match, nothing is sent).
+
 ## Safety
 - Send only after Confirm, only for a draft < 2 min old, only if WhatsApp is in front and the message is in the box.
 - "Sent" = Send tapped and message visible in the chat. It is never reported as delivered.
@@ -35,7 +43,7 @@ On Android 13+ sideloaded apps: App info → ⋮ → **Allow restricted settings
 Without accessibility Ruoxi still opens WhatsApp with the message typed; you press Send yourself.
 
 ## Test results (honest)
-- `node tests/phone_parser.mjs`: 18/18 command-parsing checks pass (run in the build sandbox).
+- `node tests/phone_parser.mjs`: all command-parsing checks pass, including Hindi/Hinglish and multi-step cases (run in the build sandbox).
 - CI build with the accessibility service + plugin compiles and the APK contains them.
 - **Not run on a device** (no phone/emulator in the sandbox): tests 1–10 of the original list (open apps, contact search,
   duplicate contacts, draft, confirm-send, cancel, denied permissions, stop) are implemented but UNVERIFIED on hardware.
