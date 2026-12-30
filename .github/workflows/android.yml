@@ -1,0 +1,91 @@
+name: Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/android.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Accept Android SDK licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+
+      - name: Install web/Capacitor deps
+        working-directory: mobile
+        run: npm install --no-audit --no-fund
+
+      - name: Capacitor sync
+        working-directory: mobile
+        run: npx cap sync android
+
+      - name: Build debug APK
+        working-directory: mobile/android
+        run: ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tee ../../build-debug.log; test ${PIPESTATUS[0]} -eq 0
+
+      - name: Build signed release APK (only if signing secrets exist)
+        id: rel
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          TOS_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          TOS_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          TOS_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KS_B64" ] || [ -z "$TOS_KEYSTORE_PASSWORD" ] || [ -z "$TOS_KEY_ALIAS" ] || [ -z "$TOS_KEY_PASSWORD" ]; then
+            echo "::notice::Signing secrets not configured - skipping release APK (debug APK still built)."
+            echo "signed=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          export TOS_KEYSTORE_FILE="$RUNNER_TEMP/release.keystore"
+          cd mobile/android && ./gradlew assembleRelease --no-daemon
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Collect APKs
+        run: |
+          mkdir -p out
+          cp mobile/android/app/build/outputs/apk/debug/app-debug.apk out/TradingOS-debug.apk
+          if [ "${{ steps.rel.outputs.signed }}" = "true" ]; then
+            cp mobile/android/app/build/outputs/apk/release/app-release.apk out/TradingOS-release.apk
+          fi
+          cp build-debug.log out/ 2>/dev/null || true
+          ls -l out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TradingOS-apk
+          path: out/*.apk
+
+      - name: Publish to public pre-release "android-latest"
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p out; cp build-debug.log out/ 2>/dev/null || true
+          if ! gh release view android-latest >/dev/null 2>&1; then
+            gh release create android-latest --prerelease --title "Android build (latest)" \
+              --notes "Latest CI build of the Android app. Download TradingOS-debug.apk. See docs/ANDROID_BUILD.md."
+          fi
+          gh release upload android-latest out/* --clobber

@@ -1,0 +1,17 @@
+{
+  "appId": "com.zarvex.tradingos",
+  "appName": "Trading OS",
+  "webDir": "www",
+  "backgroundColor": "#04080f",
+  "server": {
+    "url": "https://dollar33800-beep.github.io/trading-operating-system/",
+    "androidScheme": "https",
+    "cleartext": false,
+    "errorPath": "error.html"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false,
+    "backgroundColor": "#04080f"
+  }
+}

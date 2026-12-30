@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Trading OS</title>
+<style>
+html,body{margin:0;height:100%;background:#04080f;color:#e6edf7;font-family:system-ui,-apple-system,Roboto,sans-serif}
+body{display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box}
+.c{max-width:360px;text-align:center}
+.ic{width:64px;height:64px;margin:0 auto 18px;border-radius:50%;border:2px solid #1f2d44;display:flex;align-items:center;justify-content:center;font-size:30px}
+h1{font-size:20px;margin:0 0 8px}
+p{margin:0 0 20px;color:#8ea0ba;font-size:14px;line-height:1.5}
+button{background:#18c29c;color:#04120e;border:0;border-radius:12px;padding:13px 28px;font-size:15px;font-weight:600;width:100%}
+button:active{opacity:.8}
+#st{margin-top:14px;font-size:12px;color:#6a7c96;min-height:16px}
+</style></head><body>
+<div class="c">
+<div class="ic">&#128225;</div>
+<h1>Can't reach Trading OS</h1>
+<p>Check your internet connection. The app needs to be online to load your dashboard. It will reconnect automatically when the network is back.</p>
+<button id="r">Retry</button>
+<div id="st"></div>
+</div>
+<script>
+var URL_='https://dollar33800-beep.github.io/trading-operating-system/';
+var st=document.getElementById('st');
+function go(){st.textContent='Connecting…';location.replace(URL_);}
+document.getElementById('r').addEventListener('click',go);
+window.addEventListener('online',go);
+</script>
+</body></html>
