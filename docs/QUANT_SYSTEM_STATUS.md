@@ -39,3 +39,7 @@ drop table if exists public.filter_signals;
 select cron.unschedule('tos-filter-eval');
 ```
 Redeploy previous `tos-ai-trader` (v3) from git history to stop signal logging.
+
+
+## Update 2026-12-30: Phase 2 Backtesting and Strategy Research Lab
+Implemented: historical candle store with integrity audit, independent 15m simulator of Trader v4 rules, statistics, strategy comparison, walk-forward validation, dashboard card. Details, assumptions, first real result and status classification: `docs/BACKTEST_LAB.md`. Forex/indices still not supported (no verified data feed). Live trader unchanged.

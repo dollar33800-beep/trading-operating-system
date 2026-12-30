@@ -55,3 +55,20 @@ create table if not exists public.tos_user_bots(
 alter table public.tos_user_bots enable row level security;
 -- users may only read their own row; all writes go through security-definer RPCs:
 -- tos_bot_start(amount, cfg), tos_bot_stop(), tos_bot_set_capital(amount), tos_bot_set_cfg(cfg)
+
+-- ===== Phase 2: Strategy Research Lab (migration backtest_lab_foundation, applied 2026-12-29) =====
+create table if not exists public.market_candles(
+  sym text not null, tf text not null, t bigint not null,
+  o double precision not null, h double precision not null, l double precision not null, c double precision not null,
+  v double precision not null default 0, tb double precision not null default 0,
+  primary key(sym,tf,t),
+  constraint market_candles_ohlc check (h>=l and h>=o and h>=c and l<=o and l<=c and o>0 and c>0));
+create table if not exists public.bt_runs(
+  id uuid primary key default gen_random_uuid(), created_at timestamptz not null default now(), updated_at timestamptz not null default now(),
+  kind text not null default 'research', status text not null default 'queued' check (status in ('queued','running','done','failed','cancelled')),
+  params jsonb not null default '{}', progress jsonb not null default '{}', result jsonb, error text);
+create table if not exists public.bt_run_signals(
+  run_id uuid not null references public.bt_runs(id) on delete cascade, sym text not null, data jsonb not null, n int not null default 0, brain_len int, primary key(run_id,sym));
+alter table public.market_candles enable row level security; alter table public.bt_runs enable row level security; alter table public.bt_run_signals enable row level security;
+grant select,insert,update,delete on public.market_candles,public.bt_runs,public.bt_run_signals to service_role;
+-- RPCs candle_series(sym,tf,from,to) and candle_audit(sym,tf,from,to,ms): service_role only (see docs/BACKTEST_LAB.md)
