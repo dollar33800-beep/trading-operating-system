@@ -22,22 +22,39 @@ const shim={speaking:false,pending:false,paused:false,onvoiceschanged:null,
 try{Object.defineProperty(window,'speechSynthesis',{value:shim,configurable:true,writable:true});}catch(e){try{window.speechSynthesis=shim;}catch(e2){}}
 if(typeof window.SpeechSynthesisUtterance!=='function'){window.SpeechSynthesisUtterance=function(t){this.text=t||'';this.lang='';this.pitch=1;this.rate=1;this.volume=1;};}
 
-/* ---- speech recognition: fewer restarts + silence the system beeps while it is active ---- */
-const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-if(SR&&SR.prototype){
-  let active=0,t=null;
-  const mute=on=>{try{P.beepMute({on}).catch(()=>{});}catch(e){}};
-  const release=()=>{active=Math.max(0,active-1);clearTimeout(t);if(!active)t=setTimeout(()=>{if(!active)mute(false);},2500);};
-  const start=SR.prototype.start;
-  SR.prototype.start=function(){
-    clearTimeout(t);if(!active)mute(true);active++;
-    let done=false;const fin=()=>{if(done)return;done=true;release();};
-    this.addEventListener('end',fin);this.addEventListener('error',fin);
-    try{this.continuous=true;}catch(e){}
-    try{return start.apply(this,arguments);}catch(e){fin();throw e;}};
-  /* never leave the phone muted if the app/page goes away */
-  window.addEventListener('pagehide',()=>mute(false));
+/* ---- speech recognition: Android SpeechRecognizer (the WebView one stops as soon as the app is in the background) ---- */
+let active=0,mt=null;
+const mute=on=>{try{P.beepMute({on}).catch(()=>{});}catch(e){}};
+const rel=()=>{active=Math.max(0,active-1);clearTimeout(mt);if(!active)mt=setTimeout(()=>{if(!active)mute(false);},2500);};
+let owner=null;
+class NativeSR{
+  constructor(){this.lang='en-US';this.interimResults=true;this.continuous=false;this.maxAlternatives=1;this._l={};this._on=false;
+    this.onresult=this.onerror=this.onend=this.onstart=null;}
+  addEventListener(t,f){(this._l[t]=this._l[t]||[]).push(f);}
+  removeEventListener(t,f){this._l[t]=(this._l[t]||[]).filter(x=>x!==f);}
+  _emit(t,e){e=e||{};e.type=t;const h=this['on'+t];if(typeof h==='function'){try{h.call(this,e);}catch(x){}}
+    (this._l[t]||[]).slice().forEach(f=>{try{f.call(this,e);}catch(x){}});}
+  _finish(emitEnd){if(!this._on)return;this._on=false;if(owner===this)owner=null;rel();if(emitEnd)this._emit('end');}
+  start(){if(this._on)throw new Error('InvalidStateError');
+    if(owner&&owner!==this)owner._finish(false);
+    clearTimeout(mt);if(!active)mute(true);active++;this._on=true;owner=this;
+    P.listen({lang:this.lang||'en-US'}).catch(()=>{if(owner===this){this._emit('error',{error:'aborted'});this._finish(true);}});
+    this._emit('start');}
+  stop(){if(this._on)P.stopListen().catch(()=>{});}
+  abort(){if(!this._on)return;P.cancelListen().catch(()=>{});this._finish(true);}
 }
+P.addListener('sr',e=>{const o=owner;if(!o)return;
+  if(e.type==='partial'||e.type==='final'){const alt=[{transcript:e.text||'',confidence:e.type==='final'?0.9:0.5}];alt.isFinal=e.type==='final';
+    o._emit('result',{resultIndex:0,results:[alt]});}
+  else if(e.type==='error'){o._emit('error',{error:e.text});}
+  else if(e.type==='end'){o._finish(true);}});
+try{Object.defineProperty(window,'SpeechRecognition',{value:NativeSR,configurable:true,writable:true});
+    Object.defineProperty(window,'webkitSpeechRecognition',{value:NativeSR,configurable:true,writable:true});}
+catch(e){window.SpeechRecognition=window.webkitSpeechRecognition=NativeSR;}
+/* the native recognizer owns the microphone: the WebView's own audio capture (barge-in level meter) would compete with it */
+try{const md=navigator.mediaDevices;if(md&&md.getUserMedia){const g=md.getUserMedia.bind(md);
+  md.getUserMedia=c=>(c&&c.audio&&!c.video)?Promise.reject(new DOMException('Handled natively in the app','NotAllowedError')):g(c);}}catch(e){}
+window.addEventListener('pagehide',()=>mute(false));
 
 /* ---- tell the app when Ruoxi voice chat is on, so the status-bar icon says "Ruoxi is listening" ---- */
 let lastV=null;

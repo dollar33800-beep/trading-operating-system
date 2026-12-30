@@ -3,7 +3,11 @@ package com.zarvex.tradingos;
 import android.content.Context;
 import android.content.Intent;
 import android.media.AudioAttributes;
+import android.Manifest;
 import android.media.AudioManager;
+import android.speech.RecognitionListener;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
 import android.os.Bundle;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
@@ -13,7 +17,10 @@ import androidx.core.content.ContextCompat;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
+import com.getcapacitor.PermissionState;
 import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
 import java.util.ArrayList;
@@ -25,7 +32,7 @@ import java.util.Locale;
  *  - speak/stop: Android TextToSpeech, reports "end"/"error" per utterance id through the "tts" event.
  *  - beepMute: silences the system start/stop tones of speech recognition (notification + system streams).
  */
-@CapacitorPlugin(name = "TosAudio")
+@CapacitorPlugin(name = "TosAudio", permissions = { @Permission(alias = "mic", strings = { Manifest.permission.RECORD_AUDIO }) })
 public class TosAudioPlugin extends Plugin {
     private TextToSpeech tts;
     private boolean ready = false, failed = false;
@@ -100,6 +107,125 @@ public class TosAudioPlugin extends Plugin {
         call.resolve();
     }
 
+    // ---------- speech recognition (Android SpeechRecognizer; keeps working with the app in the background) ----------
+    private SpeechRecognizer sr;
+    private int srGen = 0;
+
+    private void emitSr(String type, String val) {
+        JSObject o = new JSObject();
+        o.put("type", type);
+        if (val != null) o.put("text", val);
+        notifyListeners("sr", o);
+    }
+
+    @PluginMethod
+    public void listen(PluginCall call) {
+        if (getPermissionState("mic") != PermissionState.GRANTED) {
+            requestPermissionForAlias("mic", call, "micPerm");
+            return;
+        }
+        doListen(call);
+    }
+
+    @PermissionCallback
+    private void micPerm(PluginCall call) {
+        if (getPermissionState("mic") == PermissionState.GRANTED) {
+            doListen(call);
+        } else {
+            call.resolve();
+            emitSr("error", "not-allowed");
+            emitSr("end", null);
+        }
+    }
+
+    private void doListen(PluginCall call) {
+        final String lang = call.getString("lang", "en-US");
+        call.resolve();
+        getActivity().runOnUiThread(() -> {
+            try {
+                destroySr();
+                final int gen = ++srGen;
+                if (!SpeechRecognizer.isRecognitionAvailable(getContext())) {
+                    emitSr("error", "service-not-allowed");
+                    emitSr("end", null);
+                    return;
+                }
+                sr = SpeechRecognizer.createSpeechRecognizer(getContext());
+                sr.setRecognitionListener(new RecognitionListener() {
+                    private String first(android.os.Bundle b) {
+                        ArrayList<String> l = b == null ? null : b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                        return (l == null || l.isEmpty()) ? "" : l.get(0);
+                    }
+                    @Override public void onReadyForSpeech(android.os.Bundle p) { }
+                    @Override public void onBeginningOfSpeech() { }
+                    @Override public void onRmsChanged(float v) { }
+                    @Override public void onBufferReceived(byte[] b) { }
+                    @Override public void onEndOfSpeech() { }
+                    @Override public void onEvent(int t, android.os.Bundle p) { }
+                    @Override public void onPartialResults(android.os.Bundle b) {
+                        if (gen != srGen) return;
+                        String t = first(b);
+                        if (!t.isEmpty()) emitSr("partial", t);
+                    }
+                    @Override public void onResults(android.os.Bundle b) {
+                        if (gen != srGen) return;
+                        String t = first(b);
+                        if (!t.isEmpty()) emitSr("final", t);
+                        emitSr("end", null);
+                    }
+                    @Override public void onError(int code) {
+                        if (gen != srGen) return;
+                        String e;
+                        switch (code) {
+                            case SpeechRecognizer.ERROR_NO_MATCH:
+                            case SpeechRecognizer.ERROR_SPEECH_TIMEOUT: e = "no-speech"; break;
+                            case SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS: e = "not-allowed"; break;
+                            case SpeechRecognizer.ERROR_NETWORK:
+                            case SpeechRecognizer.ERROR_NETWORK_TIMEOUT: e = "network"; break;
+                            case SpeechRecognizer.ERROR_AUDIO: e = "audio-capture"; break;
+                            default: e = "aborted";
+                        }
+                        emitSr("error", e);
+                        emitSr("end", null);
+                    }
+                });
+                Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+                i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+                i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang);
+                i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+                i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+                i.putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, getContext().getPackageName());
+                sr.startListening(i);
+            } catch (RuntimeException e) {
+                emitSr("error", "aborted");
+                emitSr("end", null);
+            }
+        });
+    }
+
+    private void destroySr() {
+        srGen++;
+        if (sr != null) {
+            try { sr.cancel(); } catch (RuntimeException ignored) { }
+            try { sr.destroy(); } catch (RuntimeException ignored) { }
+            sr = null;
+        }
+    }
+
+    /** Ends the current utterance normally (a final result is still delivered). */
+    @PluginMethod
+    public void stopListen(PluginCall call) {
+        getActivity().runOnUiThread(() -> { try { if (sr != null) sr.stopListening(); } catch (RuntimeException ignored) { } });
+        call.resolve();
+    }
+
+    /** Cancels recognition without any further events. */
+    @PluginMethod
+    public void cancelListen(PluginCall call) {
+        getActivity().runOnUiThread(this::destroySr);
+        call.resolve();
+    }
+
     /** Tells the foreground service whether voice chat is active (notification text/icon + CPU wake lock). */
     @PluginMethod
     public void voiceState(PluginCall call) {
@@ -126,6 +252,7 @@ public class TosAudioPlugin extends Plugin {
     @Override
     protected void handleOnDestroy() {
         setBeepMuted(false);
+        try { destroySr(); } catch (RuntimeException ignored) { }
         try { if (tts != null) { tts.stop(); tts.shutdown(); } } catch (RuntimeException ignored) { }
     }
 }
