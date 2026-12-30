@@ -28,7 +28,9 @@ appears in the release and artifact. Without the secrets the release step is ski
 ## What is configured
 - App name "Trading OS", package `com.zarvex.tradingos`, version `1.0.0`, versionCode = CI run number.
 - Dark splash + logo icon (adaptive icon); splash stays until the first page loads (max 6 s).
-- Back button: navigates site history (terminal/profile/reels overlays), else press twice to exit.
+- Back button: navigates site history (terminal/profile/reels overlays); on the first screen it sends the app to the background.
+- Background: a foreground service shows a status-bar icon + notification "Trading OS is running" (tap to open, **Stop** to quit fully) and keeps the app process alive while minimized. Swiping the app away from Recents closes it.
+- Notifications: permission requested on first launch (Android 13+); in-app alerts appear as system notifications while the app is in the background.
 - Offline/unreachable site → local "Can't reach Trading OS" page with Retry + auto-retry when online.
 - HTTPS only (cleartext and mixed content disabled), debugging off, backup off.
 - External-domain links open in the system browser.
@@ -48,6 +50,8 @@ is slightly soft; replace the mipmap PNGs with a higher-res logo for a sharper i
   Ruoxi's voice-to-text falls back to the site's existing message; no native substitute is implemented.
 - Blob/data "download" buttons (exports) may not save files: Capacitor's WebView has no download handler. Not implemented.
 - Play Store may reject thin website wrappers; this APK is for direct install.
+
+- Background voice with Ruoxi is **unverified**: Android may still throttle a hidden WebView or block mic capture started from the background. Start voice while the app is open, then minimize. Some phones (Xiaomi, Oppo, Vivo, Samsung) also need Settings → Battery → Trading OS → "Unrestricted" or the service can be killed.
 
 ## Test checklist
 Splash → login → dashboard → each tab → terminal/profile/reels then Back → airplane mode (error page) →
