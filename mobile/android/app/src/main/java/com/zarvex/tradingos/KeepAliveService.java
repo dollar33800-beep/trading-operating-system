@@ -11,6 +11,7 @@ import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.os.Build;
 import android.os.IBinder;
+import android.os.PowerManager;
 
 import androidx.core.app.NotificationCompat;
 import androidx.core.content.ContextCompat;
@@ -24,6 +25,8 @@ public class KeepAliveService extends Service {
     public static final String ACTION_STOP = "com.zarvex.tradingos.STOP";
     private static final String CHANNEL = "tos_running";
     private static final int NOTIF_ID = 4101;
+    private boolean voice = false;
+    private PowerManager.WakeLock wl;
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
@@ -33,6 +36,8 @@ public class KeepAliveService extends Service {
             sendBroadcast(new Intent(MainActivity.ACTION_QUIT).setPackage(getPackageName()));
             return START_NOT_STICKY;
         }
+        if (intent != null && intent.hasExtra("voice")) voice = intent.getBooleanExtra("voice", false);
+        updateWakeLock();
         createChannel();
         Intent open = new Intent(this, MainActivity.class)
                 .setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
@@ -42,9 +47,9 @@ public class KeepAliveService extends Service {
         PendingIntent stopPi = PendingIntent.getService(this, 1, stop, imm);
 
         Notification n = new NotificationCompat.Builder(this, CHANNEL)
-                .setSmallIcon(R.drawable.ic_stat_running)
-                .setContentTitle("Trading OS is running")
-                .setContentText("Tap to open and talk to Ruoxi")
+                .setSmallIcon(voice ? R.drawable.ic_stat_voice : R.drawable.ic_stat_running)
+                .setContentTitle(voice ? "Ruoxi is listening" : "Trading OS is running")
+                .setContentText(voice ? "Voice chat is active. Tap to open." : "Tap to open and talk to Ruoxi")
                 .setContentIntent(openPi)
                 .addAction(0, "Stop", stopPi)
                 .setOngoing(true)
@@ -68,6 +73,27 @@ public class KeepAliveService extends Service {
             stopSelf();
         }
         return START_NOT_STICKY;
+    }
+
+    private void updateWakeLock() {
+        try {
+            if (voice) {
+                if (wl == null) {
+                    PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+                    wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "tradingos:voice");
+                }
+                if (!wl.isHeld()) wl.acquire(4 * 60 * 60 * 1000L);
+            } else if (wl != null && wl.isHeld()) {
+                wl.release();
+            }
+        } catch (RuntimeException ignored) { }
+    }
+
+    @Override
+    public void onDestroy() {
+        voice = false;
+        updateWakeLock();
+        super.onDestroy();
     }
 
     private void createChannel() {

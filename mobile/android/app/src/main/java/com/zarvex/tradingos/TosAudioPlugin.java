@@ -1,11 +1,14 @@
 package com.zarvex.tradingos;
 
 import android.content.Context;
+import android.content.Intent;
 import android.media.AudioAttributes;
 import android.media.AudioManager;
 import android.os.Bundle;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
+
+import androidx.core.content.ContextCompat;
 
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -94,6 +97,17 @@ public class TosAudioPlugin extends Plugin {
     public void beepMute(PluginCall call) {
         boolean on = Boolean.TRUE.equals(call.getBoolean("on", false));
         setBeepMuted(on);
+        call.resolve();
+    }
+
+    /** Tells the foreground service whether voice chat is active (notification text/icon + CPU wake lock). */
+    @PluginMethod
+    public void voiceState(PluginCall call) {
+        boolean on = Boolean.TRUE.equals(call.getBoolean("on", false));
+        try {
+            Intent i = new Intent(getContext(), KeepAliveService.class).putExtra("voice", on);
+            ContextCompat.startForegroundService(getContext(), i);
+        } catch (RuntimeException ignored) { }
         call.resolve();
     }
 

@@ -38,4 +38,8 @@ if(SR&&SR.prototype){
   /* never leave the phone muted if the app/page goes away */
   window.addEventListener('pagehide',()=>mute(false));
 }
+
+/* ---- tell the app when Ruoxi voice chat is on, so the status-bar icon says "Ruoxi is listening" ---- */
+let lastV=null;
+setInterval(()=>{try{const V=window.__rxVoice;if(!V||!V.state)return;const on=V.state()!=='off';if(on!==lastV){lastV=on;P.voiceState({on}).catch(()=>{});}}catch(e){}},1000);
 })();
