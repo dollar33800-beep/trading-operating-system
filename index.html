@@ -1345,7 +1345,13 @@ const fmtN=(n,d=2)=>n.toLocaleString('en-US',{minimumFractionDigits:d,maximumFra
 const compact=n=>{const a=Math.abs(n);return a>=1e9?(n/1e9).toFixed(2)+'B':a>=1e6?(n/1e6).toFixed(2)+'M':a>=1e3?(n/1e3).toFixed(1)+'K':n.toFixed(2);};
 const pct=x=>(x>=0?'+':'')+x.toFixed(2)+'%';
 const flash=(el,d)=>{if(!el)return;el.classList.remove('fu','fd');void el.offsetWidth;el.classList.add(d>0?'fu':'fd');};
-function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;$('#toasts').appendChild(t);setTimeout(()=>t.classList.add('out'),3400);setTimeout(()=>t.remove(),3900);}
+/* Android app only: mirror in-app alerts as system notifications while the app is in the background.
+   Uses the Capacitor LocalNotifications plugin; does nothing in a normal browser. */
+const tosNative=()=>window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()&&window.Capacitor.Plugins&&window.Capacitor.Plugins.LocalNotifications;
+let tosNid=1;
+function tosNotify(m){try{const L=tosNative();if(!L||!document.hidden)return;L.schedule({notifications:[{id:(tosNid=tosNid%2000000000+1),title:'Trading OS',body:String(m).slice(0,240),schedule:{at:new Date(Date.now()+300)}}]}).catch(()=>{});}catch(e){}}
+(function(){try{const L=tosNative();if(!L||localStorage.getItem('tosNotifAsked'))return;setTimeout(()=>{L.requestPermissions().then(()=>{try{localStorage.setItem('tosNotifAsked','1')}catch(e){}}).catch(()=>{});},4000);}catch(e){}})();
+function toast(m){tosNotify(m);const t=document.createElement('div');t.className='toast';t.textContent=m;$('#toasts').appendChild(t);setTimeout(()=>t.classList.add('out'),3400);setTimeout(()=>t.remove(),3900);}
 const UP='#26b99a',DN='#ef5350';const CROSS=()=>document.documentElement.dataset.theme==='light'?'rgba(40,55,100,.55)':'rgba(190,225,255,.5)';
 const nice=(range,target)=>{const raw=range/target,m=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/m;return(f<1.5?1:f<3?2:f<7?5:10)*m;};
 const TZ=-new Date().getTimezoneOffset()*60000;
