@@ -24,8 +24,15 @@ function translit(w){if(!/[\u0900-\u097F]/.test(w))return w;let o='';const a=[..
   for(let i=0;i<a.length;i++){const c=a[i],n=a[i+1],v=DEV[c];if(v===undefined){o+=c;continue;}
     o+=v;const isCons=/[क-हळ]/.test(c);if(isCons&&n&&!/[ािीुूेैोौंँः्ऀ-ं]/.test(n)&&n!==undefined&&/[क-हळ]/.test(n))o+='a';}
   return o.replace(/aa+/g,'a');}
-function nameVariants(n){const base=String(n||'').trim();const v=new Set([base]);const l=translit(base).toLowerCase();if(l!==base.toLowerCase()){v.add(l);if(l.length>4)v.add(l.slice(0,-1));if(l.length>5)v.add(l.slice(0,-2));}
-  return [...v].filter(x=>x.length>=2);}
+const HONOR=new Set('bhai bhaiya bhaiyya bhaiji bhau ji sir madam mam didi dada dadu uncle aunty auntie mama mami chacha chachi papa mummy bhabhi sahab saheb भाई भैया भाईजी जी सर मैडम दीदी दादा अंकल आंटी मामा चाचा पापा भाभी साहब'.split(/\s+/));
+function nameVariants(n){const base=String(n||'').trim();const out=[];const add=x=>{x=String(x||'').trim();if(x.length>=2&&!out.some(y=>y.toLowerCase()===x.toLowerCase()))out.push(x);};
+  const toks=base.split(/\s+/).filter(Boolean),core=toks.filter(t=>!HONOR.has(t.toLowerCase()));
+  add(base);if(core.length&&core.length!==toks.length)add(core.join(' '));
+  const lat=x=>{const l=translit(x).toLowerCase();return l;};
+  [base,core.join(' ')].forEach(x=>{const l=lat(x);if(l&&l!==x.toLowerCase())add(l);});
+  /* loosest fallbacks last: each remaining word, and a shortened spelling (Devanagari names) */
+  core.forEach(t=>{add(t);const l=lat(t);add(l);if(/[\u0900-\u097F]/.test(t)){if(l.length>4)add(l.slice(0,-1));if(l.length>5)add(l.slice(0,-2));}});
+  return out;}
 const MSGW='(?:message|मैसेज|msg|संदेश|text|massage|mesej)';
 function parseHindi(t){let m;
   if(/(cancel|रद्द|radd|रोक|ruk|band)\b.*|(pichh?la|पिछला).*(cancel|रद्द)/i.test(t)&&/(cancel|रद्द|radd|ruk|रुक|रोक|band|बंद)/i.test(t)&&t.length<40)return mk('ruoxi','cancel','',{},'low',false);

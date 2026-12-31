@@ -34,6 +34,8 @@ TP('abhi jo screen khuli hai use samjhao','screen:read_screen:');
 TP('pichhla action cancel karo','ruoxi:cancel:');
 TP('WhatsApp kholo, Rahul ko message bhejo ki main 20 minute late ho jaunga aur phir mujhe Chrome par BTC price search karo','whatsapp:send_message:Rahul:main 20 minute late ho jaunga | chrome:search:BTC price');
 TP('Amit ko message likho ki see you soon lekin mat bhejna','whatsapp:draft_message:Amit:see you soon');
+const nv=w.__rxPhone.nameVariants('Rakesh bhai').join(',');if(nv!=='Rakesh bhai,Rakesh'){fail++;console.log('FAIL honorific',nv);}else console.log('ok   Rakesh bhai ->',nv);
+TP('WhatsApp kholo, Rakesh bhai ko message bhejo ki main late hoon','whatsapp:send_message:Rakesh bhai:main late hoon');
 const tl=w.__rxPhone.nameVariants('राजेंद्र');console.log('variants',tl.join(','));if(!tl.some(x=>x.startsWith('rajendr')||x.startsWith('rajend'))){fail++;console.log('FAIL translit');}
 console.log(parse('what is the weather')===null?'ok   unknown -> null':'FAIL unknown');if(parse('what is the weather')!==null)fail++;
 console.log(fail?fail+' FAILED':'ALL PASSED');process.exit(fail?1:0);
