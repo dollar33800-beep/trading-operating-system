@@ -36,7 +36,20 @@ function nameVariants(n){const base=String(n||'').trim();const out=[];const add=
   core.forEach(t=>{add(t);const l=lat(t);add(l);if(/[\u0900-\u097F]/.test(t)){if(l.length>4)add(l.slice(0,-1));if(l.length>5)add(l.slice(0,-2));}});
   return out;}
 const MSGW='(?:message|मैसेज|msg|संदेश|text|massage|mesej)';
+/* "<name> ko ... <message>" in any word order, e.g. "whatsapp par message karo Rahul ko hii" */
+const CMDLEAD=/^(?:(?:whats\s?app|व्हाट्सएप|वॉट्सऐप|par|pe|पर|message|msg|massage|mesej|text|मैसेज|संदेश|send|bhej\s?do|bhejo|भेज दो|भेजो|kar\s?do|karo|कर दो|करो|likh\s?do|likho|लिखो|ki|कि|that)(?=\s|$|[:,-])[\s:,-]*)+/i;
+const CMDTAIL=/(?:^|\s+)(?:(?:message\s+|msg\s+|मैसेज\s+)?(?:bhej\s?do|bhejo|bhej dena|भेज दो|भेजो|send(?:\s+(?:karo|kar do))?))$/i;
+const NAMESTOP=new Set([...STOP,'or','और','whatsapp','kholkar','khol','massage','mesej','karke','jakar','ja','jaake','ek','एक']);
+function toKo(t){
+  if(!/(message|msg|massage|mesej|मैसेज|संदेश|bhej|भेज|likh|लिख|\bsend\b)/i.test(t)||/(call|कॉल)/i.test(t))return null;
+  const w=t.split(/\s+/),i=w.findIndex(x=>/^(ko|को)$/i.test(x));if(i<1)return null;
+  const name=[];for(let j=i-1;j>=0&&name.length<2;j--){const x=w[j].replace(/[,.;:!?]/g,'');if(!x||NAMESTOP.has(x.toLowerCase()))break;name.unshift(x);}
+  if(!name.length)return null;
+  const noSend=/(mat\s+bhej|na\s+bhej|don'?t send|draft|मत\s+भेज)/i.test(t);
+  const msg=clean(w.slice(i+1).join(' ').replace(/\s*(?:lekin|but)?\s*(?:mat\s+bhej\w*|na\s+bhej\w*|मत\s+भेज\S*|don'?t send)\s*$/i,'').replace(CMDLEAD,'').replace(CMDTAIL,''));
+  return mk('whatsapp',noSend?'draft_message':'send_message',name.join(' '),{message:msg},noSend?'medium':'high',!noSend);}
 function parseHindi(t){let m;
+  {const k=toKo(t);if(k)return k;}
   if(/(cancel|रद्द|radd|रोक|ruk|band)\b.*|(pichh?la|पिछला).*(cancel|रद्द)/i.test(t)&&/(cancel|रद्द|radd|ruk|रुक|रोक|band|बंद)/i.test(t)&&t.length<40)return mk('ruoxi','cancel','',{},'low',false);
   const mm=t.match(new RegExp('((?:\\S+\\s+){0,3}\\S+?)\\s+(?:को|ko)\\s+(?:(?:whats\\s?app|व्हाट्सएप|वॉट्सऐप)\\s+(?:par|पर|pe)\\s+)?'+MSGW+'\\s*(.*)$','i'));
   if(mm){const name=cleanName(mm[1]);if(name){let rest=clean(mm[2]||'');const noSend=/(mat\s+bhej|na\s+bhej|don'?t send|draft|मत\s+भेज)/i.test(rest);
@@ -210,30 +223,34 @@ function report(label,o){const ok=o.state==='COMPLETED';
 const RULES=' Work only in the named app. Never send, pay, buy, delete, post, transfer money or place a trade unless the task text explicitly says to. If something is ambiguous or a screen looks unexpected, stop and ask. At the end, state exactly what you saw on screen.';
 const LABEL2={whatsapp:'WhatsApp',telegram:'Telegram',instagram:'Instagram',chrome:'Chrome',gmail:'Gmail',maps:'Google Maps',youtube:'YouTube',dialer:'the Phone app',settings:'Android Settings'};
 
+/* match the START of a word in the contact name, never letters in the middle ("or" must not match "Doctor") */
+function nameHit(contact,q){const want=translit(q).toLowerCase().split(/\s+/);const have=String(contact).toLowerCase().split(/[\s._()-]+/).map(translit);
+  return want.every(x=>have.some(h=>h.startsWith(x)));}
+async function lookup(name){for(const v of nameVariants(name)){const r=await P.findContacts({name:v});
+    const hits=((r.ok&&r.contacts)||[]).filter(c=>nameHit(c.name,v));
+    if(hits.length){const seen=new Set();return hits.filter(c=>{const k=c.name.toLowerCase()+String(c.number).replace(/\D/g,'').slice(-10);return !seen.has(k)&&seen.add(k);});}}
+  return [];}
 async function resolveContact(name,app){
   const s=await P.status();
   if(!s.contacts){try{await P.requestContacts();}catch(e){}const s2=await P.status();if(!s2.contacts){log('Contacts permission is off — using the name as spoken.','warn');return{name};}}
-  let found=[];for(const v of nameVariants(name)){const r=await P.findContacts({name:v});if(r.ok&&r.contacts&&r.contacts.length){found=r.contacts;break;}}
-  if(!found.length){const t=await askText('"'+name+'" not found in contacts','Type the name exactly as saved');if(!t)return null;const r=await P.findContacts({name:t});found=(r.ok&&r.contacts)||[];if(!found.length){const go=await confirmBox('Contact not in your phone book',[['Name',t],['Note','WhatsApp search will be tried with this name only']],'Try anyway');return go?{name:t}:null;}}
-  const names=[...new Set(found.map(c=>c.name.toLowerCase()))];
-  if(found.length===1)return{name:found[0].name};
-  const pick=await chooser(names.length>1?'Which "'+name+'"?':'Two contacts share this name — which number?',found);if(!pick)return null;
+  const found=await lookup(name);
+  if(!found.length)return{name,missing:true};
+  const pick=found.length===1?found[0]:await chooser('"'+name+'" naam ke '+found.length+' contact hain. Kise?',found);if(!pick)return null;
   const same=found.filter(c=>c.name.toLowerCase()===pick.name.toLowerCase()).length>1;
-  return{name:pick.name,tail:same?String(pick.number).replace(/\D/g,'').slice(-4):''};}
+  return{name:pick.name,number:pick.number,tail:same?String(pick.number).replace(/\D/g,'').slice(-4):''};}
+/* WhatsApp's own link: opens the chat (or WhatsApp's contact list) with the text already typed. */
+function waLink(number,message){let d=String(number||'').replace(/\D/g,'').replace(/^0+/,'');if(d.length===10)d='91'+d;
+  return 'whatsapp://send?'+(d?'phone='+d+'&':'')+'text='+encodeURIComponent(message);}
 
 async function doStep(a,original){
   const app=LABEL2[a.app]||a.app;
   if(a.action==='cancel'){stopAll();return true;}
   if(a.action==='send_message'||a.action==='draft_message'){
     const c=await resolveContact(a.target,a.app);if(!c){log('Cancelled — no contact chosen.','warn');addTask('message to '+a.target,'cancelled');renderHist();return false;}
-    const msg=a.params.message,who=c.name+(c.tail?' (number ending '+c.tail+')':'');
-    const draft='Open WhatsApp. Use its search to find the contact "'+c.name+'"'+(c.tail?' (several contacts share this name; open the contact info to check the number ends with '+c.tail+')':'')+' and open that chat. Check the chat title matches. Type exactly this text in the message box: "'+msg+'". DO NOT tap the Send button. Stop with the draft typed and report which chat is open and what is in the message box.'+RULES;
-    log('Preparing draft for '+who+'…');const o=await runEngine(draft,'Draft to '+who);if(!report('Draft to '+who,o))return false;
-    if(a.action==='draft_message'){log('Draft is in the chat. Nothing was sent.','ok');return true;}
-    const go=await confirmBox('Send this WhatsApp message?',[['To',who],['Message',msg],['Engine says',(o.msg||'').slice(0,200)||'(no report)']],'Send');
-    if(!go){log('Not sent. The draft may still be in the chat box.','warn');addTask('send to '+who,'cancelled by you');renderHist();return false;}
-    const send='WhatsApp is open on the chat with "'+c.name+'" and the message box should contain the draft "'+msg+'". Verify the chat title is "'+c.name+'" and the box text matches the draft exactly; if either differs, do NOT send and report. Otherwise tap Send once, then check that the message now appears as the newest outgoing message and report exactly what you see (do not claim delivery; only say it appears sent).'+RULES;
-    const o2=await runEngine(send,'Send to '+who);return report('Send to '+who,o2);}
+    const msg=a.params.message||await askText(c.name+' ko kya message bhejna hai?','Message');if(!msg)return false;
+    window.location.href=waLink(c.missing?'':c.number,msg);
+    log(c.missing?'"'+c.name+'" phone contacts me nahi mila. WhatsApp ki list me chuniye, phir Send dabaiye.':c.name+' ki chat me message likh diya. Send aap dabaiye.','ok');
+    addTask('WhatsApp: '+c.name,'opened in WhatsApp (not sent by app)');renderHist();return true;}
   if(a.action==='search_contact'){const c=await resolveContact(a.target,a.app);if(!c)return false;
     return report('Search '+c.name,await runEngine('Open WhatsApp and use its search to find "'+c.name+'". Show the results and stop. Do not open a chat or send anything.'+RULES,'Search '+c.name));}
   if(a.action==='open_app')return report('Open '+app,await runEngine('Open '+app+' and stop once it is on screen.'+RULES,'Open '+app));
@@ -295,7 +312,7 @@ const CSS=`#rxp .rxph{position:absolute;inset:0;z-index:62!important;display:fle
 #rxp .rxph .hint{font-size:11px;color:#8d79ad;padding:4px 0}
 #rxp .rxph .hh{padding:3px 0;border-bottom:1px solid #f4ecfb}#rxp .rxph .hh span{display:block;font-size:11px;color:#8d79ad}
 #rxp .rxph .cf{position:absolute;inset:0;background:#2a1a4acc;display:flex;align-items:center;justify-content:center;padding:18px;z-index:3}#rxp .rxph .cf[hidden]{display:none}
-#rxp .rxph .cb{background:#fff;border-radius:14px;padding:14px;width:100%;max-width:340px}#rxp .rxph .ct{font-weight:800;margin-bottom:8px}
+#rxp .rxph .cb{max-height:100%;overflow:auto;background:#fff;border-radius:14px;padding:14px;width:100%;max-width:340px}#rxp .rxph .ct{font-weight:800;margin-bottom:8px}
 #rxp .rxph .cr{display:flex;flex-direction:column;padding:5px 0;border-bottom:1px solid #f0e6fa}#rxp .rxph .cr span{font-size:11px;color:#8d79ad}#rxp .rxph .cr b{word-break:break-word}
 #rxp .rxph .cbtn{display:flex;gap:8px;margin-top:12px}#rxp .rxph .cbtn button{flex:1;border:0;border-radius:10px;padding:11px;font-weight:800}
 #rxp .rxph .cbtn .go{background:#17803d;color:#fff}#rxp .rxph .cbtn .no{background:#eee;color:#444}
