@@ -36,6 +36,11 @@
                 android:value="Keeps the trading dashboard and voice assistant running while the app is in the background" />
         </service>
 
+        <service
+            android:name=".WakeService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

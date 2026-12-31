@@ -1,2 +1,4 @@
 /build/*
 !/build/.npmkeep
+libs/sherpa-onnx.aar
+src/main/assets/kws/
