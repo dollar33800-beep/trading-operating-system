@@ -1,0 +1,26 @@
+// Android runtime of MagicPhone (https://github.com/fazakis/magicphone, MIT OR Apache-2.0, (c) 2026 Nikos Fazakis),
+// vendored without its Compose UI. Modifications are listed in docs/MAGICPHONE_INTEGRATION.md.
+apply plugin: 'com.android.library'
+apply plugin: 'org.jetbrains.kotlin.android'
+apply plugin: 'org.jetbrains.kotlin.plugin.serialization'
+
+android {
+    namespace = "dev.magicphone.app"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig { minSdk = 30 }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
+    }
+    lint { abortOnError = false }
+}
+kotlin { jvmToolchain(21) }
+
+dependencies {
+    api project(':magicphone-core')
+    implementation 'androidx.activity:activity:1.11.0'
+    implementation 'androidx.core:core:1.17.0'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2'
+    implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0'
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+}

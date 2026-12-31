@@ -42,6 +42,10 @@ jobs:
         working-directory: mobile
         run: npx cap sync android
 
+      - name: MagicPhone core unit tests (upstream test-suite, vendored)
+        working-directory: mobile/android
+        run: ./gradlew :magicphone-core:test --no-daemon 2>&1 | tee ../../test-core.log; test ${PIPESTATUS[0]} -eq 0
+
       - name: Build debug APK
         working-directory: mobile/android
         run: ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tee ../../build-debug.log; test ${PIPESTATUS[0]} -eq 0
@@ -70,7 +74,8 @@ jobs:
           if [ "${{ steps.rel.outputs.signed }}" = "true" ]; then
             cp mobile/android/app/build/outputs/apk/release/app-release.apk out/TradingOS-release.apk
           fi
-          cp build-debug.log out/ 2>/dev/null || true
+          cp build-debug.log test-core.log out/ 2>/dev/null || true
+          mkdir -p out/core-test-reports && cp -r mobile/android/magicphone-core/build/test-results/test/*.xml out/core-test-reports/ 2>/dev/null || true
           ls -l out
 
       - uses: actions/upload-artifact@v4
@@ -83,9 +88,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir -p out; cp build-debug.log out/ 2>/dev/null || true
+          mkdir -p out; cp build-debug.log test-core.log out/ 2>/dev/null || true
           if ! gh release view android-latest >/dev/null 2>&1; then
             gh release create android-latest --prerelease --title "Android build (latest)" \
               --notes "Latest CI build of the Android app. Download TradingOS-debug.apk. See docs/ANDROID_BUILD.md."
           fi
-          gh release upload android-latest out/* --clobber
+          gh release upload android-latest out/*.apk out/*.log --clobber 2>/dev/null || gh release upload android-latest out/*.log --clobber
+          [ -d out/core-test-reports ] && (cd out && zip -qr core-test-reports.zip core-test-reports && gh release upload android-latest core-test-reports.zip --clobber) || true

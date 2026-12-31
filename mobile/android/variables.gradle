@@ -1,5 +1,6 @@
 ext {
-    minSdkVersion = 24
+    kotlin_version = '2.3.10'
+    minSdkVersion = 30   // MagicPhone engine requires API 30+
     compileSdkVersion = 36
     targetSdkVersion = 36
     androidxActivityVersion = '1.11.0'
