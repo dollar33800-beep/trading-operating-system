@@ -12,6 +12,7 @@ android {
         sourceCompatibility JavaVersion.VERSION_21
         targetCompatibility JavaVersion.VERSION_21
     }
+    buildFeatures { buildConfig = true }
     lint { abortOnError = false }
 }
 kotlin { jvmToolchain(21) }
