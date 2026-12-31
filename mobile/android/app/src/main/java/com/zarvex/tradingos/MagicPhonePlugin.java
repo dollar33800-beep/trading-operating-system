@@ -39,7 +39,7 @@ import org.json.JSONObject;
 })
 public class MagicPhonePlugin extends Plugin {
     private final ExecutorService exec = Executors.newSingleThreadExecutor();
-    private static final String SERVICE = "dev.magicphone.app/dev.magicphone.app.PhoneService";
+    private static final String SERVICE = "dev.magicphone.app.PhoneService";
 
     @Override public void load() {
         RuoxiBridge.watch(getContext(), json -> {
@@ -60,7 +60,7 @@ public class MagicPhonePlugin extends Plugin {
     private boolean serviceEnabled() {
         String s = Settings.Secure.getString(getContext().getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
         if (s == null) return false;
-        ComponentName want = ComponentName.unflattenFromString(SERVICE);
+        ComponentName want = new ComponentName(getContext().getPackageName(), SERVICE);
         for (String part : s.split(":")) {
             ComponentName c = ComponentName.unflattenFromString(part);
             if (c != null && c.equals(want)) return true;

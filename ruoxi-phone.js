@@ -101,7 +101,7 @@ const PKG={whatsapp:'com.whatsapp',telegram:'org.telegram.messenger',instagram:'
   maps:'com.google.android.apps.maps',youtube:'com.google.android.youtube',dialer:'com.google.android.dialer',contacts:'com.google.android.contacts',settings:'com.android.settings'};
 const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ERR={provider_required:'AI model not connected yet. Sign in, then try again.',accessibility_missing:'MagicPhone accessibility service is OFF. Turn it on in Setup.',
+const ERR={provider_required:'AI model not connected yet. Sign in, then try again.',accessibility_missing:'Trading OS accessibility is OFF. Turn it on in Setup.',
   sign_in_required:'Please sign in to Ruoxi first.',models_failed:'Could not load models (network or AI gateway problem).',invalid_profile:'AI provider settings are invalid.',
   empty_task:'Empty command.',network:'Network problem.',unsupported_model_setting:'That model is not available.'};
 const errText=c=>ERR[c]||('Engine error: '+c);
@@ -144,11 +144,11 @@ async function onApproval(){const a=last&&last.approval;if(!a||a.id===shownAppro
 /* ---------- setup: permissions, AI gateway, allowed apps ---------- */
 async function renderPerms(){if(!permEl)return;const s=await refresh();
   const row=(l,ok,b,id)=>`<div class="pr"><span>${l}</span><b class="${ok?'ok':'no'}">${ok?'On':'Off'}</b>${ok?'':`<button data-p="${id}">${b}</button>`}</div>`;
-  permEl.innerHTML=row('Accessibility (Trading OS)',s.accessibilityEnabled&&s.accessibility,'Open settings','acc')
-   +(s.accessibilityEnabled&&s.accessibility?'':'<div class="hint">Settings → Accessibility → Downloaded apps → <b>Trading OS</b> → On. If it is greyed out (Android 13+): App info → ⋮ → <b>Allow restricted settings</b>, then retry.</div>')
+  permEl.innerHTML=row('Accessibility (Trading OS)',s.accessibility,'Open settings','acc')
+   +(s.accessibility?'':'<div class="hint">Settings → Accessibility → Downloaded apps → <b>Trading OS</b> → On. If it is greyed out (Android 13+): App info → ⋮ → <b>Allow restricted settings</b>, then retry.</div>')
    +row('Microphone',s.mic,'Allow','mic')+row('Contacts (to resolve names)',s.contacts,'Allow','contacts')+row('Notifications',s.notifications,'Allow','notif')
    +row('All apps control',s.allowAllApps,'Allow','apps')
-   +`<div class="pr"><span>AI model (automatic)</span><b class="${s.profileReady?'ok':'no'}">${s.profileReady?esc(s.model):'Sign in to connect'}</b></div>`
+   +`<div class="pr"><span>AI model (automatic)</span><b class="${s.profileReady?'ok':'no'}">${s.profileReady?esc(s.model):'Not connected yet'}</b></div>`
    +`<div class="hint">System Settings and permission screens stay manual. Untested apps may not work.<br><b>App version: ${esc(s.appVersion||'old — update the APK')}</b></div>`;
   permEl.querySelectorAll('button[data-p]').forEach(b=>b.onclick=async()=>{const id=b.dataset.p;try{
     if(id==='mic')await P.requestMic();else if(id==='contacts')await P.requestContacts();else if(id==='acc')await P.openAccessibilitySettings();
@@ -169,11 +169,11 @@ async function firstRun(){
     try{await P.requestMic();}catch(e){}
     try{await P.requestContacts();}catch(e){}
     try{const L=Capacitor.Plugins.LocalNotifications;if(L)await L.requestPermissions();}catch(e){}
-    const s=await refresh();if(!s.accessibilityEnabled)await P.openAccessibilitySettings();
+    const s=await refresh();if(!s.accessibility)await P.openAccessibilitySettings();
   }catch(e){log('Setup failed (update the app to the latest APK).','err');}}
 /* Connect the AI model in the background; waits for sign-in for up to 2 minutes. */
-async function autoConnect(){for(let i=0;i<24;i++){if(await sessionToken()){try{await ensureProvider(false);}catch(e){}return;}await new Promise(z=>setTimeout(z,5000));}}
-async function sessionToken(){try{if(typeof sb==='undefined')return '';const r=await sb.auth.getSession();return(r&&r.data&&r.data.session&&r.data.session.access_token)||'';}catch(e){return '';}}
+async function autoConnect(){for(let i=0;i<24;i++){if(await sessionToken()){try{if(await ensureProvider(true))renderPerms();}catch(e){}return;}await new Promise(z=>setTimeout(z,5000));}}
+async function sessionToken(){try{const c=window.__cloud&&window.__cloud.sb();if(!c)return '';const r=await c.auth.getSession();return(r&&r.data&&r.data.session&&r.data.session.access_token)||'';}catch(e){return '';}}
 /* The bearer is the user's short-lived Ruoxi sign-in token. It goes into the engine's Android-Keystore vault; no provider API key exists on the phone or in the repo. */
 async function ensureProvider(verbose){
   const key=await sessionToken();if(!key){if(verbose)log(errText('sign_in_required'),'err');return false;}
@@ -254,7 +254,7 @@ async function exec(text){
   if(busyTask){log('A task is already running. Press Stop first.','warn');return;}
   busyTask=true;const g=++gen;showPanel();log('› '+t);
   try{const s=await refresh();
-    if(!s.accessibilityEnabled||!s.accessibility){log(errText('accessibility_missing'),'err');await renderPerms();return;}
+    if(!s.accessibility){log(errText('accessibility_missing'),'err');await renderPerms();return;}
     if(!s.allowAllApps&&!(s.allowedApps||[]).length){const go=await confirmBox('Allow Ruoxi to control apps?',[['Apps','WhatsApp, Telegram, Instagram, Chrome, Gmail, Maps, YouTube, Phone, Contacts, Settings'],['Safety','Sending, calls and sensitive screens still need your approval. You can press Stop any time.']],'Allow');
       if(!go){log('App control not allowed.','warn');return;}await P.setApps({packages:Object.values(PKG),allowed:true});}
     const steps=plan(t);
@@ -282,7 +282,7 @@ const CSS=`#rxp .rxph{position:absolute;inset:0;z-index:62!important;display:fle
 #rxp .rxph .ph .t{flex:1}#rxp .rxph .ph button{border:0;border-radius:10px;padding:7px 10px;font-weight:700;cursor:pointer}
 #rxp .rxph .stop{background:#e5484d;color:#fff}#rxp .rxph .cl{background:#fff;color:#6b4a9c}#rxp .rxph .pz{background:#fff;color:#6b4a9c}
 #rxp .rxph .bd{flex:1;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:10px}
-#rxp .rxph .stat{background:#fff;border:1px solid #eadcf8;border-radius:10px;padding:8px}
+#rxp .rxph .rxst{flex:none;background:#fff;border:1px solid #eadcf8;border-radius:10px;padding:8px}
 #rxp .rxph .sr{display:flex;gap:8px;padding:2px 0}#rxp .rxph .sr span{width:96px;color:#8d79ad;flex:none}#rxp .rxph .sr b{word-break:break-word}
 #rxp .rxph .sr.e b{color:#c62828}#rxp .rxph .sr.q b{color:#a76400}#rxp .rxph .steps{font-size:11px;color:#6b4a9c;margin-top:4px}#rxp .rxph .steps i{color:#8d79ad}
 #rxp .rxph .row{display:flex;gap:6px}#rxp .rxph input{flex:1;min-width:0;border:1px solid #d8c4f0;border-radius:10px;padding:10px;font-size:14px;background:#fff;color:#3a2a5c}
@@ -311,10 +311,10 @@ function mount(){const panel=document.getElementById('rxp');if(!panel||panel.que
   const sty=document.createElement('style');sty.textContent=CSS;document.head.appendChild(sty);
   ov=document.createElement('div');ov.className='rxph';ov.hidden=true;
   ov.innerHTML=`<div class="ph"><span class="t">AI PHONE CONTROL</span><button class="pz" type="button">⏸ Pause</button><button class="stop" type="button">■ Stop</button><button class="cl" type="button">✕</button></div>
-  <div class="bd"><div class="stat"></div>
+  <div class="bd"><div class="rxst"></div>
   <div class="row"><button class="mb" type="button" aria-label="Voice command">🎙</button><input type="text" placeholder="e.g. WhatsApp kholo / Rahul ko message bhejo ki main late hoon" autocomplete="off"><button class="rn" type="button">Run</button></div>
   <div class="log"></div><div><h4>SETUP &amp; PERMISSIONS</h4><div class="perm"></div></div><div><h4>HISTORY (this phone only)</h4><div class="hist"></div></div></div><div class="cf" hidden></div>`;
-  panel.appendChild(ov);logEl=ov.querySelector('.log');statEl=ov.querySelector('.stat');histEl=ov.querySelector('.hist');permEl=ov.querySelector('.perm');inp=ov.querySelector('input');conf=ov.querySelector('.cf');pausedBtn=ov.querySelector('.pz');
+  panel.appendChild(ov);logEl=ov.querySelector('.log');statEl=ov.querySelector('.rxst');histEl=ov.querySelector('.hist');permEl=ov.querySelector('.perm');inp=ov.querySelector('input');conf=ov.querySelector('.cf');pausedBtn=ov.querySelector('.pz');
   ov.querySelector('.cl').onclick=()=>{ov.hidden=true;};ov.querySelector('.stop').onclick=stopAll;ov.querySelector('.mb').onclick=mic;
   pausedBtn.onclick=async()=>{if(last.state==='PAUSED')await P.resume();else await P.pause();};
   const go=()=>{const v=inp.value.trim();if(v){inp.value='';exec(v);}};ov.querySelector('.rn').onclick=go;inp.onkeydown=e=>{if(e.key==='Enter')go();};
