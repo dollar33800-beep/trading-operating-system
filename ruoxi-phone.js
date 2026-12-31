@@ -1,7 +1,9 @@
 /* RUOXI AI PHONE CONTROL (Android app only).
-   Pipeline: command (voice/text) -> structured action -> permission check -> native execution (TosPhone plugin) -> verified result.
-   Messages are never sent without the Confirm button. No code from the AI is executed; the parser below only
-   produces a fixed set of actions. In a normal browser this module does nothing. */
+   Pipeline: command (Hindi/Hinglish/English) -> normalisation + contact resolution (this file) -> task text
+   -> MagicPhone engine (native: AppRuntime -> Agent -> Gateway/Policy -> PhoneService) -> reported state.
+   This file does NOT execute anything on the phone: all taps/typing happen in the vendored MagicPhone engine,
+   behind its policy and approval gates. Sending a message needs the Confirm button here AND the engine's own checks.
+   In a normal browser this module does nothing. */
 (function(){
 'use strict';
 const APPS={whatsapp:/\bwhats\s?app\b|व्हाट्सएप|वॉट्सऐप/i,telegram:/\btelegram\b|टेलीग्राम/i,instagram:/\binstagram\b|इंस्टाग्राम/i,chrome:/\bchrome\b|\bbrowser\b|क्रोम/i,
@@ -88,155 +90,194 @@ function parse(text){
 }
 
 const N=window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform();
-const P=N&&Capacitor.Plugins&&Capacitor.Plugins.TosPhone;
-window.__rxPhone={parse,plan,translit,nameVariants,native:!!P};
+
+const P=N&&Capacitor.Plugins&&Capacitor.Plugins.MagicPhone;
+window.__rxPhone={parse,plan,translit,nameVariants,native:!!P,engine:'magicphone'};
 if(!P)return;
 
-/* ---------- state ---------- */
+const SUPA='https://cstjossqfapqituscmcz.supabase.co';
+const ENDPOINT=SUPA+'/functions/v1/tos-llm/';
+const PKG={whatsapp:'com.whatsapp',telegram:'org.telegram.messenger',instagram:'com.instagram.android',chrome:'com.android.chrome',gmail:'com.google.android.gm',
+  maps:'com.google.android.apps.maps',youtube:'com.google.android.youtube',dialer:'com.google.android.dialer',contacts:'com.google.android.contacts',settings:'com.android.settings'};
 const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}};
-let ov,logEl,curEl,histEl,permEl,inp,conf,gen=0,busy=false;
-const CC=()=>LS('tosPhoneCC')||'91';
-const hist=()=>{try{return JSON.parse(LS('tosPhoneHist')||'[]');}catch(e){return[];}};
-function addHist(a,status){const h=hist();h.unshift({ts:Date.now(),app:a.app,action:a.action,target:a.target,status});LS('tosPhoneHist',JSON.stringify(h.slice(0,30)));renderHist();}
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function log(msg,cls){if(!logEl)return;const d=document.createElement('div');d.className='l '+(cls||'');d.textContent=msg;logEl.appendChild(d);logEl.scrollTop=logEl.scrollHeight;}
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ERR={provider_required:'AI model not connected yet. Tap "Connect AI" in Setup.',accessibility_missing:'MagicPhone accessibility service is OFF. Turn it on in Setup.',
+  sign_in_required:'Please sign in to Ruoxi first.',models_failed:'Could not load models (network or AI gateway problem).',invalid_profile:'AI provider settings are invalid.',
+  empty_task:'Empty command.',network:'Network problem.',unsupported_model_setting:'That model is not available.'};
+const errText=c=>ERR[c]||('Engine error: '+c);
+let ov,logEl,histEl,permEl,inp,conf,st={},last={},busyTask=false,gen=0,shownApproval='',pausedBtn,statEl,rec=null;
+
+function log(msg,cls){if(!logEl)return;const d=document.createElement('div');d.className='l '+(cls||'');d.textContent=msg;logEl.appendChild(d);while(logEl.children.length>60)logEl.firstChild.remove();logEl.scrollTop=logEl.scrollHeight;}
 function say(t){try{const V=window.__rxVoice;if(V&&V.speakAny)V.speakAny(t);}catch(e){}}
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-function renderHist(){if(!histEl)return;const h=hist();histEl.innerHTML=h.length?h.slice(0,8).map(x=>`<div class="hh"><b>${esc(LABEL[x.app]||x.app)}</b> · ${esc(x.action)}${x.target?' · '+esc(x.target):''}<span>${esc(x.status)} · ${new Date(x.ts).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</span></div>`).join(''):'<div class="hh">No actions yet.</div>';}
-async function renderPerms(){if(!permEl)return;let s;try{s=await P.status();}catch(e){permEl.textContent='Could not read permission status.';return;}
-  const row=(label,ok,btn,id)=>`<div class="pr"><span>${label}</span><b class="${ok?'ok':'no'}">${ok?'On':'Off'}</b>${ok?'':`<button data-p="${id}">${btn}</button>`}</div>`;
-  permEl.innerHTML=row('Microphone',s.mic,'Allow','mic')+row('Contacts',s.contacts,'Allow','contacts')+row('Accessibility (needed to tap Send)',s.accessibilityEnabled&&s.accessibilityConnected,'Open settings','acc')
-    +row('Notifications',s.notifications,'Allow','notif')+row('Background service',s.background,'App settings','bg')
-    +`<div class="pr"><span>Apps found</span><small>${Object.keys(s.apps).filter(k=>s.apps[k]).map(k=>LABEL[k]).join(', ')||'none'}</small></div>`;
-  permEl.querySelectorAll('button').forEach(b=>b.onclick=async()=>{const id=b.dataset.p;try{
+const tasks=()=>{try{return JSON.parse(LS('tosPhoneTasks')||'[]');}catch(e){return[];}};
+function addTask(text,status){const h=tasks();h.unshift({ts:Date.now(),text,status});LS('tosPhoneTasks',JSON.stringify(h.slice(0,30)));}
+
+/* ---------- live engine state (pushed from native) ---------- */
+P.addListener('state',s=>{last=s||{};render();onApproval();});
+async function refresh(){try{last=await P.status();}catch(e){last={};}render();return last;}
+function render(){if(!statEl)return;const s=last||{};const acts=s.actions||[];const la=acts[acts.length-1];
+  const badge={IDLE:'Idle',PLANNING:'Planning…',ACTING:'Acting…',WAITING_APPROVAL:'Waiting for your approval',WAITING_USER:'Needs your answer',PAUSED:'Paused',FAILED:'Failed',COMPLETED:'Completed (engine report)',STOPPED:'Stopped',INTERRUPTED:'Interrupted'}[s.state]||s.state||'—';
+  statEl.innerHTML=`<div class="sr"><span>Engine</span><b>${esc(badge)}</b></div>
+   <div class="sr"><span>Current app</span><b>${esc(la?la.app:'—')}</b></div>
+   <div class="sr"><span>Task</span><b>${esc(st.task||'—')}</b></div>
+   <div class="sr"><span>Current action</span><b>${esc(s.tool||(la?la.op+' · '+la.status:'—'))}</b></div>
+   ${s.question?`<div class="sr q"><span>Engine asks</span><b>${esc(s.question)}</b></div>`:''}
+   ${s.error?`<div class="sr e"><span>Error</span><b>${esc(errText(s.error))}</b></div>`:''}
+   <div class="steps">${acts.slice(-6).map(a=>`<div>${esc(a.op)} · ${esc(a.app)||'—'} <i>${esc(a.status)}</i></div>`).join('')}</div>`;
+  if(pausedBtn)pausedBtn.textContent=s.state==='PAUSED'?'▶ Resume':'⏸ Pause';
+  const mo=ov&&ov.querySelector('.mdl');if(mo&&s.models&&s.models.length){const cur=mo.value;mo.innerHTML=s.models.map(m=>`<option value="${esc(m)}"${m===s.model?' selected':''}>${esc(m)}</option>`).join('');if(cur&&s.models.includes(cur))mo.value=cur;}}
+
+/* ---------- confirmation / chooser dialogs ---------- */
+function dlg(html,wire){return new Promise(res=>{conf.innerHTML=html;conf.hidden=false;const done=v=>{conf.hidden=true;conf.innerHTML='';conf._abort=null;res(v);};conf._abort=()=>done(null);wire(conf,done);});}
+function confirmBox(title,rows,okText){return dlg('<div class="cb"><div class="ct">'+esc(title)+'</div>'+rows.map(r=>`<div class="cr"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join('')
+  +'<div class="cbtn"><button class="no">Cancel</button><button class="go">'+esc(okText||'Confirm')+'</button></div></div>',(c,d)=>{c.querySelector('.go').onclick=()=>d(true);c.querySelector('.no').onclick=()=>d(false);});}
+function chooser(title,list){return dlg('<div class="cb"><div class="ct">'+esc(title)+'</div>'+list.map((c,i)=>`<button class="pick" data-i="${i}">${esc(c.name)}<small>${esc(c.number||'')}</small></button>`).join('')+'<div class="cbtn"><button class="no">Cancel</button></div></div>',
+  (c,d)=>{c.querySelectorAll('.pick').forEach(b=>b.onclick=()=>d(list[+b.dataset.i]));c.querySelector('.no').onclick=()=>d(null);});}
+function askText(title,hint){return dlg(`<div class="cb"><div class="ct">${esc(title)}</div><input class="at" type="text" placeholder="${esc(hint||'')}" autocomplete="off"><div class="cbtn"><button class="no">Cancel</button><button class="go">OK</button></div></div>`,
+  (c,d)=>{const i=c.querySelector('.at');c.querySelector('.go').onclick=()=>d(i.value.trim()||null);c.querySelector('.no').onclick=()=>d(null);setTimeout(()=>i.focus(),50);});}
+
+/* the engine's own approval gate (exact action, expiring). Allow/Deny goes straight back to the engine. */
+async function onApproval(){const a=last&&last.approval;if(!a||a.id===shownApproval)return;shownApproval=a.id;showPanel();
+  const ok=await confirmBox('Phone action needs your approval',[['App',a.app||'—'],['Action',a.op],['Text',a.text||'—'],['Target element',a.node||'—']],'Allow once');
+  try{await P.approve({yes:ok===true});}catch(e){}log(ok===true?'You allowed: '+a.op+' '+(a.app||''):'You denied: '+a.op,ok===true?'ok':'warn');}
+
+/* ---------- setup: permissions, AI gateway, allowed apps ---------- */
+async function renderPerms(){if(!permEl)return;const s=await refresh();
+  const row=(l,ok,b,id)=>`<div class="pr"><span>${l}</span><b class="${ok?'ok':'no'}">${ok?'On':'Off'}</b>${ok?'':`<button data-p="${id}">${b}</button>`}</div>`;
+  permEl.innerHTML=row('MagicPhone accessibility service',s.accessibilityEnabled&&s.accessibility,'Open settings','acc')
+   +(s.accessibilityEnabled&&s.accessibility?'':'<div class="hint">Settings → Accessibility → Installed apps → <b>MagicPhone</b> → On. If it is greyed out (Android 13+): App info → ⋮ → <b>Allow restricted settings</b>, then retry.</div>')
+   +row('Microphone',s.mic,'Allow','mic')+row('Contacts (to resolve names)',s.contacts,'Allow','contacts')+row('Notifications',s.notifications,'Allow','notif')
+   +row('AI model connected',s.profileReady,'Connect AI','ai')
+   +`<div class="pr"><span>Model</span><select class="mdl"></select><button data-p="models">Refresh</button></div>`
+   +`<div class="pr"><span>Apps the engine may control</span><small>${(s.allowedApps||[]).length} allowed</small><button data-p="apps">Allow default apps</button></div>`
+   +`<div class="hint">Default apps: WhatsApp, Telegram, Instagram, Chrome, Gmail, Maps, YouTube, Phone, Contacts, Settings. Passwords, payments and OTP screens stay manual (engine policy). Untested apps may not work.</div>`;
+  permEl.querySelectorAll('button[data-p]').forEach(b=>b.onclick=async()=>{const id=b.dataset.p;try{
     if(id==='mic')await P.requestMic();else if(id==='contacts')await P.requestContacts();else if(id==='acc')await P.openAccessibilitySettings();
-    else if(id==='notif'){const L=Capacitor.Plugins.LocalNotifications;if(L)await L.requestPermissions();else await P.openAppSettings();}else await P.openAppSettings();}catch(e){}
-    setTimeout(renderPerms,1200);});}
+    else if(id==='notif'){const L=Capacitor.Plugins.LocalNotifications;if(L)await L.requestPermissions();else await P.openAppSettings();}
+    else if(id==='ai')await ensureProvider(true);else if(id==='models'){await ensureProvider(false);await P.discoverModels();}
+    else if(id==='apps'){await P.setApps({packages:Object.values(PKG),allowed:true});log('Default apps allowed for the engine.','ok');}}catch(e){log('Setup step failed: '+(e&&e.message||e),'err');}
+    setTimeout(renderPerms,1200);});
+  const mo=permEl.querySelector('.mdl');if(mo){mo.onchange=async()=>{const r=await P.selectModel({id:mo.value});if(!r.ok)log(errText(r.code),'err');else{LS('tosPhoneModel',mo.value);log('Model: '+mo.value,'ok');}};}
+  render();}
+async function sessionToken(){try{if(typeof sb==='undefined')return '';const r=await sb.auth.getSession();return(r&&r.data&&r.data.session&&r.data.session.access_token)||'';}catch(e){return '';}}
+/* The bearer is the user's short-lived Ruoxi sign-in token. It goes into the engine's Android-Keystore vault; no provider API key exists on the phone or in the repo. */
+async function ensureProvider(verbose){
+  const key=await sessionToken();if(!key){if(verbose)log(errText('sign_in_required'),'err');return false;}
+  let s=await P.status();
+  const model=s.model||LS('tosPhoneModel')||'';
+  let r=await P.configure({endpoint:ENDPOINT,model,key});if(!r.ok){log(errText(r.code),'err');return false;}
+  s=await P.status();
+  if(!s.profileReady){log('Loading models from Ruoxi AI gateway…');await P.discoverModels();
+    for(let i=0;i<30&&!(last.models&&last.models.length)&&!last.modelsError;i++){await new Promise(z=>setTimeout(z,500));await refresh();}
+    if(last.modelsError){log(errText(last.modelsError),'err');return false;}
+    const ms=last.models||[];if(!ms.length){log('The AI gateway returned no models.','err');return false;}
+    const pick=ms.find(m=>/solar-mini/.test(m))||ms[0];r=await P.selectModel({id:pick});if(!r.ok){log(errText(r.code),'err');return false;}LS('tosPhoneModel',pick);log('Model selected: '+pick,'ok');}
+  else await P.refreshKey({key});
+  return true;}
 
-/* ---------- confirmation ---------- */
-function confirmBox(rows,okText){return new Promise(res=>{conf.innerHTML='<div class="cb"><div class="ct">Please confirm</div>'+rows.map(r=>`<div class="cr"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join('')
-  +`<div class="cbtn"><button class="go">${esc(okText)}</button><button class="no">Cancel</button></div></div>`;conf.hidden=false;
-  const done=v=>{conf.hidden=true;conf.innerHTML='';res(v);};conf.querySelector('.go').onclick=()=>done(true);conf.querySelector('.no').onclick=()=>done(false);conf._abort=()=>done(false);});}
-function chooser(list){return new Promise(res=>{conf.innerHTML='<div class="cb"><div class="ct">Which contact?</div>'+list.map((c,i)=>`<button class="pick" data-i="${i}">${esc(c.name)}<small>${esc(c.number)}</small></button>`).join('')+'<div class="cbtn"><button class="no">Cancel</button></div></div>';
-  conf.hidden=false;const done=v=>{conf.hidden=true;conf.innerHTML='';res(v);};conf.querySelectorAll('.pick').forEach(b=>b.onclick=()=>done(list[+b.dataset.i]));conf.querySelector('.no').onclick=()=>done(null);conf._abort=()=>done(null);});}
+/* ---------- task execution: always through the MagicPhone engine ---------- */
+async function runEngine(task,label){
+  if(!await ensureProvider(true))throw new Error('provider');
+  st.task=label||task;render();
+  const r=await P.run({task});if(!r.ok){log(errText(r.code),'err');const e=new Error(r.code);e.code=r.code;throw e;}
+  const t0=Date.now();let seen=false;const g=gen;
+  for(;;){await new Promise(z=>setTimeout(z,400));if(g!==gen)return{state:'STOPPED'};
+    const s=last||{};if(s.busy)seen=true;
+    if(seen&&!s.busy)return{state:s.state,error:s.error,notice:s.notice,msg:lastAgentText(s)};
+    if(!seen&&Date.now()-t0>8000&&!s.busy)return{state:s.state,error:s.error||s.notice||'not_started',msg:lastAgentText(s)};
+    if(Date.now()-t0>600000){await P.stop();return{state:'FAILED',error:'timeout'};}}}
+function lastAgentText(s){const m=(s.messages||[]).filter(x=>x.role!=='user');return m.length?m[m.length-1].text:'';}
+function report(label,o){const ok=o.state==='COMPLETED';
+  if(ok){log('Engine finished: '+label+(o.msg?' — "'+o.msg.slice(0,220)+'"':'')+'  (engine report; check your screen)','ok');}
+  else if(o.state==='STOPPED')log('Stopped: '+label,'warn');else log('Not completed: '+label+' — '+errText(o.error||o.state),'err');
+  addTask(label,ok?'completed (engine report)':(o.state==='STOPPED'?'stopped':'failed: '+(o.error||o.state)));renderHist();return ok;}
 
-const ERR={not_installed:a=>`${LABEL[a]||a} is not installed on this phone.`,contacts_permission:()=>'Contacts permission is off. Allow it in the permission list.',accessibility_off:()=>'Accessibility permission is off. Turn on "Ruoxi Phone Control" in Accessibility settings.',
-  whatsapp_not_in_front:()=>'WhatsApp is not on screen, so nothing was sent.',message_not_in_box:()=>'The prepared message is not in the chat box, so nothing was sent.',send_button_not_found:()=>'Could not find the Send button, so nothing was sent.',
-  draft_expired:()=>'The draft expired (2 min). Nothing was sent.',cancelled:()=>'Stopped. Nothing was sent.',not_found:()=>'That item is not visible on screen.',tap_failed:()=>'Tap did not work.'};
-const errText=(r,a)=>(ERR[r.code]?ERR[r.code](a):'Failed: '+r.code+(r.detail?' ('+r.detail+')':''));
+const RULES=' Work only in the named app. Never send, pay, buy, delete, or post anything unless the task text says to and the user approves in the approval prompt. If something is ambiguous or a screen looks unexpected, stop and ask. At the end, state exactly what you saw on screen.';
+const LABEL2={whatsapp:'WhatsApp',telegram:'Telegram',instagram:'Instagram',chrome:'Chrome',gmail:'Gmail',maps:'Google Maps',youtube:'YouTube',dialer:'the Phone app',settings:'Android Settings'};
 
-/* ---------- execution ---------- */
-const ctx={lastApp:null,lastContact:null,lastAction:null,lastStatus:null,done:[]};
-function showPanel(){try{const A=window.__rxAPI;if(A&&A.open&&!(A.isOpen&&A.isOpen()))A.open(true);}catch(e){}if(ov)ov.hidden=false;renderPerms();}
-function askText(title,hint){return new Promise(res=>{showPanel();conf.innerHTML=`<div class="cb"><div class="ct">${esc(title)}</div><input class="at" type="text" placeholder="${esc(hint||'')}" autocomplete="off">
-  <div class="cbtn"><button class="go">OK</button><button class="no">Cancel</button></div></div>`;conf.hidden=false;const i=conf.querySelector('.at');setTimeout(()=>i.focus(),50);
-  const done=v=>{conf.hidden=true;conf.innerHTML='';res(v);};conf.querySelector('.go').onclick=()=>done(i.value.trim()||null);conf.querySelector('.no').onclick=()=>done(null);i.onkeydown=e=>{if(e.key==='Enter')done(i.value.trim()||null);};conf._abort=()=>done(null);});}
+async function resolveContact(name,app){
+  const s=await P.status();
+  if(!s.contacts){try{await P.requestContacts();}catch(e){}const s2=await P.status();if(!s2.contacts){log('Contacts permission is off — using the name as spoken.','warn');return{name};}}
+  let found=[];for(const v of nameVariants(name)){const r=await P.findContacts({name:v});if(r.ok&&r.contacts&&r.contacts.length){found=r.contacts;break;}}
+  if(!found.length){const t=await askText('"'+name+'" not found in contacts','Type the name exactly as saved');if(!t)return null;const r=await P.findContacts({name:t});found=(r.ok&&r.contacts)||[];if(!found.length){const go=await confirmBox('Contact not in your phone book',[['Name',t],['Note','WhatsApp search will be tried with this name only']],'Try anyway');return go?{name:t}:null;}}
+  const names=[...new Set(found.map(c=>c.name.toLowerCase()))];
+  if(found.length===1)return{name:found[0].name};
+  const pick=await chooser(names.length>1?'Which "'+name+'"?':'Two contacts share this name — which number?',found);if(!pick)return null;
+  const same=found.filter(c=>c.name.toLowerCase()===pick.name.toLowerCase()).length>1;
+  return{name:pick.name,tail:same?String(pick.number).replace(/\D/g,'').slice(-4):''};}
 
-async function pickContact(name,my){
-  if(/^(usko|use|unko|him|her|them|उसको|उसे)$/i.test(name)&&ctx.lastContact){log('Using the contact from before: '+ctx.lastContact.name,'ok');return ctx.lastContact;}
-  const vars=nameVariants(name);log('Searching contacts for "'+name+'"'+(vars.length>1?' (also '+vars.slice(1).join(', ')+')':'')+'…');
-  let list=[];const seen=new Set();
-  for(const v of vars){const r=await P.findContacts({name:v,cc:CC()});if(my!==gen)return null;if(!r.ok)throw r;
-    for(const c of (r.contacts||[])){const k=c.name.toLowerCase()+'|'+c.wa;if(!seen.has(k)){seen.add(k);list.push(c);}}
-    if(list.length)break;}
-  if(!list.length)throw {code:'contact_not_found',detail:name};
-  const want=vars.map(v=>v.toLowerCase());const exact=list.filter(c=>want.includes(c.name.toLowerCase()));
-  const cand=exact.length?exact:list;
-  if(cand.length===1){log('Contact identified: '+cand[0].name,'ok');ctx.lastContact=cand[0];return cand[0];}
-  log(cand.length+' contacts match. Choose the right one.','warn');say(cand.length+' contacts mile hain. Kaun sa?');showPanel();
-  const c=await chooser(cand);if(!c)throw {code:'cancelled'};ctx.lastContact=c;return c;}
-
-async function run(a,my){
-  curEl.textContent=LABEL[a.app]||a.app;
-  if(a.action==='open_app'){log('Opening '+LABEL[a.app]+'…');const r=await P.openApp({app:a.app});if(!r.ok)throw r;log(LABEL[a.app]+' opened.','ok');return 'opened';}
-  if(a.action==='search'){log('Searching "'+a.target+'" in '+LABEL[a.app]+'…');const r=await P.search({app:a.app,query:a.target});if(!r.ok)throw r;log('Results opened in '+LABEL[a.app]+'.','ok');return 'opened';}
-  if(a.action==='search_contact'){const c=await pickContact(a.target,my);if(!c)return 'cancelled';log('Opening WhatsApp…');await P.openApp({app:'whatsapp'});log('Opened WhatsApp. Search for '+c.name+' there.','ok');return 'opened';}
-  if(a.action==='call'){const c=await pickContact(a.target,my);if(!c)return 'cancelled';showPanel();
-    if(!await confirmBox([['Action','Open dialer'],['Contact',c.name],['Number',c.number]],'Open dialer'))throw {code:'cancelled'};
-    const r=await P.dial({number:c.number});if(!r.ok)throw r;log('Dialer opened. Press the call button yourself.','ok');return 'dialer_opened';}
-  if(a.action==='read_screen'){showPanel();if(!await confirmBox([['Action','Read the visible screen text'],['Note','Passwords and codes are skipped']],'Read'))throw {code:'cancelled'};
-    log('Switch to the app you want me to read; reading in 4 seconds…');say('Chaar second mein screen padhungi.');await sleep(4000);
-    const r=await P.readScreen();if(!r.ok)throw r;log('On screen ('+r.package+'):');(r.texts||[]).slice(0,25).forEach(x=>log('· '+x));
-    a.result=(r.texts||[]).slice(0,12).join('. ');return 'read';}
-  if(a.action==='scroll'){const r=await P.scroll({dir:a.params.dir});if(!r.ok)throw r;log('Scrolled '+a.params.dir+'.','ok');return 'scrolled';}
-  if(a.action==='back'){const r=await P.back();if(!r.ok)throw r;log('Went back.','ok');return 'back';}
-  if(a.action==='tap'){showPanel();if(!await confirmBox([['Action','Tap on screen'],['Item',a.target]],'Tap'))throw {code:'cancelled'};const r=await P.tap({text:a.target});if(!r.ok)throw r;log('Tapped "'+a.target+'".','ok');return 'tapped';}
+async function doStep(a,original){
+  const app=LABEL2[a.app]||a.app;
+  if(a.action==='cancel'){stopAll();return true;}
   if(a.action==='send_message'||a.action==='draft_message'){
-    const s=await P.status();if(!s.apps.whatsapp)throw {code:'not_installed',detail:'whatsapp'};
-    if(!s.contacts)throw {code:'contacts_permission'};
-    const c=await pickContact(a.target,my);if(!c)return 'cancelled';
-    let msg=a.params.message;
-    if(!msg){say(c.name+' ko kya message bhejna hai?');msg=await askText('Message to '+c.name,'Type or speak the message');if(!msg)throw {code:'cancelled'};if(my!==gen)throw {code:'cancelled'};}
-    a.params.message=msg;
-    const sendIt=a.action==='send_message';
-    /* Confirm FIRST (while Ruoxi is on screen), then open WhatsApp, verify the chat, and only then tap Send. */
-    showPanel();
-    const ok=await confirmBox([['Recipient',c.name+' ('+c.number+')'],['Application','WhatsApp'],['Message',msg],['Action',sendIt?'Send after verifying the chat':'Only type it (will not send)']],sendIt?'Confirm & Send':'Prepare draft');
-    if(!ok||my!==gen)throw {code:'cancelled'};
-    log('Opening WhatsApp chat with '+c.name+'…');
-    const d=await P.whatsappDraft({wa:c.wa,name:c.name,message:msg});if(!d.ok)throw d;
-    await sleep(2500);if(my!==gen){await P.stop();throw {code:'cancelled'};}
-    let chk={};try{chk=await P.whatsappCheck();}catch(e){}
-    const title=(chk.title||'').toLowerCase();
-    const first=translit(c.name).toLowerCase().split(/\s+/)[0];
-    const titleOk=title&&(title.includes(first)||title.replace(/\D/g,'').endsWith(c.wa.slice(-8)));
-    if(chk.accessibility===false){log('Accessibility is off: the message is typed in WhatsApp but Ruoxi cannot verify or tap Send. Press Send yourself. Nothing was sent by Ruoxi.','warn');return 'drafted_manual';}
-    if(title)log('Chat title on screen: '+chk.title,titleOk?'ok':'warn');else log('Could not read the chat title.','warn');
-    if(!chk.messageInBox){log('The message is not confirmed in the chat box. Nothing was sent.','err');return 'not_verified';}
-    if(!sendIt){log('Message prepared in WhatsApp. Not sent.','ok');return 'drafted';}
-    if(!titleOk){log('The open chat does not match "'+c.name+'". Nothing was sent. Check WhatsApp.','err');return 'chat_mismatch';}
-    log('Chat verified. Sending…');const r=await P.whatsappSend({confirmed:true});if(!r.ok)throw r;
-    log(r.verified?'Send tapped and the message is visible in the chat. (Not a delivery receipt.)':'Send tapped, but I could not see the message in the chat. Please check WhatsApp.',r.verified?'ok':'warn');
-    return r.verified?'sent_visible':'sent_unverified';}
-  if(a.action==='unknown')throw {code:'not_understood',detail:a.target};
-  throw {code:'unsupported_action',detail:a.action};}
+    const c=await resolveContact(a.target,a.app);if(!c){log('Cancelled — no contact chosen.','warn');addTask('message to '+a.target,'cancelled');renderHist();return false;}
+    const msg=a.params.message,who=c.name+(c.tail?' (number ending '+c.tail+')':'');
+    const draft='Open WhatsApp. Use its search to find the contact "'+c.name+'"'+(c.tail?' (several contacts share this name; open the contact info to check the number ends with '+c.tail+')':'')+' and open that chat. Check the chat title matches. Type exactly this text in the message box: "'+msg+'". DO NOT tap the Send button. Stop with the draft typed and report which chat is open and what is in the message box.'+RULES;
+    log('Preparing draft for '+who+'…');const o=await runEngine(draft,'Draft to '+who);if(!report('Draft to '+who,o))return false;
+    if(a.action==='draft_message'){log('Draft is in the chat. Nothing was sent.','ok');return true;}
+    const go=await confirmBox('Send this WhatsApp message?',[['To',who],['Message',msg],['Engine says',(o.msg||'').slice(0,200)||'(no report)']],'Send');
+    if(!go){log('Not sent. The draft may still be in the chat box.','warn');addTask('send to '+who,'cancelled by you');renderHist();return false;}
+    const send='WhatsApp is open on the chat with "'+c.name+'" and the message box should contain the draft "'+msg+'". Verify the chat title is "'+c.name+'" and the box text matches the draft exactly; if either differs, do NOT send and report. Otherwise tap Send once, then check that the message now appears as the newest outgoing message and report exactly what you see (do not claim delivery; only say it appears sent).'+RULES;
+    const o2=await runEngine(send,'Send to '+who);return report('Send to '+who,o2);}
+  if(a.action==='search_contact'){const c=await resolveContact(a.target,a.app);if(!c)return false;
+    return report('Search '+c.name,await runEngine('Open WhatsApp and use its search to find "'+c.name+'". Show the results and stop. Do not open a chat or send anything.'+RULES,'Search '+c.name));}
+  if(a.action==='open_app')return report('Open '+app,await runEngine('Open '+app+' and stop once it is on screen.'+RULES,'Open '+app));
+  if(a.action==='search')return report('Search in '+app,await runEngine('Open '+app+' and search for "'+a.target+'". Stop when results are shown.'+RULES,'Search "'+a.target+'" in '+app));
+  if(a.action==='call'){const c=await resolveContact(a.target,'dialer');if(!c)return false;
+    const go=await confirmBox('Place a phone call?',[['Contact',c.name]],'Call');if(!go)return false;
+    return report('Call '+c.name,await runEngine('Open the Phone app, find contact "'+c.name+'" and start the call.'+RULES,'Call '+c.name));}
+  if(a.action==='read_screen')return report('Read screen',await runEngine('Describe what is currently on the screen in 2-3 sentences. Do not tap anything.'+RULES,'Read screen'));
+  if(a.action==='scroll')return report('Scroll '+(a.params.dir||'down'),await runEngine('Scroll '+(a.params.dir||'down')+' once on the current screen.'+RULES,'Scroll'));
+  if(a.action==='back')return report('Back',await runEngine('Press the system Back action once.'+RULES,'Back'));
+  if(a.action==='tap')return report('Tap '+a.target,await runEngine('Tap the on-screen element labelled "'+a.target+'" if it is visible, otherwise report that it is not visible.'+RULES,'Tap '+a.target));
+  /* anything the rule-based normaliser does not recognise goes to the engine's planner as-is, with transliterated hints */
+  const hint=/[\u0900-\u097F]/.test(original)?' (Devanagari transliterated: "'+original.split(/\s+/).map(translit).join(' ')+'")':'';
+  return report(original,await runEngine('The user said (Hindi/Hinglish/English): "'+original+'"'+hint+'. Do this on the phone.'+RULES,original));}
 
-const SAY={opened:'Ho gaya.',sent_visible:'Message bhej diya. Chat mein dikh raha hai. Delivery ki confirmation nahi hai.',sent_unverified:'Send dabaya, par chat mein confirm nahi kar paayi. WhatsApp check kar lijiye.',
-  drafted:'Message likh diya hai, bheja nahi.',drafted_manual:'Message likh diya hai. Send aap dabaiye.',cancelled:'Cancel kar diya.',dialer_opened:'Dialer khol diya.',read:'',scrolled:'Ho gaya.',back:'Ho gaya.',tapped:'Ho gaya.',not_verified:'Message box confirm nahi hua, isliye kuch nahi bheja.',chat_mismatch:'Chat match nahi hui, isliye kuch nahi bheja.'};
+async function exec(text){
+  const t=String(text||'').trim();if(!t)return;
+  if(busyTask){log('A task is already running. Press Stop first.','warn');return;}
+  busyTask=true;const g=++gen;showPanel();log('› '+t);
+  try{const s=await refresh();
+    if(!s.accessibilityEnabled||!s.accessibility){log(errText('accessibility_missing'),'err');await renderPerms();return;}
+    if(!(s.allowedApps||[]).length){const go=await confirmBox('Allow Ruoxi to control apps?',[['Apps','WhatsApp, Telegram, Instagram, Chrome, Gmail, Maps, YouTube, Phone, Contacts, Settings'],['Safety','Sending, calls and sensitive screens still need your approval. You can press Stop any time.']],'Allow');
+      if(!go){log('App control not allowed.','warn');return;}await P.setApps({packages:Object.values(PKG),allowed:true});}
+    const steps=plan(t);
+    const list=steps.length?steps:[{app:'',action:'free',target:t,params:{}}];
+    for(const a of list){if(g!==gen)break;const ok=await doStep(a.action==='unknown'||a.action==='free'?{app:'',action:'free',target:a.target||t,params:{}}:a,a.target&&a.action==='unknown'?a.target:t);if(!ok){if(list.length>1)log('Remaining steps skipped.','warn');break;}}
+  }catch(e){if(e&&e.message!=='provider'&&!e.code)log('Failed: '+(e.message||e),'err');}
+  finally{busyTask=false;st.task='';render();}}
+function stopAll(){gen++;busyTask=false;try{P.stop();}catch(e){}if(conf&&conf._abort)conf._abort();log('Stopped. Nothing is running.','warn');st.task='';render();}
+function showPanel(){try{const A=window.__rxAPI;if(A&&A.open&&!(A.isOpen&&A.isOpen()))A.open(true);}catch(e){}if(ov)ov.hidden=false;renderPerms();renderHist();}
+async function renderHist(){if(!histEl)return;let eng=[];try{const r=await P.history();eng=(r&&r.items)||[];}catch(e){}
+  const h=tasks();histEl.innerHTML='<h4 class="h2">TASKS</h4>'+(h.length?h.slice(0,8).map(x=>`<div class="hh">${esc(x.text)}<span>${esc(x.status)} · ${new Date(x.ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span></div>`).join(''):'<div class="hh">No tasks yet.</div>')
+   +'<h4 class="h2">ENGINE ACTION LOG</h4>'+(eng.length?eng.slice(-8).reverse().map(x=>`<div class="hh">${esc(x.op)} · ${esc(x.app)||'—'}<span>${esc(x.status)}</span></div>`).join(''):'<div class="hh">Empty.</div>');}
 
-/* runs a whole plan, step by step; stops at the first failure/cancel (never assumes an unverified step worked) */
-async function exec(text,quiet){
-  if(busy){log('Another command is running. Press Stop first.','warn');return 'Ek command pehle se chal raha hai.';}
-  const steps=plan(text);
-  if(!steps.length){const m='Samajh nahi aaya. Try: "WhatsApp kholo", "Rahul ko message bhejo ki main late hoon", "Chrome par bitcoin price search karo".';log(m,'warn');return m;}
-  if(steps.length===1&&steps[0].action==='cancel'){stopAll();return 'Cancel kar diya.';}
-  busy=true;const my=++gen;logEl.innerHTML='';
-  log('You: '+text.replace(/(ki|कि|saying|:)\s+.+$/i,'$1 …'));
-  const results=[];
-  for(let i=0;i<steps.length&&my===gen;i++){const a=steps[i];
-    log((steps.length>1?'Step '+(i+1)+'/'+steps.length+': ':'Plan: ')+LABEL[a.app]+' → '+a.action+(a.target?' → '+a.target:'')+' (risk '+a.risk+(a.confirm?', needs confirmation':'')+')');
-    let st;
-    try{st=await run(a,my);a.status=st;ctx.lastApp=a.app;ctx.lastAction=a.action;ctx.lastStatus=st;ctx.done.push({app:a.app,action:a.action,status:st});results.push(SAY[st]||'');
-      if(st==='cancelled'||st==='not_verified'||st==='chat_mismatch'){addHist(a,st);break;}}
-    catch(e){a.status='failed';const msg=e&&e.code==='contact_not_found'?'Contact "'+e.detail+'" nahi mila.':e&&e.code==='not_understood'?'Yeh step samajh nahi aaya: '+e.detail:errText(e||{code:'error'},a.app);
-      log(msg,'err');results.push(msg);st=(e&&e.code)||'failed';addHist(a,st);if(i<steps.length-1)log('Stopping here: later steps depend on this one.','warn');break;}
-    addHist(a,st);}
-  busy=false;curEl.textContent='—';ctx.done=ctx.done.slice(-10);
-  const out=results.filter(Boolean).join(' ')||'Ho gaya.';if(!quiet)say(out);return out;}
-function stopAll(){gen++;busy=false;try{P.stop();}catch(e){}if(conf&&conf._abort)conf._abort();log('Stopped. Nothing is running.','warn');curEl.textContent='—';}
-
-/* ---------- route Ruoxi chat / voice commands to phone control (in the Android app) ---------- */
-const PHONEISH=/(whats\s?app|व्हाट्सएप|वॉट्सऐप|telegram|टेलीग्राम|instagram|इंस्टाग्राम|chrome|क्रोम|gmail|dialer)|(को|ko)\s+(message|मैसेज|msg|संदेश|call|कॉल)|^(call|dial)\s|स्क्रीन.*(समझा|बता)|screen.*(samjha|bata|padh)|^(scroll|go back)\b/i;
+/* ---------- route Ruoxi chat / voice commands to the engine (Android app only) ---------- */
+const PHONEISH=/(whats\s?app|व्हाट्सएप|वॉट्सऐप|telegram|टेलीग्राम|instagram|इंस्टाग्राम|chrome|क्रोम|gmail|dialer|youtube|यूट्यूब)|(को|ko)\s+(message|मैसेज|msg|संदेश|call|कॉल)|^(call|dial)\s|स्क्रीन.*(समझा|बता)|screen.*(samjha|bata|padh)|^(scroll|go back)\b/i;
 (function hook(){const S=window.__rxSite;if(!S||!S.run||S.__phoneHooked)return;const orig=S.run;S.__phoneHooked=true;
   S.run=async function(text,opts){try{const t=String(text||'');
-      if(PHONEISH.test(t)){const steps=plan(t);if(steps.length&&steps.some(x=>x.action!=='unknown')){if(opts&&opts.before){try{await opts.before();}catch(e){}}
-        if(!ov||!logEl||!conf)throw 0;const sy=await exec(t,true);return {handled:true,say:sy||'Ho gaya.'};}}}catch(e){}
+      if(PHONEISH.test(t)&&ov&&logEl&&conf){if(opts&&opts.before){try{await opts.before();}catch(e){}}
+        exec(t);return{handled:true,say:'Theek hai, MagicPhone engine ko de diya. Progress panel me dikhega, confirm aap karenge.'};}}catch(e){}
     return orig.apply(this,arguments);};})();
 
 /* ---------- UI ---------- */
 const CSS=`#rxp .rxph{position:absolute;inset:0;z-index:62!important;display:flex;flex-direction:column;background:#fff8fd;color:#3a2a5c;border-radius:inherit;overflow:hidden;font-size:13px}
 #rxp .rxph[hidden]{display:none}#rxp .rxph .ph{display:flex;align-items:center;gap:8px;padding:10px 12px;background:linear-gradient(90deg,#f1e2ff,#ffe3f1);font-weight:800}
 #rxp .rxph .ph .t{flex:1}#rxp .rxph .ph button{border:0;border-radius:10px;padding:7px 10px;font-weight:700;cursor:pointer}
-#rxp .rxph .stop{background:#e5484d;color:#fff}#rxp .rxph .cl{background:#fff;color:#6b4a9c}
+#rxp .rxph .stop{background:#e5484d;color:#fff}#rxp .rxph .cl{background:#fff;color:#6b4a9c}#rxp .rxph .pz{background:#fff;color:#6b4a9c}
 #rxp .rxph .bd{flex:1;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:10px}
-#rxp .rxph .cur{font-size:12px;color:#7a5aa8}#rxp .rxph .cur b{color:#3a2a5c}
+#rxp .rxph .stat{background:#fff;border:1px solid #eadcf8;border-radius:10px;padding:8px}
+#rxp .rxph .sr{display:flex;gap:8px;padding:2px 0}#rxp .rxph .sr span{width:96px;color:#8d79ad;flex:none}#rxp .rxph .sr b{word-break:break-word}
+#rxp .rxph .sr.e b{color:#c62828}#rxp .rxph .sr.q b{color:#a76400}#rxp .rxph .steps{font-size:11px;color:#6b4a9c;margin-top:4px}#rxp .rxph .steps i{color:#8d79ad}
 #rxp .rxph .row{display:flex;gap:6px}#rxp .rxph input{flex:1;min-width:0;border:1px solid #d8c4f0;border-radius:10px;padding:10px;font-size:14px;background:#fff;color:#3a2a5c}
 #rxp .rxph .row button{border:0;border-radius:10px;padding:0 12px;background:#8f5be8;color:#fff;font-weight:700}
 #rxp .rxph .log{background:#fff;border:1px solid #eadcf8;border-radius:10px;padding:8px;min-height:90px;max-height:170px;overflow:auto}
 #rxp .rxph .l{padding:2px 0}#rxp .rxph .l.ok{color:#17803d}#rxp .rxph .l.warn{color:#a76400}#rxp .rxph .l.err{color:#c62828;font-weight:700}
-#rxp .rxph h4{margin:0 0 4px;font-size:12px;letter-spacing:.04em;color:#7a5aa8}
-#rxp .rxph .pr{display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid #f0e6fa}#rxp .rxph .pr span{flex:1}
+#rxp .rxph h4{margin:0 0 4px;font-size:12px;letter-spacing:.04em;color:#7a5aa8}#rxp .rxph h4.h2{margin-top:6px}
+#rxp .rxph .pr{display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid #f0e6fa}#rxp .rxph .pr span{flex:1}#rxp .rxph .pr select{max-width:150px;font-size:12px}
 #rxp .rxph .pr b.ok{color:#17803d}#rxp .rxph .pr b.no{color:#c62828}#rxp .rxph .pr button{border:0;border-radius:8px;padding:4px 8px;background:#efe3ff;color:#5a2fa8}
+#rxp .rxph .hint{font-size:11px;color:#8d79ad;padding:4px 0}
 #rxp .rxph .hh{padding:3px 0;border-bottom:1px solid #f4ecfb}#rxp .rxph .hh span{display:block;font-size:11px;color:#8d79ad}
 #rxp .rxph .cf{position:absolute;inset:0;background:#2a1a4acc;display:flex;align-items:center;justify-content:center;padding:18px;z-index:3}#rxp .rxph .cf[hidden]{display:none}
 #rxp .rxph .cb{background:#fff;border-radius:14px;padding:14px;width:100%;max-width:340px}#rxp .rxph .ct{font-weight:800;margin-bottom:8px}
@@ -244,27 +285,27 @@ const CSS=`#rxp .rxph{position:absolute;inset:0;z-index:62!important;display:fle
 #rxp .rxph .cbtn{display:flex;gap:8px;margin-top:12px}#rxp .rxph .cbtn button{flex:1;border:0;border-radius:10px;padding:11px;font-weight:800}
 #rxp .rxph .cbtn .go{background:#17803d;color:#fff}#rxp .rxph .cbtn .no{background:#eee;color:#444}
 #rxp .rxph .pick{display:block;width:100%;text-align:left;border:1px solid #e2d3f5;background:#faf5ff;border-radius:10px;padding:9px;margin:4px 0;font-weight:700}#rxp .rxph .pick small{display:block;font-weight:400;color:#7a5aa8}`;
-let rec=null;
 function mic(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){log('Voice input is not available.','warn');return;}
   if(rec){try{rec.abort();}catch(e){}rec=null;return;}
   const r=new SR();rec=r;r.lang=LS('tosPhoneLang')||'en-IN';r.interimResults=true;let fin='';
   r.onresult=e=>{let it='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal)fin+=x[0].transcript+' ';else it+=x[0].transcript;}inp.value=(fin+it).trim();};
   r.onerror=e=>{if(e&&e.error==='not-allowed')log('Microphone permission is off.','err');};
-  r.onend=()=>{rec=null;ov.querySelector('.mb').textContent='🎙';if(fin.trim()){inp.value=fin.trim();exec(fin.trim());}};
+  r.onend=()=>{rec=null;ov.querySelector('.mb').textContent='🎙';if(fin.trim()){inp.value='';exec(fin.trim());}};
   ov.querySelector('.mb').textContent='⏺';log('Listening…');try{r.start();}catch(e){rec=null;}}
 function mount(){const panel=document.getElementById('rxp');if(!panel||panel.querySelector('.rxph'))return;
-  const st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
+  const sty=document.createElement('style');sty.textContent=CSS;document.head.appendChild(sty);
   ov=document.createElement('div');ov.className='rxph';ov.hidden=true;
-  ov.innerHTML=`<div class="ph"><span class="t">AI PHONE CONTROL</span><button class="stop" type="button">■ Stop</button><button class="cl" type="button">✕</button></div>
-  <div class="bd"><div class="cur">Current app: <b class="ca">—</b></div>
-  <div class="row"><button class="mb" type="button" aria-label="Voice command">🎙</button><input type="text" placeholder="e.g. open WhatsApp" autocomplete="off"><button class="rn" type="button">Run</button></div>
-  <div class="log"></div><div><h4>PERMISSIONS</h4><div class="perm"></div></div><div><h4>HISTORY (this phone only)</h4><div class="hist"></div></div></div><div class="cf" hidden></div>`;
-  panel.appendChild(ov);logEl=ov.querySelector('.log');curEl=ov.querySelector('.ca');histEl=ov.querySelector('.hist');permEl=ov.querySelector('.perm');inp=ov.querySelector('input');conf=ov.querySelector('.cf');
+  ov.innerHTML=`<div class="ph"><span class="t">AI PHONE CONTROL</span><button class="pz" type="button">⏸ Pause</button><button class="stop" type="button">■ Stop</button><button class="cl" type="button">✕</button></div>
+  <div class="bd"><div class="stat"></div>
+  <div class="row"><button class="mb" type="button" aria-label="Voice command">🎙</button><input type="text" placeholder="e.g. WhatsApp kholo / Rahul ko message bhejo ki main late hoon" autocomplete="off"><button class="rn" type="button">Run</button></div>
+  <div class="log"></div><div><h4>SETUP &amp; PERMISSIONS</h4><div class="perm"></div></div><div><h4>HISTORY (this phone only)</h4><div class="hist"></div></div></div><div class="cf" hidden></div>`;
+  panel.appendChild(ov);logEl=ov.querySelector('.log');statEl=ov.querySelector('.stat');histEl=ov.querySelector('.hist');permEl=ov.querySelector('.perm');inp=ov.querySelector('input');conf=ov.querySelector('.cf');pausedBtn=ov.querySelector('.pz');
   ov.querySelector('.cl').onclick=()=>{ov.hidden=true;};ov.querySelector('.stop').onclick=stopAll;ov.querySelector('.mb').onclick=mic;
+  pausedBtn.onclick=async()=>{if(last.state==='PAUSED')await P.resume();else await P.pause();};
   const go=()=>{const v=inp.value.trim();if(v){inp.value='';exec(v);}};ov.querySelector('.rn').onclick=go;inp.onkeydown=e=>{if(e.key==='Enter')go();};
   const b=document.createElement('button');b.type='button';b.className='rxmic';b.id='rxPhoneBtn';b.title='AI Phone Control';b.setAttribute('aria-label','AI Phone Control');b.textContent='📱';
-  b.onclick=()=>{ov.hidden=false;renderPerms();renderHist();};
+  b.onclick=()=>showPanel();
   const h=panel.querySelector('.rxh'),f=panel.querySelector('#rxFull');if(h&&f)h.insertBefore(b,f);else if(h)h.appendChild(b);
-  log('Say or type a command. Messages are only sent after you press Confirm.');}
+  log('Engine: MagicPhone (real accessibility engine). Say or type a command. Messages are only sent after you press Send.');refresh();}
 const t=setInterval(()=>{if(document.getElementById('rxp')){clearInterval(t);mount();}},400);setTimeout(()=>clearInterval(t),30000);
 })();

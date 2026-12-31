@@ -29,7 +29,7 @@ public class MainActivity extends BridgeActivity {
         SplashScreen splash = SplashScreen.installSplashScreen(this);
         splash.setKeepOnScreenCondition(() -> !ready);
         registerPlugin(TosAudioPlugin.class);
-        registerPlugin(PhoneControlPlugin.class);
+        registerPlugin(MagicPhonePlugin.class);
         super.onCreate(savedInstanceState);
 
         bridge.addWebViewListener(new WebViewListener() {
