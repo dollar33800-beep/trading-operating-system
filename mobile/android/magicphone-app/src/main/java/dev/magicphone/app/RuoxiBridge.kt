@@ -101,6 +101,8 @@ object RuoxiBridge {
         r.stop()
         r.saveSettings(s.copy(policy = s.policy.copy(apps = apps)))
     }
+    /** Set once from the first-run consent screen; model output can never call this. */
+    @JvmStatic fun setAllowAll(c: Context, enabled: Boolean) = rt(c).setAllowAllApps(enabled)
     @JvmStatic fun discoverModels(c: Context) = rt(c).discoverModels(true)
     @JvmStatic fun selectModel(c: Context, id: String): String {
         val r = rt(c)

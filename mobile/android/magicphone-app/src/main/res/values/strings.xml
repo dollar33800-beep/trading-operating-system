@@ -2,7 +2,7 @@
     <string name="error_empty_response">The model returned no reply or action. Nothing was sent to the phone. Try a new task or select another available model.</string>
     <string name="app_name">MagicPhone</string>
     <string name="new_task">A little help, a lot more time.</string>
-    <string name="accessibility_description">Reads selected app screens and performs actions you approve. Cloud models receive filtered screen content. Passwords, payments and security decisions stay manual.</string>
+    <string name="accessibility_description">Lets Ruoxi read the screen and operate your apps when you give a command. Screen text is sent to the cloud AI model. Turn this off at any time to stop all app control.</string>
     <string name="task">Task</string>
     <string name="history">History</string>
     <string name="library">Library</string>

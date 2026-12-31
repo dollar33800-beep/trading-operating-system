@@ -71,6 +71,8 @@ public class MagicPhonePlugin extends Plugin {
     @PluginMethod public void status(PluginCall call) {
         JSObject o = snap();
         o.put("accessibilityEnabled", serviceEnabled());
+        try { o.put("appVersion", getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), 0).versionName); }
+        catch (PackageManager.NameNotFoundException ignored) { }
         o.put("contacts", has(Manifest.permission.READ_CONTACTS));
         o.put("mic", has(Manifest.permission.RECORD_AUDIO));
         o.put("notifications", NotificationManagerCompat.from(getContext()).areNotificationsEnabled());
@@ -93,6 +95,10 @@ public class MagicPhonePlugin extends Plugin {
         List<String> pk = new ArrayList<>();
         try { JSArray a = call.getArray("packages"); for (int i = 0; a != null && i < a.length(); i++) pk.add(a.getString(i)); } catch (JSONException e) { call.resolve(res(false, "bad_input")); return; }
         RuoxiBridge.setApps(getContext(), pk, Boolean.TRUE.equals(call.getBoolean("allowed", true)));
+        call.resolve(res(true, ""));
+    }
+    @PluginMethod public void setAllowAll(PluginCall call) {
+        RuoxiBridge.setAllowAll(getContext(), Boolean.TRUE.equals(call.getBoolean("enabled", false)));
         call.resolve(res(true, ""));
     }
     @PluginMethod public void discoverModels(PluginCall call) { RuoxiBridge.discoverModels(getContext()); call.resolve(res(true, "")); }

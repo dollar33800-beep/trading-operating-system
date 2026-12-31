@@ -101,11 +101,11 @@ const PKG={whatsapp:'com.whatsapp',telegram:'org.telegram.messenger',instagram:'
   maps:'com.google.android.apps.maps',youtube:'com.google.android.youtube',dialer:'com.google.android.dialer',contacts:'com.google.android.contacts',settings:'com.android.settings'};
 const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ERR={provider_required:'AI model not connected yet. Tap "Connect AI" in Setup.',accessibility_missing:'MagicPhone accessibility service is OFF. Turn it on in Setup.',
+const ERR={provider_required:'AI model not connected yet. Sign in, then try again.',accessibility_missing:'MagicPhone accessibility service is OFF. Turn it on in Setup.',
   sign_in_required:'Please sign in to Ruoxi first.',models_failed:'Could not load models (network or AI gateway problem).',invalid_profile:'AI provider settings are invalid.',
   empty_task:'Empty command.',network:'Network problem.',unsupported_model_setting:'That model is not available.'};
 const errText=c=>ERR[c]||('Engine error: '+c);
-let ov,logEl,histEl,permEl,inp,conf,st={},last={},busyTask=false,gen=0,shownApproval='',pausedBtn,statEl,rec=null;
+let ov,logEl,histEl,permEl,inp,conf,st={},last={},busyTask=false,gen=0,shownApproval='',modelChecked=false,pausedBtn,statEl,rec=null;
 
 function log(msg,cls){if(!logEl)return;const d=document.createElement('div');d.className='l '+(cls||'');d.textContent=msg;logEl.appendChild(d);while(logEl.children.length>60)logEl.firstChild.remove();logEl.scrollTop=logEl.scrollHeight;}
 function say(t){try{const V=window.__rxVoice;if(V&&V.speakAny)V.speakAny(t);}catch(e){}}
@@ -125,7 +125,7 @@ function render(){if(!statEl)return;const s=last||{};const acts=s.actions||[];co
    ${s.error?`<div class="sr e"><span>Error</span><b>${esc(errText(s.error))}</b></div>`:''}
    <div class="steps">${acts.slice(-6).map(a=>`<div>${esc(a.op)} · ${esc(a.app)||'—'} <i>${esc(a.status)}</i></div>`).join('')}</div>`;
   if(pausedBtn)pausedBtn.textContent=s.state==='PAUSED'?'▶ Resume':'⏸ Pause';
-  const mo=ov&&ov.querySelector('.mdl');if(mo&&s.models&&s.models.length){const cur=mo.value;mo.innerHTML=s.models.map(m=>`<option value="${esc(m)}"${m===s.model?' selected':''}>${esc(m)}</option>`).join('');if(cur&&s.models.includes(cur))mo.value=cur;}}
+}
 
 /* ---------- confirmation / chooser dialogs ---------- */
 function dlg(html,wire){return new Promise(res=>{conf.innerHTML=html;conf.hidden=false;const done=v=>{conf.hidden=true;conf.innerHTML='';conf._abort=null;res(v);};conf._abort=()=>done(null);wire(conf,done);});}
@@ -144,35 +144,50 @@ async function onApproval(){const a=last&&last.approval;if(!a||a.id===shownAppro
 /* ---------- setup: permissions, AI gateway, allowed apps ---------- */
 async function renderPerms(){if(!permEl)return;const s=await refresh();
   const row=(l,ok,b,id)=>`<div class="pr"><span>${l}</span><b class="${ok?'ok':'no'}">${ok?'On':'Off'}</b>${ok?'':`<button data-p="${id}">${b}</button>`}</div>`;
-  permEl.innerHTML=row('MagicPhone accessibility service',s.accessibilityEnabled&&s.accessibility,'Open settings','acc')
-   +(s.accessibilityEnabled&&s.accessibility?'':'<div class="hint">Settings → Accessibility → Installed apps → <b>MagicPhone</b> → On. If it is greyed out (Android 13+): App info → ⋮ → <b>Allow restricted settings</b>, then retry.</div>')
+  permEl.innerHTML=row('Accessibility (Trading OS)',s.accessibilityEnabled&&s.accessibility,'Open settings','acc')
+   +(s.accessibilityEnabled&&s.accessibility?'':'<div class="hint">Settings → Accessibility → Downloaded apps → <b>Trading OS</b> → On. If it is greyed out (Android 13+): App info → ⋮ → <b>Allow restricted settings</b>, then retry.</div>')
    +row('Microphone',s.mic,'Allow','mic')+row('Contacts (to resolve names)',s.contacts,'Allow','contacts')+row('Notifications',s.notifications,'Allow','notif')
-   +row('AI model connected',s.profileReady,'Connect AI','ai')
-   +`<div class="pr"><span>Model</span><select class="mdl"></select><button data-p="models">Refresh</button></div>`
-   +`<div class="pr"><span>Apps the engine may control</span><small>${(s.allowedApps||[]).length} allowed</small><button data-p="apps">Allow default apps</button></div>`
-   +`<div class="hint">Default apps: WhatsApp, Telegram, Instagram, Chrome, Gmail, Maps, YouTube, Phone, Contacts, Settings. Passwords, payments and OTP screens stay manual (engine policy). Untested apps may not work.</div>`;
+   +row('All apps control',s.allowAllApps,'Allow','apps')
+   +`<div class="pr"><span>AI model (automatic)</span><b class="${s.profileReady?'ok':'no'}">${s.profileReady?esc(s.model):'Sign in to connect'}</b></div>`
+   +`<div class="hint">System Settings and permission screens stay manual. Untested apps may not work.<br><b>App version: ${esc(s.appVersion||'old — update the APK')}</b></div>`;
   permEl.querySelectorAll('button[data-p]').forEach(b=>b.onclick=async()=>{const id=b.dataset.p;try{
     if(id==='mic')await P.requestMic();else if(id==='contacts')await P.requestContacts();else if(id==='acc')await P.openAccessibilitySettings();
     else if(id==='notif'){const L=Capacitor.Plugins.LocalNotifications;if(L)await L.requestPermissions();else await P.openAppSettings();}
-    else if(id==='ai')await ensureProvider(true);else if(id==='models'){await ensureProvider(false);await P.discoverModels();}
-    else if(id==='apps'){await P.setApps({packages:Object.values(PKG),allowed:true});log('Default apps allowed for the engine.','ok');}}catch(e){log('Setup step failed: '+(e&&e.message||e),'err');}
+    else if(id==='apps')await askAllApps();}catch(e){log('Setup step failed: '+(e&&e.message||e),'err');}
     setTimeout(renderPerms,1200);});
-  const mo=permEl.querySelector('.mdl');if(mo){mo.onchange=async()=>{const r=await P.selectModel({id:mo.value});if(!r.ok)log(errText(r.code),'err');else{LS('tosPhoneModel',mo.value);log('Model: '+mo.value,'ok');}};}
   render();}
+/* One consent screen for everything. Android still requires the user to flip the accessibility switch. */
+async function askAllApps(){
+  const go=await confirmBox('Allow Ruoxi to control all apps?',[['What it can do','Read the screen, tap and type in any app, without asking again for each action'],['Privacy','Screen text is sent to the cloud AI model'],['Risk','It can make mistakes, including in trading, banking or chat apps. Press Stop or turn Accessibility off any time.']],'Allow');
+  LS('tosPhoneSetup','1');
+  if(go)await P.setAllowAll({enabled:true});
+  return go===true;}
+async function firstRun(){
+  if(LS('tosPhoneSetup'))return;
+  showPanel();
+  try{if(!await askAllApps())return;
+    try{await P.requestMic();}catch(e){}
+    try{await P.requestContacts();}catch(e){}
+    try{const L=Capacitor.Plugins.LocalNotifications;if(L)await L.requestPermissions();}catch(e){}
+    const s=await refresh();if(!s.accessibilityEnabled)await P.openAccessibilitySettings();
+  }catch(e){log('Setup failed (update the app to the latest APK).','err');}}
+/* Connect the AI model in the background; waits for sign-in for up to 2 minutes. */
+async function autoConnect(){for(let i=0;i<24;i++){if(await sessionToken()){try{await ensureProvider(false);}catch(e){}return;}await new Promise(z=>setTimeout(z,5000));}}
 async function sessionToken(){try{if(typeof sb==='undefined')return '';const r=await sb.auth.getSession();return(r&&r.data&&r.data.session&&r.data.session.access_token)||'';}catch(e){return '';}}
 /* The bearer is the user's short-lived Ruoxi sign-in token. It goes into the engine's Android-Keystore vault; no provider API key exists on the phone or in the repo. */
 async function ensureProvider(verbose){
   const key=await sessionToken();if(!key){if(verbose)log(errText('sign_in_required'),'err');return false;}
   let s=await P.status();
   const model=s.model||LS('tosPhoneModel')||'';
-  let r=await P.configure({endpoint:ENDPOINT,model,key});if(!r.ok){log(errText(r.code),'err');return false;}
-  s=await P.status();
-  if(!s.profileReady){log('Loading models from Ruoxi AI gateway…');await P.discoverModels();
-    for(let i=0;i<30&&!(last.models&&last.models.length)&&!last.modelsError;i++){await new Promise(z=>setTimeout(z,500));await refresh();}
-    if(last.modelsError){log(errText(last.modelsError),'err');return false;}
-    const ms=last.models||[];if(!ms.length){log('The AI gateway returned no models.','err');return false;}
-    const pick=ms.find(m=>/solar-mini/.test(m))||ms[0];r=await P.selectModel({id:pick});if(!r.ok){log(errText(r.code),'err');return false;}LS('tosPhoneModel',pick);log('Model selected: '+pick,'ok');}
-  else await P.refreshKey({key});
+  let r=await P.configure({endpoint:ENDPOINT,model,key});if(!r.ok){if(verbose)log(errText(r.code),'err');return false;}
+  if(modelChecked&&model)return true;
+  /* check once per app start that the saved model still exists; otherwise take an available one */
+  await P.discoverModels();await new Promise(z=>setTimeout(z,300));await refresh();
+  for(let i=0;i<30&&(last.modelsLoading||(!(last.models&&last.models.length)&&!last.modelsError));i++){await new Promise(z=>setTimeout(z,500));await refresh();}
+  const ms=last.models||[];
+  if(last.modelsError||!ms.length){if(model)return true;if(verbose)log(errText(last.modelsError||'models_failed'),'err');return false;}
+  if(!ms.includes(model)){const pick=ms.find(m=>/solar-mini/.test(m))||ms[0];r=await P.selectModel({id:pick});if(!r.ok){if(verbose)log(errText(r.code),'err');return false;}LS('tosPhoneModel',pick);log('Model connected: '+pick,'ok');}
+  modelChecked=true;
   return true;}
 
 /* ---------- task execution: always through the MagicPhone engine ---------- */
@@ -192,7 +207,7 @@ function report(label,o){const ok=o.state==='COMPLETED';
   else if(o.state==='STOPPED')log('Stopped: '+label,'warn');else log('Not completed: '+label+' — '+errText(o.error||o.state),'err');
   addTask(label,ok?'completed (engine report)':(o.state==='STOPPED'?'stopped':'failed: '+(o.error||o.state)));renderHist();return ok;}
 
-const RULES=' Work only in the named app. Never send, pay, buy, delete, or post anything unless the task text says to and the user approves in the approval prompt. If something is ambiguous or a screen looks unexpected, stop and ask. At the end, state exactly what you saw on screen.';
+const RULES=' Work only in the named app. Never send, pay, buy, delete, post, transfer money or place a trade unless the task text explicitly says to. If something is ambiguous or a screen looks unexpected, stop and ask. At the end, state exactly what you saw on screen.';
 const LABEL2={whatsapp:'WhatsApp',telegram:'Telegram',instagram:'Instagram',chrome:'Chrome',gmail:'Gmail',maps:'Google Maps',youtube:'YouTube',dialer:'the Phone app',settings:'Android Settings'};
 
 async function resolveContact(name,app){
@@ -240,7 +255,7 @@ async function exec(text){
   busyTask=true;const g=++gen;showPanel();log('› '+t);
   try{const s=await refresh();
     if(!s.accessibilityEnabled||!s.accessibility){log(errText('accessibility_missing'),'err');await renderPerms();return;}
-    if(!(s.allowedApps||[]).length){const go=await confirmBox('Allow Ruoxi to control apps?',[['Apps','WhatsApp, Telegram, Instagram, Chrome, Gmail, Maps, YouTube, Phone, Contacts, Settings'],['Safety','Sending, calls and sensitive screens still need your approval. You can press Stop any time.']],'Allow');
+    if(!s.allowAllApps&&!(s.allowedApps||[]).length){const go=await confirmBox('Allow Ruoxi to control apps?',[['Apps','WhatsApp, Telegram, Instagram, Chrome, Gmail, Maps, YouTube, Phone, Contacts, Settings'],['Safety','Sending, calls and sensitive screens still need your approval. You can press Stop any time.']],'Allow');
       if(!go){log('App control not allowed.','warn');return;}await P.setApps({packages:Object.values(PKG),allowed:true});}
     const steps=plan(t);
     const list=steps.length?steps:[{app:'',action:'free',target:t,params:{}}];
@@ -306,6 +321,6 @@ function mount(){const panel=document.getElementById('rxp');if(!panel||panel.que
   const b=document.createElement('button');b.type='button';b.className='rxmic';b.id='rxPhoneBtn';b.title='AI Phone Control';b.setAttribute('aria-label','AI Phone Control');b.textContent='📱';
   b.onclick=()=>showPanel();
   const h=panel.querySelector('.rxh'),f=panel.querySelector('#rxFull');if(h&&f)h.insertBefore(b,f);else if(h)h.appendChild(b);
-  log('Engine: MagicPhone (real accessibility engine). Say or type a command. Messages are only sent after you press Send.');refresh();}
+  log('Engine: MagicPhone (real accessibility engine). Say or type a command. Messages are only sent after you press Send.');refresh().then(firstRun);autoConnect();}
 const t=setInterval(()=>{if(document.getElementById('rxp')){clearInterval(t);mount();}},400);setTimeout(()=>clearInterval(t),30000);
 })();
