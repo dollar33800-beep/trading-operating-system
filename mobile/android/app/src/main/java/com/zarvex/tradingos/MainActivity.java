@@ -30,6 +30,7 @@ public class MainActivity extends BridgeActivity {
         splash.setKeepOnScreenCondition(() -> !ready);
         registerPlugin(TosAudioPlugin.class);
         registerPlugin(MagicPhonePlugin.class);
+        registerPlugin(RuoxiWakePlugin.class);
         super.onCreate(savedInstanceState);
 
         bridge.addWebViewListener(new WebViewListener() {

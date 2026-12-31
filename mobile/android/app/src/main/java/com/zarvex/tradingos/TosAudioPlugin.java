@@ -234,6 +234,9 @@ public class TosAudioPlugin extends Plugin {
             Intent i = new Intent(getContext(), KeepAliveService.class).putExtra("voice", on);
             ContextCompat.startForegroundService(getContext(), i);
         } catch (RuntimeException ignored) { }
+        // Voice chat and the wake word cannot share the microphone.
+        if (WakeService.running) getContext().startService(new Intent(getContext(), WakeService.class)
+                .setAction(on ? WakeService.ACTION_PAUSE : WakeService.ACTION_RESUME));
         call.resolve();
     }
 
