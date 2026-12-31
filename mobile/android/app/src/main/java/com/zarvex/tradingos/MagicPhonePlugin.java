@@ -19,6 +19,7 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
+import dev.magicphone.app.QuickActions;
 import dev.magicphone.app.RuoxiBridge;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -35,7 +36,8 @@ import org.json.JSONObject;
  */
 @CapacitorPlugin(name = "MagicPhone", permissions = {
         @Permission(alias = "contacts", strings = { Manifest.permission.READ_CONTACTS }),
-        @Permission(alias = "mic", strings = { Manifest.permission.RECORD_AUDIO })
+        @Permission(alias = "mic", strings = { Manifest.permission.RECORD_AUDIO }),
+        @Permission(alias = "call", strings = { Manifest.permission.CALL_PHONE })
 })
 public class MagicPhonePlugin extends Plugin {
     private final ExecutorService exec = Executors.newSingleThreadExecutor();
@@ -106,6 +108,34 @@ public class MagicPhonePlugin extends Plugin {
     @PluginMethod public void history(PluginCall call) {
         try { JSObject o = res(true, ""); o.put("items", new JSArray(RuoxiBridge.history(getContext()))); call.resolve(o); }
         catch (JSONException e) { call.resolve(res(false, "history_failed")); }
+    }
+
+    // ---- Hands-free actions the user commanded; fixed steps, no AI model ----
+    @PluginMethod public void whatsappApps(PluginCall call) {
+        JSArray a = new JSArray();
+        for (String p : new String[] { "com.whatsapp", "com.whatsapp.w4b" })
+            if (getContext().getPackageManager().getLaunchIntentForPackage(p) != null) a.put(p);
+        JSObject o = res(true, ""); o.put("apps", a); call.resolve(o);
+    }
+    @PluginMethod public void sendWhatsApp(PluginCall call) {
+        QuickActions.sendWhatsApp(getContext(), call.getString("app", ""), call.getString("number", ""), call.getString("message", ""),
+                code -> call.resolve(res("sent".equals(code), code)));
+    }
+    @PluginMethod public void front(PluginCall call) { QuickActions.front(getContext()); call.resolve(res(true, "")); }
+    @PluginMethod public void placeCall(PluginCall call) {
+        if (getPermissionState("call") == PermissionState.GRANTED) { dial(call); return; }
+        requestPermissionForAlias("call", call, "callDone");
+    }
+    @PermissionCallback private void callDone(PluginCall call) {
+        if (getPermissionState("call") == PermissionState.GRANTED) dial(call); else call.resolve(res(false, "call_permission"));
+    }
+    private void dial(PluginCall call) {
+        String n = call.getString("number", "").replaceAll("[^0-9+]", "");
+        if (n.length() < 3) { call.resolve(res(false, "bad_input")); return; }
+        try {
+            getActivity().startActivity(new Intent(Intent.ACTION_CALL, Uri.fromParts("tel", n, null)));
+            call.resolve(res(true, ""));
+        } catch (RuntimeException e) { call.resolve(res(false, "call_failed")); }
     }
 
     // ---- Android settings / permissions (official mechanisms only) ----

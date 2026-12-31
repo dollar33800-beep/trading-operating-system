@@ -55,6 +55,7 @@
     <queries>
         <intent><action android:name="android.speech.RecognitionService" /></intent>
         <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
         <package android:name="org.telegram.messenger" />
         <package android:name="com.instagram.android" />
         <package android:name="com.android.chrome" />
@@ -80,6 +81,9 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Contacts: only to find the person you name in a command (kept on the phone). -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- Call: only to place a call the user asked for by name. -->
+    <uses-permission android:name="android.permission.CALL_PHONE" />
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <!-- Camera is NOT requested: the site only uses image file pickers (system chooser). -->
     <uses-feature android:name="android.hardware.microphone" android:required="false" />

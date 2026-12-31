@@ -146,7 +146,7 @@ function render(){if(!statEl)return;const s=last||{};const acts=s.actions||[];co
 }
 
 /* ---------- confirmation / chooser dialogs ---------- */
-function dlg(html,wire){return new Promise(res=>{conf.innerHTML=html;conf.hidden=false;const done=v=>{conf.hidden=true;conf.innerHTML='';conf._abort=null;res(v);};conf._abort=()=>done(null);wire(conf,done);});}
+function dlg(html,wire){try{P.front&&P.front().catch(()=>{});}catch(e){}if(ov)ov.hidden=false;return new Promise(res=>{conf.innerHTML=html;conf.hidden=false;const done=v=>{conf.hidden=true;conf.innerHTML='';conf._abort=null;res(v);};conf._abort=()=>done(null);wire(conf,done);});}
 function confirmBox(title,rows,okText){return dlg('<div class="cb"><div class="ct">'+esc(title)+'</div>'+rows.map(r=>`<div class="cr"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join('')
   +'<div class="cbtn"><button class="no">Cancel</button><button class="go">'+esc(okText||'Confirm')+'</button></div></div>',(c,d)=>{c.querySelector('.go').onclick=()=>d(true);c.querySelector('.no').onclick=()=>d(false);});}
 function chooser(title,list){return dlg('<div class="cb"><div class="ct">'+esc(title)+'</div>'+list.map((c,i)=>`<button class="pick" data-i="${i}">${esc(c.name)}<small>${esc(c.number||'')}</small></button>`).join('')+'<div class="cbtn"><button class="no">Cancel</button></div></div>',
@@ -252,6 +252,18 @@ const HOME={whatsapp:'whatsapp://send',telegram:'tg://',instagram:'instagram://a
 const FIND={chrome:'https://www.google.com/search?q=',youtube:'https://www.youtube.com/results?search_query=',maps:'geo:0,0?q='};
 function directLink(a){if(a.action==='open_app')return HOME[a.app]||'';
   if(a.action==='search'&&FIND[a.app])return FIND[a.app]+encodeURIComponent(a.target);return '';}
+const WA_NAME={'com.whatsapp':'WhatsApp','com.whatsapp.w4b':'WhatsApp Business'};
+/* Sends without any tap. Returns null on an older APK that cannot, so the caller only opens the chat. */
+async function autoSend(c,msg){let apps;try{apps=(await P.whatsappApps()).apps||[];}catch(e){return null;}
+  if(!apps.length){log('Phone me WhatsApp nahi mila.','err');return false;}
+  let app=apps[0];
+  if(apps.length>1){const pick=await chooser('Kis WhatsApp se bhejun?',apps.map(p=>({name:WA_NAME[p],number:'',app:p})));if(!pick)return false;app=pick.app;}
+  let d=String(c.number||'').replace(/\D/g,'').replace(/^0+/,'');if(d.length===10)d='91'+d;
+  const r=await P.sendWhatsApp({app,number:d,message:msg});
+  const who=c.name;
+  if(r.ok){log('Ho gaya. '+who+' ko message bhej diya.','ok');say('Ho gaya, '+who+' ko message bhej diya.');addTask('WhatsApp: '+who,'sent');renderHist();return true;}
+  const why={unverified:'Send dabaya, par pakka nahi ki gaya. WhatsApp me dekh lein.',device_locked:'Phone lock hai, message nahi bheja.',accessibility_missing:ERR.accessibility_missing}[r.code]||'Message nahi bheja gaya: chat ya Send button nahi mila.';
+  log(why,'err');say(why);addTask('WhatsApp: '+who,r.code);renderHist();return false;}
 async function doStep(a,original){
   const app=LABEL2[a.app]||a.app;
   if(a.action==='cancel'){stopAll();return true;}
@@ -261,6 +273,7 @@ async function doStep(a,original){
   if(a.action==='send_message'||a.action==='draft_message'){
     const c=await resolveContact(a.target,a.app);if(!c){log('Cancelled — no contact chosen.','warn');addTask('message to '+a.target,'cancelled');renderHist();return false;}
     const msg=a.params.message||await askText(c.name+' ko kya message bhejna hai?','Message');if(!msg)return false;
+    if(a.action==='send_message'&&!c.missing&&c.number){const done=await autoSend(c,msg);if(done!==null)return done;}
     window.location.href=waLink(c.missing?'':c.number,msg);
     log(c.missing?'"'+c.name+'" phone contacts me nahi mila. WhatsApp ki list me chuniye, phir Send dabaiye.':c.name+' ki chat me message likh diya. Send aap dabaiye.','ok');
     addTask('WhatsApp: '+c.name,'opened in WhatsApp (not sent by app)');renderHist();return true;}
@@ -270,7 +283,9 @@ async function doStep(a,original){
   if(a.action==='search')return report('Search in '+app,await runEngine('Open '+app+' and search for "'+a.target+'". Stop when results are shown.'+RULES,'Search "'+a.target+'" in '+app));
   if(a.action==='call'){const c=/^[+\d][\d\s-]{2,}$/.test(a.target)?{number:a.target,name:a.target}:await resolveContact(a.target,'dialer');if(!c)return false;
     if(c.missing){log('"'+c.name+'" contacts me nahi mila.','warn');return false;}
-    window.location.href='tel:'+String(c.number||'').replace(/[^\d+]/g,'');
+    const num=String(c.number||'').replace(/[^\d+]/g,'');
+    try{const r=await P.placeCall({number:num});if(r.ok){log(c.name+' ko call laga di.','ok');addTask('Call '+c.name,'calling');renderHist();return true;}}catch(e){}
+    window.location.href='tel:'+num;
     log(c.name+' ka number dialer me daal diya. Call button aap dabaiye.','ok');addTask('Call '+c.name,'dialer opened');renderHist();return true;}
   if(a.action==='read_screen')return report('Read screen',await runEngine('Describe what is currently on the screen in 2-3 sentences. Do not tap anything.'+RULES,'Read screen'));
   if(a.action==='scroll')return report('Scroll '+(a.params.dir||'down'),await runEngine('Scroll '+(a.params.dir||'down')+' once on the current screen.'+RULES,'Scroll'));
@@ -304,7 +319,7 @@ const PHONEISH=/(whats\s?app|व्हाट्सएप|वॉट्सऐप|t
 (function hook(){const S=window.__rxSite;if(!S||!S.run||S.__phoneHooked)return;const orig=S.run;S.__phoneHooked=true;
   S.run=async function(text,opts){try{const t=String(text||'');
       if(PHONEISH.test(t)&&ov&&logEl&&conf){if(opts&&opts.before){try{await opts.before();}catch(e){}}
-        exec(t);return{handled:true,say:'Theek hai, MagicPhone engine ko de diya. Progress panel me dikhega, confirm aap karenge.'};}}catch(e){}
+        exec(t);return{handled:true,say:'Theek hai.'};}}catch(e){}
     return orig.apply(this,arguments);};})();
 
 /* ---------- UI ---------- */
