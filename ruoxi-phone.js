@@ -68,6 +68,11 @@ function parseHindi(t){let m;
 function split(t){return String(t).split(/\s*(?:,?\s*(?:and then|aur phir|और फिर|phir|फिर|then|uske baad|उसके बाद)\s+)/i).map(clean).filter(Boolean);}
 function plan(text){const parts=split(text);const out=[];
   for(const p of parts){const a=parse(p);if(a)out.push(a);else if(parts.length>1){/* unknown step: keep the plan honest */ out.push(mk('unknown','unknown',p,{},'low',false));}}
+  /* "Chrome kholo aur phir X search karo" is one search in Chrome */
+  for(let i=out.length-2;i>=0;i--){const x=out[i],y=out[i+1];
+    if(x.action==='open_app'&&['chrome','youtube','maps'].includes(x.app)&&y.action==='unknown'&&SEARCHW.test(y.target)){
+      const q=clean(y.target.replace(SEARCHW,' ').replace(/(^|\s)(karo|kar do|करो|for)(?=\s|$)/gi,' ').replace(/\s+/g,' '));
+      if(q)out.splice(i,2,mk(x.app,'search',q,{},'low',false));}}
   /* "open WhatsApp ... message Rahul" is one step: drop a bare open_app that precedes a message to the same app */
   return out.filter((a,i)=>!(a.action==='open_app'&&out[i+1]&&out[i+1].app===a.app&&/message$/.test(out[i+1].action)));}
 
@@ -117,7 +122,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const ERR={provider_required:'AI model not connected yet. Sign in, then try again.',accessibility_missing:'Trading OS accessibility is OFF. Turn it on in Setup.',
   sign_in_required:'Please sign in to Ruoxi first.',models_failed:'Could not load models (network or AI gateway problem).',invalid_profile:'AI provider settings are invalid.',
   empty_task:'Empty command.',network:'Network problem.',unsupported_model_setting:'That model is not available.'};
-const errText=c=>ERR[c]||('Engine error: '+c);
+const errText=c=>ERR[c]||(/invalid/.test(String(c))?'Free AI model ye kaam samajh nahi paya. Chhota, seedha command bolein.':'Engine error: '+c);
 let ov,logEl,histEl,permEl,inp,conf,st={},last={},busyTask=false,gen=0,shownApproval='',modelChecked=false,pausedBtn,statEl,rec=null;
 
 function log(msg,cls){if(!logEl)return;const d=document.createElement('div');d.className='l '+(cls||'');d.textContent=msg;logEl.appendChild(d);while(logEl.children.length>60)logEl.firstChild.remove();logEl.scrollTop=logEl.scrollHeight;}
@@ -242,9 +247,17 @@ async function resolveContact(name,app){
 function waLink(number,message){let d=String(number||'').replace(/\D/g,'').replace(/^0+/,'');if(d.length===10)d='91'+d;
   return 'whatsapp://send?'+(d?'phone='+d+'&':'')+'text='+encodeURIComponent(message);}
 
+/* Common commands need no AI: Android opens them from a link. */
+const HOME={whatsapp:'whatsapp://send',telegram:'tg://',instagram:'instagram://app',chrome:'https://www.google.com/',youtube:'https://www.youtube.com/',maps:'geo:0,0',gmail:'mailto:',dialer:'tel:'};
+const FIND={chrome:'https://www.google.com/search?q=',youtube:'https://www.youtube.com/results?search_query=',maps:'geo:0,0?q='};
+function directLink(a){if(a.action==='open_app')return HOME[a.app]||'';
+  if(a.action==='search'&&FIND[a.app])return FIND[a.app]+encodeURIComponent(a.target);return '';}
 async function doStep(a,original){
   const app=LABEL2[a.app]||a.app;
   if(a.action==='cancel'){stopAll();return true;}
+  const link=directLink(a);
+  if(link){window.location.href=link;const label=a.action==='search'?'Search "'+a.target+'" in '+app:'Open '+app;log(label,'ok');addTask(label,'opened');renderHist();
+    await new Promise(z=>setTimeout(z,1200));return true;}
   if(a.action==='send_message'||a.action==='draft_message'){
     const c=await resolveContact(a.target,a.app);if(!c){log('Cancelled — no contact chosen.','warn');addTask('message to '+a.target,'cancelled');renderHist();return false;}
     const msg=a.params.message||await askText(c.name+' ko kya message bhejna hai?','Message');if(!msg)return false;
@@ -255,9 +268,10 @@ async function doStep(a,original){
     return report('Search '+c.name,await runEngine('Open WhatsApp and use its search to find "'+c.name+'". Show the results and stop. Do not open a chat or send anything.'+RULES,'Search '+c.name));}
   if(a.action==='open_app')return report('Open '+app,await runEngine('Open '+app+' and stop once it is on screen.'+RULES,'Open '+app));
   if(a.action==='search')return report('Search in '+app,await runEngine('Open '+app+' and search for "'+a.target+'". Stop when results are shown.'+RULES,'Search "'+a.target+'" in '+app));
-  if(a.action==='call'){const c=await resolveContact(a.target,'dialer');if(!c)return false;
-    const go=await confirmBox('Place a phone call?',[['Contact',c.name]],'Call');if(!go)return false;
-    return report('Call '+c.name,await runEngine('Open the Phone app, find contact "'+c.name+'" and start the call.'+RULES,'Call '+c.name));}
+  if(a.action==='call'){const c=/^[+\d][\d\s-]{2,}$/.test(a.target)?{number:a.target,name:a.target}:await resolveContact(a.target,'dialer');if(!c)return false;
+    if(c.missing){log('"'+c.name+'" contacts me nahi mila.','warn');return false;}
+    window.location.href='tel:'+String(c.number||'').replace(/[^\d+]/g,'');
+    log(c.name+' ka number dialer me daal diya. Call button aap dabaiye.','ok');addTask('Call '+c.name,'dialer opened');renderHist();return true;}
   if(a.action==='read_screen')return report('Read screen',await runEngine('Describe what is currently on the screen in 2-3 sentences. Do not tap anything.'+RULES,'Read screen'));
   if(a.action==='scroll')return report('Scroll '+(a.params.dir||'down'),await runEngine('Scroll '+(a.params.dir||'down')+' once on the current screen.'+RULES,'Scroll'));
   if(a.action==='back')return report('Back',await runEngine('Press the system Back action once.'+RULES,'Back'));
