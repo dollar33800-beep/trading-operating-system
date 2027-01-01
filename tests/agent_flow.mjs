@@ -1,0 +1,57 @@
+/* node tests/agent_flow.mjs — runs the real ruoxi-phone.js against a FAKE phone plugin (no device, no AI). */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const src=fs.readFileSync(new URL('../ruoxi-phone.js',import.meta.url),'utf8');
+const logs=[],opened=[],said=[],runs=[],sent=[],store={};
+function el(){const kids={};const e={hidden:false,value:'',dataset:{},style:{},children:[],classList:{add(){},remove(){},toggle(){}},
+  set innerHTML(v){},get innerHTML(){return'';},set textContent(v){e._t=v;},get textContent(){return e._t||'';},
+  querySelector(s){if(s==='.rxph')return null;return kids[s]||(kids[s]=el());},querySelectorAll(){return[];},
+  appendChild(c){if(c.className&&String(c.className).startsWith('l '))logs.push(c.textContent);return c;},insertBefore(){},setAttribute(){},remove(){},scrollTop:0,scrollHeight:0,focus(){}};return e;}
+const panel=el();
+const document={getElementById:(i)=>i==='rxp'?panel:null,createElement:el,head:el(),addEventListener(){}};
+let listener,script=[];
+const P={addListener:(n,f)=>{if(n==='state')listener=f;},front:async()=>({}),
+  status:async()=>({accessibility:true,allowAllApps:true,contacts:true,mic:true,model:'openai/gpt-6-luna',models:['openai/gpt-6-luna'],messages:[],actions:[]}),
+  configure:async()=>({ok:true}),discoverModels:async()=>({}),selectModel:async()=>({ok:true}),history:async()=>({items:[]}),setAllowAll:async()=>({}),setApps:async()=>({}),
+  findContacts:async()=>({ok:true,contacts:[{name:'Rahul',number:'+919800000000'}]}),whatsappApps:async()=>({apps:['com.whatsapp']}),
+  sendWhatsApp:async(x)=>{sent.push(x);return{ok:false,code:'not_found'};},stop:async()=>({}),
+  run:async({task})=>{runs.push(task);const o=script.shift()||{state:'COMPLETED',msg:'Opened the API docs on openrouter.ai.'};
+    setTimeout(()=>listener({busy:true,state:'ACTING',messages:[]}),50);
+    setTimeout(()=>listener({busy:false,state:o.state,error:o.error,messages:o.msg?[{role:'assistant',text:o.msg}]:[]}),900);return{ok:true};}};
+const window={Capacitor:{isNativePlatform:()=>true,Plugins:{MagicPhone:P}},location:{set href(v){opened.push(v);},get href(){return'https://x/';}},
+  __cloud:{sb:()=>({auth:{getSession:async()=>({data:{session:{access_token:'t'}}})}})},__rxVoice:{speakAny:(t)=>said.push(t)}};
+const ls={getItem:(k)=>store[k]??null,setItem:(k,v)=>{store[k]=String(v);}};
+new Function('window','localStorage','document','Capacitor',src)(window,ls,document,window.Capacitor);
+await new Promise(z=>setTimeout(z,900));
+const {exec,route}=window.__rxPhone;
+const reset=(s=[])=>{logs.length=opened.length=said.length=runs.length=sent.length=0;script=s;};
+const mode=(t)=>route(t).mode;
+
+/* routing: only simple commands skip the agent */
+for(const t of ['WhatsApp kholo','Chrome kholo','YouTube kholo aur phir lofi search karo','Zarvic, send Rahul a WhatsApp message saying I will arrive in 20 minutes','Zarvic, Rahul ko WhatsApp par message bhejo ki main 20 minute mein aa raha hoon','call Rahul'])assert.equal(mode(t),'steps',t);
+for(const t of ['Zarvic, search Google for the latest AI models','Open Chrome and search for OpenRouter API documentation','Open Chrome and search for today\'s XAUUSD news, then explain the important findings','open openrouter.ai and summarize it','WhatsApp kholo aur Rahul ke last message ka summary batao'])assert.equal(mode(t),'agent',t);
+
+reset();await exec('Zarvic, open Chrome and search for OpenRouter API documentation');
+assert.match(opened[0],/google\.com\/search\?q=.*OpenRouter/i);assert.equal(runs.length,1);assert.match(runs[0],/never completion/);assert.ok(said.some(s=>s.includes('openrouter.ai')));
+
+reset();await exec('Open Chrome and search for XAUUSD news, then explain the important findings');
+assert.equal(runs.length,1);assert.match(runs[0],/explain the important findings/);
+
+reset();await exec('open openrouter.ai and summarize it');assert.equal(opened[0],'https://openrouter.ai');assert.equal(runs.length,1);
+
+/* failure: a read-only goal is retried once, then reported honestly */
+reset([{state:'FAILED',error:'stream_interrupted'},{state:'FAILED',error:'stream_interrupted'}]);await exec('open openrouter.ai and summarize it');
+assert.equal(runs.length,2);assert.ok(logs.some(l=>l.startsWith('❌')));assert.ok(!logs.some(l=>l.startsWith('✅')));
+reset([{state:'FAILED',error:'network'},{state:'COMPLETED',msg:'Summary.'}]);await exec('open openrouter.ai and summarize it');assert.equal(runs.length,2);assert.ok(logs.some(l=>l.startsWith('✅')));
+/* "completed" with nothing to show is not success */
+reset([{state:'COMPLETED'},{state:'COMPLETED'}]);await exec('open openrouter.ai and summarize it');assert.ok(logs.some(l=>l.startsWith('❌')));
+/* goals that change something are never retried */
+reset([{state:'FAILED',error:'network'}]);await exec('openrouter.ai open karke form fill karke submit karo');assert.equal(runs.length,1);
+
+/* WhatsApp: exact text and recipient reach the native sender; a failure is not reported as sent */
+reset();await exec('Zarvic, send Rahul a WhatsApp message saying I will arrive in 20 minutes');
+assert.deepEqual(sent,[{app:'com.whatsapp',number:'919800000000',message:'I will arrive in 20 minutes'}]);
+assert.ok(logs.some(l=>/nahi bheja/.test(l)));assert.ok(!logs.some(l=>/bhej diya/.test(l)));
+/* a draft is never sent */
+reset();await exec('Rahul ko WhatsApp par message bhejo ki hello lekin mat bhejna');assert.equal(sent.length,0);assert.match(opened[0],/^whatsapp:\/\/send\?phone=919800000000&text=hello/);
+console.log('AGENT FLOW ALL PASSED');process.exit(0);
