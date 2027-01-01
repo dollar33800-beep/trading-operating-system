@@ -204,7 +204,9 @@ async function ensureProvider(verbose){
   for(let i=0;i<30&&(last.modelsLoading||(!(last.models&&last.models.length)&&!last.modelsError));i++){await new Promise(z=>setTimeout(z,500));await refresh();}
   const ms=last.models||[];
   if(last.modelsError||!ms.length){if(model)return true;if(verbose)log(errText(last.modelsError||'models_failed'),'err');return false;}
-  if(!ms.includes(model)){const pick=ms.find(m=>/solar-mini/.test(m))||ms[0];r=await P.selectModel({id:pick});if(!r.ok){if(verbose)log(errText(r.code),'err');return false;}LS('tosPhoneModel',pick);log('Model connected: '+pick,'ok');}
+  /* GPT-6 Luna (listed only for the owner account) is the primary model; others keep a free model */
+  const luna=ms.find(m=>m==='openai/gpt-6-luna');
+  if(!ms.includes(model)||(luna&&model!==luna)){const pick=luna||ms.find(m=>/solar-mini/.test(m))||ms[0];r=await P.selectModel({id:pick});if(!r.ok){if(verbose)log(errText(r.code),'err');return false;}LS('tosPhoneModel',pick);log('Model connected: '+pick,'ok');}
   modelChecked=true;
   return true;}
 
