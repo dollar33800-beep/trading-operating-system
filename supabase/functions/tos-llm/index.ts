@@ -27,9 +27,11 @@ async function freeModels() {
   const { data } = await sb.from('ai_models').select('model,status').eq('provider_id', 'kilo').in('status', ['ok', 'rate_limited', 'unverified']);
   return (data || []).map((m: any) => m.model);
 }
-async function isOwner(uid: string) {
-  const { data } = await sb.from('bi_admins').select('user_id').eq('user_id', uid).maybeSingle();
-  return !!data;
+/* Asked with the user's own token: RLS lets a user read only their own bi_admins row (the service role has no grant on this table). */
+async function isOwner(uid: string, authorization: string) {
+  const r = await fetch(URL_ + '/rest/v1/bi_admins?select=user_id&user_id=eq.' + uid, { headers: { apikey: Deno.env.get('SUPABASE_ANON_KEY')!, authorization } });
+  if (!r.ok) { console.error('owner check failed', r.status); return false; }
+  return (await r.json()).length > 0;
 }
 async function orKey() {
   const e = Deno.env.get('OPENROUTER_API_KEY');
@@ -95,7 +97,7 @@ Deno.serve(async (req: Request) => {
   if (!uid) return J({ error: { message: 'sign in required' } }, 401);
   const path = new URL(req.url).pathname.replace(/^.*\/tos-llm/, '');
   try {
-    const owner = await isOwner(uid);
+    const owner = await isOwner(uid, req.headers.get('authorization')!);
     if (req.method === 'GET' && path === '/models') {
       const free = (await freeModels()).map((id: string) => ({ id, object: 'model', owned_by: 'kilo-free' }));
       const main = owner ? CHAIN.map((id) => ({ id, object: 'model', owned_by: id === PRIMARY ? 'openrouter-primary' : 'openrouter-backup' })) : [];
