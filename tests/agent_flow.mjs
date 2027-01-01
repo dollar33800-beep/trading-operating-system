@@ -18,7 +18,7 @@ const P={addListener:(n,f)=>{if(n==='state')listener=f;},front:async()=>({}),
   run:async({task})=>{runs.push(task);const o=script.shift()||{state:'COMPLETED',msg:'Opened the API docs on openrouter.ai.'};
     setTimeout(()=>listener({busy:true,state:'ACTING',messages:[]}),50);
     setTimeout(()=>listener({busy:false,state:o.state,error:o.error,messages:o.msg?[{role:'assistant',text:o.msg}]:[]}),900);return{ok:true};}};
-const window={Capacitor:{isNativePlatform:()=>true,Plugins:{MagicPhone:P}},location:{set href(v){opened.push(v);},get href(){return'https://x/';}},
+const told=[];const window={__rxAPI:{tell:(t)=>told.push(t),open(){},isOpen:()=>true},Capacitor:{isNativePlatform:()=>true,Plugins:{MagicPhone:P}},location:{set href(v){opened.push(v);},get href(){return'https://x/';}},
   __cloud:{sb:()=>({auth:{getSession:async()=>({data:{session:{access_token:'t'}}})}})},__rxVoice:{speakAny:(t)=>said.push(t)}};
 const ls={getItem:(k)=>store[k]??null,setItem:(k,v)=>{store[k]=String(v);}};
 new Function('window','localStorage','document','Capacitor',src)(window,ls,document,window.Capacitor);
@@ -54,4 +54,22 @@ assert.deepEqual(sent,[{app:'com.whatsapp',number:'919800000000',message:'I will
 assert.ok(logs.some(l=>/nahi bheja/.test(l)));assert.ok(!logs.some(l=>/bhej diya/.test(l)));
 /* a draft is never sent */
 reset();await exec('Rahul ko WhatsApp par message bhejo ki hello lekin mat bhejna');assert.equal(sent.length,0);assert.match(opened[0],/^whatsapp:\/\/send\?phone=919800000000&text=hello/);
+/* from the user's screenshots: a stuck Chrome task must not swallow the next command */
+assert.equal(route('Chrome par trading chart kholo').mode,'agent');assert.match(route('Chrome par trading chart kholo').url,/search\?q=trading%20chart$/);
+const cmd='WhatsApp kholo or captain ko message Kari kese ho';
+assert.deepEqual(route(cmd).steps.map(a=>[a.action,a.target,a.params.message]),[['send_message','captain','kese ho']]);
+P.findContacts=async()=>({ok:true,contacts:[{name:'Captain',number:'+919811111111'}]});
+P.sendWhatsApp=async(x)=>{sent.push(x);return{ok:true};};
+reset();told.length=0;
+P.run=async({task})=>{runs.push(task);setTimeout(()=>listener({busy:true,state:'ACTING',messages:[]}),50);
+  setTimeout(()=>listener({busy:true,state:'WAITING_USER',messages:[{role:'assistant',text:'Which chart?'}]}),600);return{ok:true};};
+let stops=0;P.stop=async()=>{stops++;listener({busy:false,state:'STOPPED',messages:[]});};
+await exec('Chrome par trading chart kholo');await new Promise(z=>setTimeout(z,1700));
+assert.ok(told.at(-1).includes('Which chart?'),'agent question reaches the chat');
+await exec(cmd);await new Promise(z=>setTimeout(z,1700));
+assert.equal(stops,1);assert.deepEqual(sent,[{app:'com.whatsapp',number:'919811111111',message:'kese ho'}]);assert.match(told.at(-1),/bhej diya/);
+/* a command given while a task is still running replaces it */
+reset();stops=0;P.run=async({task})=>{runs.push(task);setTimeout(()=>listener({busy:true,state:'ACTING',messages:[]}),50);return{ok:true};};
+const first=exec('open openrouter.ai and summarize it');await new Promise(z=>setTimeout(z,3500));
+await exec(cmd);await first;assert.equal(stops,1);assert.equal(sent.length,1);
 console.log('AGENT FLOW ALL PASSED');process.exit(0);

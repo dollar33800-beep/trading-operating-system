@@ -37,7 +37,7 @@ function nameVariants(n){const base=String(n||'').trim();const out=[];const add=
   return out;}
 const MSGW='(?:message|मैसेज|msg|संदेश|text|massage|mesej)';
 /* "<name> ko ... <message>" in any word order, e.g. "whatsapp par message karo Rahul ko hii" */
-const CMDLEAD=/^(?:(?:whats\s?app|व्हाट्सएप|वॉट्सऐप|par|pe|पर|message|msg|massage|mesej|text|मैसेज|संदेश|send|bhej\s?do|bhejo|भेज दो|भेजो|kar\s?do|karo|कर दो|करो|likh\s?do|likho|लिखो|ki|कि|that)(?=\s|$|[:,-])[\s:,-]*)+/i;
+const CMDLEAD=/^(?:(?:whats\s?app|व्हाट्सएप|वॉट्सऐप|par|pe|पर|message|msg|massage|mesej|text|मैसेज|संदेश|send|bhej\s?do|bhejo|भेज दो|भेजो|kar\s?do|karo|कर दो|करो|likh\s?do|likho|लिखो|kari|kare|karen|kro|kr\s?do|ki|कि|that)(?=\s|$|[:,-])[\s:,-]*)+/i;
 const CMDTAIL=/(?:^|\s+)(?:(?:message\s+|msg\s+|मैसेज\s+)?(?:bhej\s?do|bhejo|bhej dena|भेज दो|भेजो|send(?:\s+(?:karo|kar do))?))$/i;
 const NAMESTOP=new Set([...STOP,'or','और','whatsapp','kholkar','khol','massage','mesej','karke','jakar','ja','jaake','ek','एक']);
 function toKo(t){
@@ -107,6 +107,9 @@ function route(text){
   else if(known&&steps.every(x=>DIRECT.has(x.action)||(x.action==='open_app'&&bareOpen(split(t)[0],x.app))))return{mode:'steps',steps};
   /* everything else is one goal for the agent loop, with the whole command kept together */
   const u=t.match(URLW);if(u)return{mode:'agent',url:/^https?:/i.test(u[1])?u[1]:'https://'+u[1]};
+  if(steps.length===1&&steps[0].action==='open_app'&&steps[0].app==='chrome'){
+    const q=clean(t.replace(APPS.chrome,' ').replace(new RegExp(OPENW.source,'gi'),' ').replace(FILLER,' ').replace(/[,.!?।]/g,' ').replace(/\s+/g,' '));
+    if(q)return{mode:'agent',url:FIND.chrome+encodeURIComponent(q),query:q};}
   const s=steps.find(x=>x.action==='search'&&x.app==='chrome');
   return s?{mode:'agent',url:FIND.chrome+encodeURIComponent(s.target),query:s.target}:{mode:'agent'};}
 
@@ -160,7 +163,8 @@ const ERR={provider_required:'AI model not connected yet. Sign in, then try agai
 const errText=c=>ERR[c]||(/invalid/.test(String(c))?'Free AI model ye kaam samajh nahi paya. Chhota, seedha command bolein.':'Engine error: '+c);
 let ov,logEl,histEl,permEl,inp,conf,st={},last={},busyTask=false,gen=0,shownApproval='',modelChecked=false,pausedBtn,statEl,rec=null;
 
-function log(msg,cls){if(!logEl)return;const d=document.createElement('div');d.className='l '+(cls||'');d.textContent=msg;logEl.appendChild(d);while(logEl.children.length>60)logEl.firstChild.remove();logEl.scrollTop=logEl.scrollHeight;}
+let outcome='';
+function log(msg,cls){if(cls)outcome=msg;if(!logEl)return;const d=document.createElement('div');d.className='l '+(cls||'');d.textContent=msg;logEl.appendChild(d);while(logEl.children.length>60)logEl.firstChild.remove();logEl.scrollTop=logEl.scrollHeight;}
 function say(t){try{const V=window.__rxVoice;if(V&&V.speakAny)V.speakAny(t);}catch(e){}}
 const tasks=()=>{try{return JSON.parse(LS('tosPhoneTasks')||'[]');}catch(e){return[];}};
 function addTask(text,status){const h=tasks();h.unshift({ts:Date.now(),text,status});LS('tosPhoneTasks',JSON.stringify(h.slice(0,30)));}
@@ -253,6 +257,7 @@ async function runEngine(task,label){
   const t0=Date.now();let seen=false;const g=gen;
   for(;;){await new Promise(z=>setTimeout(z,400));if(g!==gen)return{state:'STOPPED'};
     const s=last||{};if(s.busy)seen=true;
+    if(seen&&s.state==='WAITING_USER')return{state:s.state,msg:lastAgentText(s)};
     if(seen&&!s.busy)return{state:s.state,error:s.error,notice:s.notice,msg:lastAgentText(s)};
     if(!seen&&Date.now()-t0>8000&&!s.busy)return{state:s.state,error:s.error||s.notice||'not_started',msg:lastAgentText(s)};
     if(Date.now()-t0>600000){await P.stop();return{state:'FAILED',error:'timeout'};}}}
@@ -265,7 +270,7 @@ function report(label,o){const ok=o.state==='COMPLETED';
 const RULES=' Work only in the named app. Never send, pay, buy, delete, post, transfer money or place a trade unless the task text explicitly says to. If something is ambiguous or a screen looks unexpected, stop and ask. At the end, state exactly what you saw on screen.';
 const LABEL2={whatsapp:'WhatsApp',telegram:'Telegram',instagram:'Instagram',chrome:'Chrome',gmail:'Gmail',maps:'Google Maps',youtube:'YouTube',dialer:'the Phone app',settings:'Android Settings'};
 
-const AGENT_RULES=' Complete the WHOLE goal: opening an app or a page is never completion. After each action check the new screen; if it did not work, try one other safe way. Reading, scrolling, searching and opening links need no confirmation. Never send, pay, buy, delete, post, transfer money or trade unless the goal explicitly asks. Never enter passwords or OTPs. Do not invent anything. Finish only when the asked result is visible, then answer in the language of the goal: what you did, what you found (name the websites you actually read), and anything left undone.';
+const AGENT_RULES=' Do not ask the user about things you can decide yourself. Complete the WHOLE goal: opening an app or a page is never completion. After each action check the new screen; if it did not work, try one other safe way. Reading, scrolling, searching and opening links need no confirmation. Never send, pay, buy, delete, post, transfer money or trade unless the goal explicitly asks. Never enter passwords or OTPs. Do not invent anything. Finish only when the asked result is visible, then answer in the language of the goal: what you did, what you found (name the websites you actually read), and anything left undone.';
 const SENSITIVE=/(send|bhej|भेज|message|मैसेज|\bpay\b|buy|kharid|delete|remove|hata|\bpost\b|transfer|order|trade|\bcall\b|submit|download|डाउनलोड|fill|bharo)/i;
 const RETRYABLE=/invalid|inference|stream|network|not_started/i;
 const BROWSE=/(google|गूगल|browser|ब्राउज़र|web\s?site|वेबसाइट|https?:\/\/|\b[a-z0-9-]+\.(?:com|org|net|io|ai|in)\b)/i;
@@ -280,7 +285,9 @@ async function runAgent(goal,r){
   const bad=x=>x.state!=='STOPPED'&&(x.state!=='COMPLETED'||!x.msg);
   if(bad(o)&&g===gen&&!SENSITIVE.test(goal)&&RETRYABLE.test(o.error||'')){log('Pehli koshish fail hui ('+o.error+'). Ek baar aur…','warn');
     o=await runEngine(task+' An earlier attempt failed part way; check the current screen first.',goal);}
+  if(g!==gen)return false;
   try{await P.front();}catch(e){}
+  if(o.state==='WAITING_USER'){const q=o.msg||'Agent ko aapka jawab chahiye.';log('❓ '+q,'warn');say(q.slice(0,600));addTask(goal,'needs your answer');renderHist();return false;}
   if(o.state==='STOPPED'){log('Stopped: '+goal,'warn');addTask(goal,'stopped');renderHist();return false;}
   if(!bad(o)){log('✅ '+o.msg,'ok');say(o.msg.slice(0,900));addTask(goal,'completed (engine report)');renderHist();return true;}
   const why=o.error?errText(o.error):'koi result nahi mila ('+(o.state||'unknown')+')';
@@ -361,8 +368,10 @@ async function exec(text){
     const when=new Date(rm.at).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
     log(!ok?'Reminder set nahi hua (latest APK aur clock/calendar app chahiye).':rm.alarm?'Alarm set kiya: '+when:'Calendar khola hai ('+when+'), Save aap dabaiye.',ok?'ok':'err');
     if(ok){addTask('Reminder '+when,rm.alarm?'alarm set':'calendar opened');renderHist();}return;}
-  if(busyTask){log('A task is already running. Press Stop first.','warn');return;}
-  busyTask=true;const g=++gen;showPanel();log('› '+t);
+  const old=busyTask,g=++gen;busyTask=true;outcome='';showPanel();log('› '+t);
+  if(old){log('Pichla kaam rok kar naya shuru kar rahi hoon.');if(conf&&conf._abort)conf._abort();}
+  if(old||(last&&last.state==='WAITING_USER')){try{await P.stop();}catch(e){}
+    for(let i=0;i<10;i++){await new Promise(z=>setTimeout(z,300));await refresh();if(!last.busy)break;}if(g!==gen)return;}
   try{const s=await refresh();
     if(!s.accessibility){log(errText('accessibility_missing'),'err');await renderPerms();return;}
     if(!s.allowAllApps&&!(s.allowedApps||[]).length){const go=await confirmBox('Allow Ruoxi to control apps?',[['Apps','WhatsApp, Telegram, Instagram, Chrome, Gmail, Maps, YouTube, Phone, Contacts, Settings'],['Safety','Sending, calls and sensitive screens still need your approval. You can press Stop any time.']],'Allow');
@@ -372,7 +381,9 @@ async function exec(text){
     const list=r.steps;
     for(const a of list){if(g!==gen)break;const ok=await doStep(a.action==='unknown'||a.action==='free'?{app:'',action:'free',target:a.target||t,params:{}}:a,a.target&&a.action==='unknown'?a.target:t);if(!ok){if(list.length>1)log('Remaining steps skipped.','warn');break;}}
   }catch(e){if(e&&e.message!=='provider'&&!e.code)log('Failed: '+(e.message||e),'err');}
-  finally{busyTask=false;st.task='';render();}}
+  finally{if(g===gen){busyTask=false;st.task='';render();tell(outcome);}}}
+/* Put the real result into the Ruoxi chat, after her first short reply. */
+function tell(msg){if(!msg)return;setTimeout(()=>{try{window.__rxAPI&&window.__rxAPI.tell&&window.__rxAPI.tell(msg);}catch(e){}},1500);}
 function stopAll(){gen++;busyTask=false;try{P.stop();}catch(e){}if(conf&&conf._abort)conf._abort();log('Stopped. Nothing is running.','warn');st.task='';render();}
 function showPanel(){try{const A=window.__rxAPI;if(A&&A.open&&!(A.isOpen&&A.isOpen()))A.open(true);}catch(e){}if(ov)ov.hidden=false;renderPerms();renderHist();}
 async function renderHist(){if(!histEl)return;let eng=[];try{const r=await P.history();eng=(r&&r.items)||[];}catch(e){}
@@ -386,7 +397,7 @@ const PHONEISH=/(whats\s?app|व्हाट्सएप|वॉट्सऐप|t
   S.run=async function(text,opts){try{const t=unname(text);
       if(HUSH.test(t)){try{window.__rxVoice&&window.__rxVoice.stopSpeakAny();}catch(e){}stopAll();return{handled:true,say:''};}
       if(isPhone(t)&&ov&&logEl&&conf){if(opts&&opts.before){try{await opts.before();}catch(e){}}
-        exec(t);return{handled:true,say:'Theek hai.'};}}catch(e){}
+        exec(t);return{handled:true,say:'Kar rahi hoon…'};}}catch(e){}
     return orig.apply(this,arguments);};})();
 
 /* ---------- UI ---------- */
