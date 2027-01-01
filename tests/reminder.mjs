@@ -1,0 +1,21 @@
+/* node tests/reminder.mjs */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const window={Capacitor:null};
+const src=fs.readFileSync(new URL('../ruoxi-phone.js',import.meta.url),'utf8');
+new Function('window','localStorage','document',src)(window,{getItem:()=>null,setItem(){}},{});
+const {reminder,unname,HUSH,plan}=window.__rxPhone;
+const now=new Date(2027,0,1,16,0);
+const r=(t)=>reminder(t,now), d=(x)=>{const a=new Date(x.at);return [a.getDate(),a.getHours(),a.getMinutes(),x.alarm];};
+assert.deepEqual(d(r('Mujhe kal subah 8 baje remind karna')),[2,8,0,true]);
+assert.deepEqual(d(r('Hey Zarvic, set alarm at 6:30 pm')),[1,18,30,true]);
+assert.deepEqual(d(r('8 baje alarm laga do')),[1,20,0,true]);
+assert.deepEqual(d(r('parso shaam 5 baje yaad dilana')),[3,17,0,false]);
+assert.equal(r('remind me about gold'),null);
+assert.equal(r('8 baje kya hoga'),null);
+assert.equal(unname('Zarvic, open Chrome'),'open Chrome');
+assert.equal(unname('Zarvicsoft kholo'),'Zarvicsoft kholo');
+assert.ok(HUSH.test(unname('Zarvic, stop speaking.')));
+assert.ok(!HUSH.test('stop loss lagao'));
+assert.equal(plan('Hey Zarvic, WhatsApp kholo')[0].app,'whatsapp');
+console.log('ALL PASSED');

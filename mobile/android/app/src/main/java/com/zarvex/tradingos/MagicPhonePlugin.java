@@ -121,6 +121,28 @@ public class MagicPhonePlugin extends Plugin {
         QuickActions.sendWhatsApp(getContext(), call.getString("app", ""), call.getString("number", ""), call.getString("message", ""),
                 code -> call.resolve(res("sent".equals(code), code)));
     }
+    /* Alarm in the clock app when the requested time is the next occurrence; otherwise a pre-filled calendar event. */
+    @PluginMethod public void remind(PluginCall call) {
+        Integer hour = call.getInt("hour"), minute = call.getInt("minute", 0);
+        Long at = call.getLong("at");
+        String title = call.getString("title", "Reminder");
+        if (hour == null || hour < 0 || hour > 23 || minute < 0 || minute > 59) { call.resolve(res(false, "bad_time")); return; }
+        boolean alarm = Boolean.TRUE.equals(call.getBoolean("alarm", true));
+        android.content.Intent i = alarm
+                ? new android.content.Intent(android.provider.AlarmClock.ACTION_SET_ALARM)
+                    .putExtra(android.provider.AlarmClock.EXTRA_HOUR, hour.intValue())
+                    .putExtra(android.provider.AlarmClock.EXTRA_MINUTES, minute.intValue())
+                    .putExtra(android.provider.AlarmClock.EXTRA_MESSAGE, title)
+                    .putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, true)
+                : new android.content.Intent(android.content.Intent.ACTION_INSERT, android.provider.CalendarContract.Events.CONTENT_URI)
+                    .putExtra(android.provider.CalendarContract.EXTRA_EVENT_BEGIN_TIME, at == null ? System.currentTimeMillis() : at.longValue())
+                    .putExtra(android.provider.CalendarContract.Events.TITLE, title);
+        try {
+            getContext().startActivity(i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+            call.resolve(res(true, ""));
+        } catch (RuntimeException e) { call.resolve(res(false, "no_app")); }
+    }
+
     @PluginMethod public void front(PluginCall call) { QuickActions.front(getContext()); call.resolve(res(true, "")); }
     @PluginMethod public void placeCall(PluginCall call) {
         if (getPermissionState("call") == PermissionState.GRANTED) { dial(call); return; }

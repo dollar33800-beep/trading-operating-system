@@ -83,6 +83,7 @@
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <!-- Call: only to place a call the user asked for by name. -->
     <uses-permission android:name="android.permission.CALL_PHONE" />
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <!-- Camera is NOT requested: the site only uses image file pickers (system chooser). -->

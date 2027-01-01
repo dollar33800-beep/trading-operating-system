@@ -64,9 +64,25 @@ function parseHindi(t){let m;
     q=clean(q.replace(/\s+/g,' '));if(q)return mk(a,'search',q,{},'low',false);}
   return null;}
 
+/* "Hey Zarvic, ..." / "Zarvic, ..." is an address, not part of the command. */
+const NAME=/^\s*(?:(?:hey|hi|ok|okay)\s+)?(?:zarvic|zarvik|zarvis|ruoxi|ज़ार्विक|जार्विक)(?=[\s,.!]|$)[\s,.!]*/i;
+const unname=t=>String(t||'').replace(NAME,'');
+const HUSH=/^\s*(?:stop|stop speaking|stop talking|chup|chup ho jao|chup raho|चुप|चुप हो जाओ)\s*[.!।]*\s*$/i;
+
+/* "mujhe kal subah 8 baje remind karna" -> {at, hour, minute, alarm, title}. Returns null unless a clock time is given. */
+function reminder(text,now){const t=unname(text);if(!/(remind|reminder|alarm|yaad\s?dila|याद\s?दिला|अलार्म|रिमाइंड)/i.test(t))return null;
+  const m=t.match(/(\d{1,2})(?:[:.](\d{2}))?\s*(a\.?m\.?\b|p\.?m\.?\b|baje|बजे|o'?clock)/i)||t.match(/\bat\s+(\d{1,2})(?:[:.](\d{2}))?()/i);if(!m)return null;
+  let h=+m[1];const min=+(m[2]||0),u=(m[3]||'').toLowerCase().replace(/\./g,'');if(h>23||min>59)return null;
+  const am=u==='am'||/(subah|savere|morning|सुबह|सवेरे)/i.test(t),pm=u==='pm'||/(shaam|sham|evening|dopahar|afternoon|raat|night|शाम|दोपहर|रात)/i.test(t);
+  if(pm&&h<12&&!(h<5&&/(raat|night|रात)/i.test(t)))h+=12;else if((am||(pm&&h===12&&/(raat|night|रात)/i.test(t)))&&h===12)h=0;
+  const n=now||new Date(),at=new Date(n);at.setHours(h,min,0,0);
+  const day=/(parso|परसों|day after tomorrow)/i.test(t)?2:/(\bkal\b|कल|tomorrow)/i.test(t)?1:0;
+  if(day)at.setDate(at.getDate()+day);else if(at<=n){if(!am&&!pm&&h<12&&new Date(at.getTime()+432e5)>n){h+=12;at.setHours(h);}else at.setDate(at.getDate()+1);}
+  return{at:at.getTime(),hour:h,minute:min,alarm:at-n<=864e5,title:t.slice(0,80)};}
+
 /* split a spoken request into ordered steps ("X aur phir Y") */
 function split(t){return String(t).split(/\s*(?:,?\s*(?:and then|aur phir|और फिर|phir|फिर|then|uske baad|उसके बाद)\s+)/i).map(clean).filter(Boolean);}
-function plan(text){const parts=split(text);const out=[];
+function plan(text){const parts=split(unname(text));const out=[];
   for(const p of parts){const a=parse(p);if(a)out.push(a);else if(parts.length>1){/* unknown step: keep the plan honest */ out.push(mk('unknown','unknown',p,{},'low',false));}}
   /* "Chrome kholo aur phir X search karo" is one search in Chrome */
   for(let i=out.length-2;i>=0;i--){const x=out[i],y=out[i+1];
@@ -110,7 +126,7 @@ function parse(text){
 const N=window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform();
 
 const P=N&&Capacitor.Plugins&&Capacitor.Plugins.MagicPhone;
-window.__rxPhone={parse,plan,translit,nameVariants,native:!!P,engine:'magicphone'};
+window.__rxPhone={reminder,unname,HUSH,parse,plan,translit,nameVariants,native:!!P,engine:'magicphone'};
 if(!P)return;
 
 const SUPA='https://cstjossqfapqituscmcz.supabase.co';
@@ -298,7 +314,13 @@ async function doStep(a,original){
   return report(original,await runEngine('The user said (Hindi/Hinglish/English): "'+original+'"'+hint+'. Do this on the phone.'+RULES,original));}
 
 async function exec(text){
-  const t=String(text||'').trim();if(!t)return;
+  const t=unname(text).trim();if(!t)return;
+  const rm=reminder(t);
+  if(rm){showPanel();log('› '+t);try{await P.front();}catch(e){}
+    let ok=false;try{ok=(await P.remind(rm)).ok;}catch(e){}
+    const when=new Date(rm.at).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+    log(!ok?'Reminder set nahi hua (latest APK aur clock/calendar app chahiye).':rm.alarm?'Alarm set kiya: '+when:'Calendar khola hai ('+when+'), Save aap dabaiye.',ok?'ok':'err');
+    if(ok){addTask('Reminder '+when,rm.alarm?'alarm set':'calendar opened');renderHist();}return;}
   if(busyTask){log('A task is already running. Press Stop first.','warn');return;}
   busyTask=true;const g=++gen;showPanel();log('› '+t);
   try{const s=await refresh();
@@ -319,8 +341,9 @@ async function renderHist(){if(!histEl)return;let eng=[];try{const r=await P.his
 /* ---------- route Ruoxi chat / voice commands to the engine (Android app only) ---------- */
 const PHONEISH=/(whats\s?app|व्हाट्सएप|वॉट्सऐप|telegram|टेलीग्राम|instagram|इंस्टाग्राम|chrome|क्रोम|gmail|dialer|youtube|यूट्यूब)|(को|ko)\s+(message|मैसेज|msg|संदेश|call|कॉल)|^(call|dial)\s|स्क्रीन.*(समझा|बता)|screen.*(samjha|bata|padh)|^(scroll|go back)\b/i;
 (function hook(){const S=window.__rxSite;if(!S||!S.run||S.__phoneHooked)return;const orig=S.run;S.__phoneHooked=true;
-  S.run=async function(text,opts){try{const t=String(text||'');
-      if(PHONEISH.test(t)&&ov&&logEl&&conf){if(opts&&opts.before){try{await opts.before();}catch(e){}}
+  S.run=async function(text,opts){try{const t=unname(text);
+      if(HUSH.test(t)){try{window.__rxVoice&&window.__rxVoice.stopSpeakAny();}catch(e){}stopAll();return{handled:true,say:''};}
+      if((PHONEISH.test(t)||reminder(t))&&ov&&logEl&&conf){if(opts&&opts.before){try{await opts.before();}catch(e){}}
         exec(t);return{handled:true,say:'Theek hai.'};}}catch(e){}
     return orig.apply(this,arguments);};})();
 

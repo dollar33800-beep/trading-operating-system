@@ -1,4 +1,4 @@
-/* "Hey Ruoxi" (Android app only). The native service hears the wake word and the command;
+/* "Hey Zarvic" / "Hey Ruoxi" (Android app only). The native service hears the wake word and the command;
    this file sends the command to the same router typed commands use and speaks with Ruoxi's existing voice. */
 (function(){
 'use strict';
@@ -20,14 +20,14 @@ P.addListener('voice',e=>{
   if(e.type==='command')handle(e.text);
   if(e.type==='stop'){turn++;stopVoice();}
   if(e.type==='off'){LS('tosWake','0');paint(false);}
-  if(note){const t={wake:'Haan, boliye…',listening:'Sun rahi hoon…',partial:e.text,command:'“'+e.text+'”',stop:'Ruk gayi.',idle:'"Hey Ruoxi" boliye',error:e.text}[e.type];if(t!==undefined)note.textContent=t;}
+  if(note){const t={wake:'Haan, boliye…',listening:'Sun rahi hoon…',partial:e.text,command:'“'+e.text+'”',stop:'Ruk gayi.',idle:'"Hey Zarvic" boliye',error:e.text}[e.type];if(t!==undefined)note.textContent=t;}
 });
 function paint(on){if(btn)btn.textContent=on?'Turn off':'Turn on';if(note&&!on)note.textContent='Off';}
 async function start(){const r=await P.start({sensitivity:Number(LS('tosWakeSens')||1)});
   if(!r.ok){note.textContent=r.code==='mic_permission'?'Pehle Microphone allow karein':'Start nahi ho paya';return;}
-  LS('tosWake','1');paint(true);note.textContent='"Hey Ruoxi" boliye';}
+  LS('tosWake','1');paint(true);note.textContent='"Hey Zarvic" boliye';}
 function mount(body){const d=document.createElement('div');
-  d.innerHTML='<h4>HEY RUOXI (WAKE WORD)</h4><div class="pr"><span class="wn">Off</span><select class="ws"><option value="0">Low</option><option value="1">Medium</option><option value="2">High</option></select><button type="button"></button></div><div class="hint">Mic stays on and uses extra battery. The wake word is checked on the phone; the command after it may use Google speech recognition.</div>';
+  d.innerHTML='<h4>HEY ZARVIC (WAKE WORD)</h4><div class="pr"><span class="wn">Off</span><select class="ws"><option value="0">Low</option><option value="1">Medium</option><option value="2">High</option></select><button type="button"></button></div><div class="hint">Mic stays on and uses extra battery. The wake word is checked on the phone; the command after it may use Google speech recognition.</div>';
   body.insertBefore(d,body.firstChild);note=d.querySelector('.wn');btn=d.querySelector('button');sel=d.querySelector('.ws');
   sel.value=LS('tosWakeSens')||'1';sel.onchange=()=>{LS('tosWakeSens',sel.value);if(LS('tosWake')==='1')start();};
   btn.onclick=async()=>{const s=await P.status();if(s.running){await P.stop();LS('tosWake','0');paint(false);}else await start();};

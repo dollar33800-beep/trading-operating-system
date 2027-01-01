@@ -17,7 +17,7 @@ import java.util.ArrayList;
 import java.util.regex.Pattern;
 
 /**
- * "Hey Ruoxi" hands-free mode.
+ * "Hey Zarvic" (or "Hey Ruoxi") hands-free mode.
  * WAKE: offline keyword spotting (sherpa-onnx) only; no audio leaves the phone.
  * LISTEN: Android SpeechRecognizer takes one command (on-device when the phone offers it).
  * BUSY: the web app answers with Ruoxi's own brain and voice; keyword spotting stays on so the user can cut in.
@@ -31,9 +31,9 @@ public class WakeService extends Service {
     static final String ACTION_STOP = "tos.wake.STOP", ACTION_DONE = "tos.wake.DONE", ACTION_PAUSE = "tos.wake.PAUSE", ACTION_RESUME = "tos.wake.RESUME";
     private static final String CHANNEL = "tos_wake", DIR = "kws";
     private static final int NOTIF = 4102, RATE = 16000;
-    private static final Pattern STOP_WORDS = Pattern.compile("^\\s*(stop|cancel|ruko|ruk jao|bas|band karo|stop abhi ruk jao|रुको|रुक जाओ|बस|बंद करो)\\s*[.!।]*\\s*$", Pattern.CASE_INSENSITIVE);
-    /* BPE pieces of the spellings the English model hears for "Hey Ruoxi". */
-    private static final String[] WAKE = {"▁HE Y ▁RU O X I", "▁HE Y ▁RO O K S Y", "▁HE Y ▁RO SH I", "▁HE Y ▁RU ▁SHE", "▁HE Y ▁RO X Y", "▁HE Y ▁RU K SH I", "▁HE Y ▁RO CK S Y", "▁HE Y ▁RO O K ▁SEE", "▁HE Y ▁RO O SH Y", "▁HE Y ▁RU SH Y", "▁HE Y ▁RO O X Y"};
+    private static final Pattern STOP_WORDS = Pattern.compile("^\\s*(stop|cancel|ruko|ruk jao|bas|band karo|stop abhi ruk jao|stop speaking|stop talking|chup|chup ho jao|chup raho|चुप|चुप हो जाओ|रुको|रुक जाओ|बस|बंद करो)\\s*[.!।]*\\s*$", Pattern.CASE_INSENSITIVE);
+    /* BPE pieces of the spellings the English model hears for "Hey Zarvic" and "Hey Ruoxi". */
+    private static final String[] WAKE = {"▁HE Y ▁ Z AR VI C", "▁HE Y ▁ Z AR VI K", "▁HE Y ▁ Z AR VI S", "▁HE Y ▁ Z AR ▁VI C", "▁HE Y ▁ Z AR W IC K", "▁HE Y ▁JA R VI C", "▁HE Y ▁RU O X I", "▁HE Y ▁RO O K S Y", "▁HE Y ▁RO SH I", "▁HE Y ▁RU ▁SHE", "▁HE Y ▁RO X Y", "▁HE Y ▁RU K SH I", "▁HE Y ▁RO CK S Y", "▁HE Y ▁RO O K ▁SEE", "▁HE Y ▁RO O SH Y", "▁HE Y ▁RU SH Y", "▁HE Y ▁RO O X Y"};
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private volatile boolean alive, spotting, paused, busy;
@@ -66,11 +66,11 @@ public class WakeService extends Service {
 
     private boolean foreground() {
         NotificationManager nm = getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel(CHANNEL, "Hey Ruoxi listening", NotificationManager.IMPORTANCE_LOW));
+        nm.createNotificationChannel(new NotificationChannel(CHANNEL, "Hey Zarvic listening", NotificationManager.IMPORTANCE_LOW));
         PendingIntent open = PendingIntent.getActivity(this, 10, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
         PendingIntent off = PendingIntent.getService(this, 11, new Intent(this, WakeService.class).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE);
         Notification n = new NotificationCompat.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_stat_voice)
-                .setContentTitle("Say \"Hey Ruoxi\"").setContentText("Microphone is on. Wake word stays on this phone.")
+                .setContentTitle("Say \"Hey Zarvic\"").setContentText("Microphone is on. Wake word stays on this phone.")
                 .setContentIntent(open).addAction(0, "Turn off", off).setOngoing(true).build();
         try {
             startForeground(NOTIF, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
@@ -214,7 +214,10 @@ public class WakeService extends Service {
         recognizer.startListening(i);
     }
 
-    private void command(String text) {
+    private static final Pattern NAME_PREFIX = Pattern.compile("^\\s*((hey|hi|ok|okay)\\s+)?(zarvic|zarvik|zarvis|ruoxi|ज़ार्विक|जार्विक)\\b[\\s,.!]*", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+
+    private void command(String heard) {
+        String text = NAME_PREFIX.matcher(heard).replaceFirst("");
         if (text.trim().isEmpty()) { emit("idle", ""); startSpotting(); return; }
         if (STOP_WORDS.matcher(text).matches()) { RuoxiBridge.stop(this); emit("stop", text); startSpotting(); return; }
         busy = true; busySince = SystemClock.elapsedRealtime();
