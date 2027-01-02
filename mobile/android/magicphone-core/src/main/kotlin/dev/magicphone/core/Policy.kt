@@ -75,7 +75,8 @@ class Policy(private val ownPackage: String) {
                         ?: return Decision.Deny("stale_target")
                 if (config.checkSensitiveContent && node.sensitive) return Decision.Deny("manual_secret")
                 if (action.op.mutates && !node.enabled) return Decision.Deny("invalid_target")
-                if (action.op == Op.TEXT && !node.editable) return Decision.Deny("invalid_target")
+                // With the all-apps opt-in the device finds the real text field behind a label.
+                if (action.op == Op.TEXT && !node.editable && !config.allowAllApps) return Decision.Deny("invalid_target")
                 if (action.op == Op.SCROLL && !node.scrollable)
                     return Decision.Deny("invalid_target")
                 if (screen.visibleRegions.isNotEmpty() && screen.visibleRegions.none {

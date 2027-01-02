@@ -153,7 +153,7 @@ public class MagicPhonePlugin extends Plugin {
         });
     }
     @PluginMethod public void openApp(PluginCall call) {
-        String code = QuickActions.openApp(getContext(), call.getString("pkg", ""));
+        String code = QuickActions.openApp(getContext(), call.getString("pkg", ""), Boolean.TRUE.equals(call.getBoolean("restart", false)));
         call.resolve(res("opened".equals(code), code));
     }
     @PluginMethod public void tapRepeat(PluginCall call) {

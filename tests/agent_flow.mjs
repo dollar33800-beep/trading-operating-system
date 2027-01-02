@@ -96,4 +96,10 @@ assert.deepEqual(calls,['open com.grofers.customerapp','front']);assert.match(ru
 /* "haan" answers the waiting task: same task, not a new one */
 calls.length=0;reset([{state:'COMPLETED',msg:'Order placed.'}]);R=await site.run('haan order kar do');assert.ok(R.handled);R.claimed=true;assert.match(await R.done,/Order placed/);assert.deepEqual(runs,['haan order kar do']);
 calls.length=0;reset();await exec('like par 10 baar tap karo');assert.deepEqual(calls,['tap like 10']);assert.equal(runs.length,0);
+/* stuck inside an app: restart it once and try another way */
+calls.length=0;P.openApp=async(x)=>{calls.push('open'+(x.restart?' fresh':''));return{ok:true};};
+reset([{state:'WAITING_USER',msg:'सर्च फ़ील्ड सक्रिय नहीं हो सका।'},{state:'WAITING_USER',msg:'Paneer butter masala 249 rupaye. Order kar doon?'}]);
+await exec('zomato par mutter paneer order karo');assert.deepEqual(calls.filter(c=>c!=='front'),['open','open fresh']);assert.equal(runs.length,2);assert.match(runs[1],/DIFFERENT method/);
+/* an ordinary question is not "stuck" */
+calls.length=0;reset([{state:'WAITING_USER',msg:'Kaunsa restaurant chahiye?'}]);await exec('nahi');reset([{state:'WAITING_USER',msg:'Kaunsa restaurant chahiye?'}]);calls.length=0;await exec('zomato par biryani order karo');assert.equal(runs.length,1);
 console.log('AGENT FLOW ALL PASSED');process.exit(0);

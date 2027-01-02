@@ -68,10 +68,10 @@ object QuickActions {
     @JvmStatic fun apps(c: Context): List<Pair<String, String>> = c.applicationContext.runtime.launchable()
 
     /** Result codes: opened, accessibility_missing, app_missing. */
-    @JvmStatic fun openApp(c: Context, pkg: String): String {
+    @JvmStatic fun openApp(c: Context, pkg: String, restart: Boolean): String {
         val service = c.applicationContext.runtime.phone ?: return "accessibility_missing"
         val intent = c.packageManager.getLaunchIntentForPackage(pkg) ?: return "app_missing"
-        return try { service.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); "opened" } catch (e: Exception) { "app_missing" }
+        return try { service.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or if (restart) Intent.FLAG_ACTIVITY_CLEAR_TASK else 0)); "opened" } catch (e: Exception) { "app_missing" }
     }
 
     @JvmStatic fun stopTaps() { tapping = false }

@@ -315,8 +315,10 @@ function report(label,o){const ok=o.state==='COMPLETED';
 const RULES=' Work only in the named app. Never send, pay, buy, delete, post, transfer money or place a trade unless the task text explicitly says to. If something is ambiguous or a screen looks unexpected, stop and ask. At the end, state exactly what you saw on screen.';
 const LABEL2={whatsapp:'WhatsApp',telegram:'Telegram',instagram:'Instagram',chrome:'Chrome',gmail:'Gmail',maps:'Google Maps',youtube:'YouTube',dialer:'the Phone app',settings:'Android Settings'};
 
-const AGENT_RULES=' Do not ask the user about things you can decide yourself. Complete the WHOLE goal: opening an app or a page is never completion. After each action check the new screen; if it did not work, try one other safe way. Reading, scrolling, searching and opening links need no confirmation. Never send, pay, buy, delete, post, transfer money or trade unless the goal explicitly asks. For an order: search, pick, add to cart and open checkout on your own, then ASK the user, telling the item, quantity, total amount and address, and press the final Place order or Pay button only after the user says yes. If several items match, ASK which one. Never enter passwords or OTPs. Do not invent anything. Finish only when the asked result is visible, then answer in the language of the goal: what you did, what you found (name the websites you actually read), and anything left undone.';
+const AGENT_RULES=' Do not ask the user about things you can decide yourself. Complete the WHOLE goal: opening an app or a page is never completion. After each action check the new screen; if it did not work, try one other safe way. Reading, scrolling, searching and opening links need no confirmation. Never send, pay, buy, delete, post, transfer money or trade unless the goal explicitly asks. For an order: search, pick, add to cart and open checkout on your own, then ASK the user, telling the item, quantity, total amount and address, and press the final Place order or Pay button only after the user says yes. If several items match, ASK which one. When a step fails, never stop at the first failure and do not rely on one method: (1) tap the field first, then type into the field that appears; (2) use what is already on screen, such as a recent search, a suggestion or a category tile with the same word (for paneer dishes tap "Paneer"); (3) use another search box, menu or filter; (4) scroll; (5) press Back and try again. Only after at least three different ways fail, ASK the user for one specific, simple help, saying what you see and what they should do or say. Never enter passwords or OTPs. Do not invent anything. Finish only when the asked result is visible, then answer in the language of the goal: what you did, what you found (name the websites you actually read), and anything left undone.';
 const SENSITIVE=/(send|bhej|भेज|message|मैसेज|\bpay\b|buy|kharid|delete|remove|hata|\bpost\b|transfer|order|trade|\bcall\b|submit|download|डाउनलोड|fill|bharo)/i;
+const STUCK=/(नहीं हो|नहीं हुआ|नहीं कर|नहीं मिल|सका|सकी|nahi ho|nahi hua|nahi kar|nahi mil|nhi ho|saka|saki|could not|couldn.t|unable|failed|not (be )?(activat|dispatch|complet|found))/i;
+const NOREDO=/(send|bhej|भेज|message|मैसेज|\bpay\b|transfer|trade|\bcall\b|कॉल|delete|हटा|post)/i;
 const RETRYABLE=/invalid|inference|stream|network|not_started/i;
 const BROWSE=/(google|गूगल|browser|ब्राउज़र|web\s?site|वेबसाइट|https?:\/\/|\b[a-z0-9-]+\.(?:com|org|net|io|ai|in)\b)/i;
 const ASKS=/(open|kholo|khol|खोल|search|सर्च|research|रिसर्च|read|summar|padh|पढ़|visit)/i;
@@ -325,14 +327,19 @@ const ASKS=/(open|kholo|khol|खोल|search|सर्च|research|रिसर
 async function runAgent(goal,r){
   log('⏳ Running: '+goal);
   /* find the named app on the phone and open it first, then work inside it */
-  let inApp='';
-  if(!r.url&&P.openApp){const a=appIn(await loadApps(),goal);if(a){try{if((await P.openApp({pkg:a.pkg})).ok){inApp=' The app "'+a.label+'" (package '+a.pkg+') has just been opened; do the goal inside it, using its search if needed.';used(a.label);log(a.label+' khol diya, ab kaam kar rahi hoon…');}}catch(e){}}}
+  let inApp='',pkg='';
+  if(!r.url&&P.openApp){const a=appIn(await loadApps(),goal);if(a){try{if((await P.openApp({pkg:a.pkg})).ok){pkg=a.pkg;inApp=' The app "'+a.label+'" (package '+a.pkg+') has just been opened; do the goal inside it, using its search if needed.';used(a.label);log(a.label+' khol diya, ab kaam kar rahi hoon…');}}catch(e){}}}
   if(r.url){window.location.href=r.url;await new Promise(z=>setTimeout(z,2500));}
   const task=(r.news?'Read the top 5 headlines on this news results page and tell each one in a short sentence with its source. ':'')+'Goal from the user: "'+goal+'".'+(r.url?' The browser was just asked to open '+r.url+(r.query?' (Google results for "'+r.query+'"). Read the results, open the most relevant pages, and summarise with their names.':'. Wait for the page, read it and do what the goal asks.'):'')+inApp+AGENT_RULES;
   const g=gen;let o=await runEngine(task,goal);
   const bad=x=>x.state!=='STOPPED'&&(x.state!=='COMPLETED'||!x.msg);
   if(bad(o)&&g===gen&&!SENSITIVE.test(goal)&&RETRYABLE.test(o.error||'')){log('Pehli koshish fail hui ('+o.error+'). Ek baar aur…','warn');
     o=await runEngine(task+' An earlier attempt failed part way; check the current screen first.',goal);}
+  /* Still stuck inside the app: close it, open it fresh and try another way, once. Never for messages or money. */
+  const stuck=x=>x.state==='FAILED'||(x.state==='WAITING_USER'&&STUCK.test(x.msg||''));
+  if(pkg&&g===gen&&stuck(o)&&!NOREDO.test(goal)){log('Atak gayi. App band karke dobara khol rahi hoon, doosra tarika try karungi…','warn');
+    try{if(o.state==='WAITING_USER')await P.stop();if((await P.openApp({pkg,restart:true})).ok){await new Promise(z=>setTimeout(z,2500));await refresh();
+      if(g===gen)o=await runEngine(task+' An earlier attempt got stuck: "'+String(o.msg||o.error||'').slice(0,300)+'". The app was restarted. Use a DIFFERENT method this time. Check the cart before adding, so nothing is added twice.',goal);}}catch(e){}}
   if(g!==gen)return false;
   /* Stay inside the app the user asked for; come forward only for a question or a research answer. */
   if(o.state==='WAITING_USER'||r.news||r.url){try{await P.front();}catch(e){}}

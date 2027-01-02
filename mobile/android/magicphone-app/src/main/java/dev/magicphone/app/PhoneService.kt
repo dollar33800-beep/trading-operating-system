@@ -489,17 +489,22 @@ class PhoneService : AccessibilityService() {
                     else gesture(action.x, action.y, action.x, action.y, 650)
                 Op.TEXT -> {
                     if (node == null) throw SafeFailure("invalid_target")
-                    if (runtime.settings.value.policy.checkSensitiveContent && InputFields.password(node.isPassword, node.inputType))
-                        throw SafeFailure("manual_secret")
-                    node.performAction(
-                        AccessibilityNodeInfo.ACTION_SET_TEXT,
-                        Bundle().apply {
-                            putCharSequence(
-                                AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,
-                                action.text,
-                            )
-                        },
-                    )
+                    // Search bars are often a label in front of the real field: open it, then type in what got focus.
+                    val field = if (node.isEditable) node else inputBehind(action, latest)
+                    if (field == null) false
+                    else {
+                        if (runtime.settings.value.policy.checkSensitiveContent && InputFields.password(field.isPassword, field.inputType))
+                            throw SafeFailure("manual_secret")
+                        field.performAction(
+                            AccessibilityNodeInfo.ACTION_SET_TEXT,
+                            Bundle().apply {
+                                putCharSequence(
+                                    AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,
+                                    action.text,
+                                )
+                            },
+                        )
+                    }
                 }
                 Op.SCROLL ->
                     node?.performAction(
@@ -521,6 +526,21 @@ class PhoneService : AccessibilityService() {
             else if (accepted) "Android accepted the action; observe to verify."
             else "Android rejected the action.",
         )
+    }
+
+    private suspend fun inputBehind(action: Action, screen: Screen): AccessibilityNodeInfo? {
+        val target = screen.nodes.find { it.ref == action.node } ?: return null
+        if (Regex("pay|order|send|delete|confirm|भेज|ऑर्डर", RegexOption.IGNORE_CASE).containsMatchIn(target.label)) return null
+        fun focused() = rootInActiveWindow?.takeIf { it.packageName?.toString() == action.app }
+            ?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.takeIf { it.isEditable }
+        val x = (target.bounds.left + target.bounds.right) / 2
+        val y = (target.bounds.top + target.bounds.bottom) / 2
+        if (!gesture(x, y, x, y, 80)) return null
+        repeat(8) {
+            delay(250)
+            focused()?.let { return it }
+        }
+        return null
     }
 
     private suspend fun gesture(x: Int, y: Int, x2: Int, y2: Int, duration: Long): Boolean =
