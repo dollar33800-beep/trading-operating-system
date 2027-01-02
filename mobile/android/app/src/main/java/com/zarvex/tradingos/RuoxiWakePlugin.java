@@ -40,5 +40,12 @@ public class RuoxiWakePlugin extends Plugin {
         if (WakeService.running) getContext().startService(new Intent(getContext(), WakeService.class).setAction(WakeService.ACTION_DONE));
         result(call, true, "");
     }
+    /* The in-app voice chat owns the microphone while Trading OS is on screen. */
+    private void signal(PluginCall call, String action) {
+        if (WakeService.running) getContext().startService(new Intent(getContext(), WakeService.class).setAction(action));
+        result(call, true, "");
+    }
+    @PluginMethod public void pause(PluginCall call) { signal(call, WakeService.ACTION_PAUSE); }
+    @PluginMethod public void resume(PluginCall call) { signal(call, WakeService.ACTION_RESUME); }
     @PluginMethod public void status(PluginCall call) { result(call, true, ""); }
 }

@@ -89,7 +89,7 @@ public class MagicPhonePlugin extends Plugin {
         if (t.isEmpty()) { call.resolve(res(false, "empty_task")); return; }
         call.resolve(coded(RuoxiBridge.submit(getContext(), t)));
     }
-    @PluginMethod public void stop(PluginCall call) { RuoxiBridge.stop(getContext()); call.resolve(res(true, "")); }
+    @PluginMethod public void stop(PluginCall call) { QuickActions.stopTaps(); RuoxiBridge.stop(getContext()); call.resolve(res(true, "")); }
     @PluginMethod public void pause(PluginCall call) { RuoxiBridge.pause(getContext()); call.resolve(res(true, "")); }
     @PluginMethod public void resume(PluginCall call) { RuoxiBridge.resume(getContext()); call.resolve(res(true, "")); }
     @PluginMethod public void approve(PluginCall call) { RuoxiBridge.approve(getContext(), Boolean.TRUE.equals(call.getBoolean("yes", false))); call.resolve(res(true, "")); }
@@ -143,6 +143,25 @@ public class MagicPhonePlugin extends Plugin {
         } catch (RuntimeException e) { call.resolve(res(false, "no_app")); }
     }
 
+    @PluginMethod public void apps(PluginCall call) {
+        exec.execute(() -> {
+            JSArray list = new JSArray();
+            for (kotlin.Pair<String, String> a : QuickActions.apps(getContext())) {
+                JSObject o = new JSObject(); o.put("pkg", a.getFirst()); o.put("label", a.getSecond()); list.put(o);
+            }
+            JSObject r = res(true, ""); r.put("apps", list); call.resolve(r);
+        });
+    }
+    @PluginMethod public void openApp(PluginCall call) {
+        String code = QuickActions.openApp(getContext(), call.getString("pkg", ""));
+        call.resolve(res("opened".equals(code), code));
+    }
+    @PluginMethod public void tapRepeat(PluginCall call) {
+        QuickActions.tapRepeat(getContext(), call.getString("label", ""), Boolean.TRUE.equals(call.getBoolean("center", false)), call.getInt("times", 1), code -> {
+            String[] p = code.split(":");
+            JSObject r = res("done".equals(p[0]), p[0]); r.put("count", p.length > 1 ? Integer.parseInt(p[1]) : 0); call.resolve(r);
+        });
+    }
     @PluginMethod public void front(PluginCall call) { QuickActions.front(getContext()); call.resolve(res(true, "")); }
     @PluginMethod public void placeCall(PluginCall call) {
         if (getPermissionState("call") == PermissionState.GRANTED) { dial(call); return; }

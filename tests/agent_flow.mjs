@@ -61,6 +61,7 @@ assert.deepEqual(route(cmd).steps.map(a=>[a.action,a.target,a.params.message]),[
 P.findContacts=async()=>({ok:true,contacts:[{name:'Captain',number:'+919811111111'}]});
 P.sendWhatsApp=async(x)=>{sent.push(x);return{ok:true};};
 reset();told.length=0;
+const realRun=P.run;
 P.run=async({task})=>{runs.push(task);setTimeout(()=>listener({busy:true,state:'ACTING',messages:[]}),50);
   setTimeout(()=>listener({busy:true,state:'WAITING_USER',messages:[{role:'assistant',text:'Which chart?'}]}),600);return{ok:true};};
 let stops=0;P.stop=async()=>{stops++;listener({busy:false,state:'STOPPED',messages:[]});};
@@ -85,4 +86,14 @@ assert.equal((await site.run('nahi')).say.startsWith('Theek hai'),true);
 /* any installed app by name goes to the phone; site commands stay with the site */
 reset();R=await site.run('Spotify kholo');assert.ok(R.handled);R.claimed=true;await R.done;assert.equal(runs.length,1);
 assert.equal((await site.run('open my trades')).handled,false);
+/* named app: found on the phone, opened natively, then worked in; the app is not pushed behind Trading OS */
+P.run=realRun;const calls=[];P.apps=async()=>({apps:[{label:'Blinkit',pkg:'com.grofers.customerapp'},{label:'Zomato',pkg:'com.application.zomato'}]});
+P.openApp=async(x)=>{calls.push('open '+x.pkg);return{ok:true};};P.front=async()=>{calls.push('front');return{};};
+P.tapRepeat=async(x)=>{calls.push('tap '+x.label+' '+x.times);return{ok:true,code:'done',count:x.times};};
+reset();await exec('जोमैटो एप ओपन करो');assert.deepEqual(calls,['open com.application.zomato']);assert.equal(runs.length,0);
+calls.length=0;reset([{state:'WAITING_USER',msg:'Amul doodh 1L, total 72 rupaye. Order kar doon?'}]);await exec('blinkit kholo aur doodh order karo');
+assert.deepEqual(calls,['open com.grofers.customerapp','front']);assert.match(runs[0],/has just been opened/);assert.match(runs[0],/only after the user says yes/);
+/* "haan" answers the waiting task: same task, not a new one */
+calls.length=0;reset([{state:'COMPLETED',msg:'Order placed.'}]);R=await site.run('haan order kar do');assert.ok(R.handled);R.claimed=true;assert.match(await R.done,/Order placed/);assert.deepEqual(runs,['haan order kar do']);
+calls.length=0;reset();await exec('like par 10 baar tap karo');assert.deepEqual(calls,['tap like 10']);assert.equal(runs.length,0);
 console.log('AGENT FLOW ALL PASSED');process.exit(0);

@@ -100,7 +100,9 @@ function stopRec(){clearTimeout(tm);const r=rec;rec=null;if(r){r.onresult=r.onen
 const total=()=>(acc+' '+cur).replace(/\s+/g,' ').trim();
 function arm(){clearTimeout(tm);tm=setTimeout(commit,SIL);}
 function commit(){const t=total();if(!t||mode!=='listen'||state!=='listening')return;acc=cur='';stopRec();handle(t);}
-function startRec(){if(!SR||state==='off'||(muted&&mode==='listen'))return;const old=rec;if(old){old.onresult=old.onend=old.onerror=null;try{old.abort();}catch(e){}}
+const handOff=()=>document.hidden&&!!(window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.RuoxiWake&&Capacitor.Plugins.RuoxiWake.pause)&&LS('tosWake')==='1';
+document.addEventListener('visibilitychange',()=>{if(state==='off')return;if(handOff())stopRec();else if(!document.hidden&&state==='listening')listen();});
+function startRec(){if(!SR||state==='off'||handOff()||(muted&&mode==='listen'))return;const old=rec;if(old){old.onresult=old.onend=old.onerror=null;try{old.abort();}catch(e){}}
   const r=new SR(),my=gen;rec=r;r.lang=cfg.lang;r.interimResults=true;r.continuous=false;r.maxAlternatives=1;
   r.onresult=e=>{let it='',fin='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal)fin+=x[0].transcript+' ';else it+=x[0].transcript;}
     if(mode==='speak'){const heard=(fin+it).trim();if(isEcho(heard))return;stopSpeaking();mode='listen';setState('listening');acc='';cur='';}

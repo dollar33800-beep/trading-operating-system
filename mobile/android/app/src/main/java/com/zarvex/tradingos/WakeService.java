@@ -37,6 +37,10 @@ public class WakeService extends Service {
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private volatile boolean alive, spotting, paused, busy;
+    /* After "Hey Zarvic" (or when asked to) keep taking commands, also over other apps, until told to stop. */
+    private volatile boolean continuous, talking;
+    private boolean muted;
+    private static final Pattern SLEEP_WORDS = Pattern.compile("^\\s*(bas|bye|so jao|sunna band karo|stop listening|band karo|बस|सो जाओ|सुनना बंद करो|बंद करो)\\s*[.!।]*\\s*$", Pattern.CASE_INSENSITIVE);
     private volatile int sensitivity = 1;
     private Thread thread;
     private SpeechRecognizer recognizer;
@@ -50,16 +54,16 @@ public class WakeService extends Service {
         String a = intent == null ? null : intent.getAction();
         if (ACTION_STOP.equals(a)) { emit("off", ""); stopSelf(); return START_NOT_STICKY; }
         if (ACTION_DONE.equals(a)) { if (alive && busy) afterReply(); else if (!alive) stopSelf(); return START_NOT_STICKY; }
-        if (ACTION_PAUSE.equals(a)) { if (alive) { paused = true; cancelRecognizer(); stopSpotting(); } else stopSelf(); return START_NOT_STICKY; }
-        if (ACTION_RESUME.equals(a)) { if (alive) { paused = false; startSpotting(); } else stopSelf(); return START_NOT_STICKY; }
-        if (intent != null) sensitivity = Math.max(0, Math.min(2, intent.getIntExtra("sensitivity", 1)));
+        if (ACTION_PAUSE.equals(a)) { if (alive) { paused = true; main.removeCallbacksAndMessages(null); unmute(); cancelRecognizer(); stopSpotting(); } else stopSelf(); return START_NOT_STICKY; }
+        if (ACTION_RESUME.equals(a)) { if (alive) { paused = false; if (continuous && talking && !busy) listen(); else startSpotting(); } else stopSelf(); return START_NOT_STICKY; }
+        if (intent != null) { sensitivity = Math.max(0, Math.min(2, intent.getIntExtra("sensitivity", 1))); continuous = intent.getBooleanExtra("continuous", true); }
         if (!foreground()) { stopSelf(); return START_NOT_STICKY; }
         if (alive) { stopSpotting(); } else {
             alive = true; running = true;
             lock = ((PowerManager) getSystemService(POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "tradingos:wake");
             lock.acquire(8 * 60 * 60 * 1000L);
         }
-        busy = false; paused = false;
+        busy = false; paused = false; talking = false;
         startSpotting();
         return START_NOT_STICKY;
     }
@@ -174,7 +178,8 @@ public class WakeService extends Service {
         if (!alive || paused) return;
         if (busy || speaking()) emit("interrupt", "");
         busy = false;
-        if (k.equals("STOP")) { RuoxiBridge.stop(this); emit("stop", ""); startSpotting(); return; }
+        if (k.equals("STOP")) { talking = false; dev.magicphone.app.QuickActions.stopTaps(); RuoxiBridge.stop(this); emit("stop", ""); startSpotting(); return; }
+        talking = true;
         emit("wake", "");
         try { new ToneGenerator(AudioManager.STREAM_MUSIC, 60).startTone(ToneGenerator.TONE_PROP_BEEP, 120); } catch (RuntimeException ignored) { }
         main.postDelayed(this::listen, 250);
@@ -191,16 +196,18 @@ public class WakeService extends Service {
                 ArrayList<String> l = b == null ? null : b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
                 return l == null || l.isEmpty() ? "" : l.get(0);
             }
-            @Override public void onResults(Bundle b) { cancelRecognizer(); command(first(b)); }
+            @Override public void onResults(Bundle b) { unmute(); cancelRecognizer(); command(first(b)); }
             @Override public void onPartialResults(Bundle b) { String s = first(b); if (!s.isEmpty()) emit("partial", s); }
             @Override public void onError(int code) {
-                cancelRecognizer();
+                unmute(); cancelRecognizer();
                 // 12/13 = language not supported / not downloaded for on-device recognition
                 if (onDevice && (code == 12 || code == 13)) { onDeviceFailed = true; main.postDelayed(WakeService.this::listen, 150); return; }
+                // 6/7 = silence or nothing understood: in a conversation, simply listen again.
+                if (continuous && talking && (code == 6 || code == 7)) { relisten(); return; }
                 emit("idle", "");
                 startSpotting();
             }
-            @Override public void onReadyForSpeech(Bundle b) { emit("listening", ""); }
+            @Override public void onReadyForSpeech(Bundle b) { main.postDelayed(WakeService.this::unmute, 300); emit("listening", ""); }
             @Override public void onBeginningOfSpeech() { }
             @Override public void onRmsChanged(float v) { }
             @Override public void onBufferReceived(byte[] b) { }
@@ -218,8 +225,13 @@ public class WakeService extends Service {
 
     private void command(String heard) {
         String text = NAME_PREFIX.matcher(heard).replaceFirst("");
-        if (text.trim().isEmpty()) { emit("idle", ""); startSpotting(); return; }
-        if (STOP_WORDS.matcher(text).matches()) { RuoxiBridge.stop(this); emit("stop", text); startSpotting(); return; }
+        if (text.trim().isEmpty()) { if (continuous && talking) { relisten(); return; } emit("idle", ""); startSpotting(); return; }
+        if (SLEEP_WORDS.matcher(text).matches()) talking = false;
+        if (SLEEP_WORDS.matcher(text).matches() || STOP_WORDS.matcher(text).matches()) {
+            dev.magicphone.app.QuickActions.stopTaps(); RuoxiBridge.stop(this); emit("stop", text);
+            if (continuous && talking) relisten(); else startSpotting();
+            return;
+        }
         busy = true; busySince = SystemClock.elapsedRealtime();
         emit("command", text);
         startSpotting();
@@ -228,14 +240,35 @@ public class WakeService extends Service {
     /** The web app finished handling the command: wait for her voice to end, then take one follow-up. */
     private void afterReply() {
         main.postDelayed(new Runnable() {
+            private int waited;
             @Override public void run() {
                 if (!alive || paused || !busy) return;
-                if (speaking()) { main.postDelayed(this, 400); return; }
+                // Music or a video that keeps playing is not her voice: go back to the wake word, never take it as a command.
+                if (speaking()) { if (++waited < 150) main.postDelayed(this, 400); else { busy = false; talking = false; emit("idle", ""); } return; }
                 busy = false;
                 stopSpotting();
                 listen();
             }
         }, 1200);
+    }
+
+    /** Restarts listening without the recogniser's beep on every quiet turn. */
+    private void relisten() {
+        main.postDelayed(() -> {
+            if (!alive || paused || busy) return;
+            if (speaking()) { talking = false; emit("idle", ""); startSpotting(); return; }
+            AudioManager am = getSystemService(AudioManager.class);
+            if (am != null) { am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_MUTE, 0); muted = true; main.postDelayed(this::unmute, 2500); }
+            stopSpotting();
+            listen();
+        }, 350);
+    }
+
+    private void unmute() {
+        if (!muted) return;
+        muted = false;
+        AudioManager am = getSystemService(AudioManager.class);
+        if (am != null) am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_UNMUTE, 0);
     }
 
     private void cancelRecognizer() {
@@ -251,6 +284,7 @@ public class WakeService extends Service {
     @Override public void onDestroy() {
         alive = false; running = false; busy = false;
         main.removeCallbacksAndMessages(null);
+        unmute();
         cancelRecognizer();
         stopSpotting();
         if (lock != null && lock.isHeld()) lock.release();

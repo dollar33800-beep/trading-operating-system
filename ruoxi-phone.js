@@ -95,7 +95,7 @@ function plan(text){const parts=split(spell(unname(text)));const out=[];
 
 /* ---- which commands may skip the agent? Only simple, fully understood ones. ---- */
 const URLW=/(?:^|\s)((?:https?:\/\/)?(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|org|net|io|ai|in|co|dev|app|gov|edu|cn)(?:\/[^\s,]*)?)(?=[\s,.!?]|$)/i;
-const FILLER=/(^|\s)(the|app|ko|karo|kar|do|please|plz|zara|mera|meri|my|phone|me|mein|par|pe|on|in|को|करो|कर|दो|में|पर|मेरा|ऐप)(?=\s|$)/gi;
+const FILLER=/(^|\s)(the|app|एप|ऐप्प|एप्प|ko|karo|kar|do|please|plz|zara|mera|meri|my|phone|me|mein|par|pe|on|in|को|करो|कर|दो|में|पर|मेरा|ऐप)(?=\s|$)/gi;
 const DIRECT=new Set(['send_message','draft_message','search_contact','call','read_screen','scroll','back','tap','cancel']);
 function bareOpen(text,app){return !clean(unname(text).replace(APPS[app],' ').replace(new RegExp(OPENW.source,'gi'),' ').replace(FILLER,' ').replace(/[,.!?।]/g,' '));}
 function route(text){
@@ -117,6 +117,43 @@ function route(text){
     if(q)return{mode:'agent',url:FIND.chrome+encodeURIComponent(q),query:q};}
   const s=steps.find(x=>x.action==='search'&&x.app==='chrome');
   return s?{mode:'agent',url:FIND.chrome+encodeURIComponent(s.target),query:s.target}:{mode:'agent'};}
+
+/* ---- open any installed app by its spoken name, in Latin or Devanagari ---- */
+const OPENV=/(^|\s)(open|opan|kholo|kholiye|khol\s?do|khol|chalu\s?karo|launch|start|ओपन|ओपेन|खोलो|खोलिए|खोलें|खोल\s?दो|खोल|चालू\s?करो)(?=\s|[.!?।,]|$)/i;
+const NOISE=new Set(('open opan kholo kholiye khol chalu launch start karo kar do de app application ko the please plz zara jara mera meri mere my ek phone me mein '
+ +'ओपन ओपेन खोलो खोलिए खोलें खोल चालू करो कर दो दे एप ऐप एप्प ऐप्प को मेरा मेरी मेरे एक फोन फ़ोन में ज़रा जरा प्लीज').split(/\s+/));
+/* "open X" and nothing else -> the app name; otherwise ''. */
+function openTarget(text){const t=spell(unname(text));if(!OPENV.test(t))return '';
+  const rest=clean(t).replace(/[,.!?।]/g,' ').split(/\s+/).filter(w=>w&&!NOISE.has(w.toLowerCase()));
+  if(!rest.length||rest.length>3||rest.some(w=>/^(aur|and|और|phir|फिर|search|सर्च|order|ऑर्डर|trades?|positions?|charts?|market|news|settings? of|accounts?|journal|dashboard)$/i.test(w)))return '';
+  return rest.join(' ');}
+/* consonant skeleton: "जोमैटो" -> jomaito -> jmt  ==  "Zomato" -> jmt */
+const skel=s=>translit(String(s)).toLowerCase().replace(/[^a-z0-9 ]/g,'').split(/\s+/).map(w=>translit(w)).join('').replace(/ph/g,'f').replace(/z/g,'j').replace(/w/g,'v').replace(/ck|q/g,'k').replace(/c(?!h)/g,'k').replace(/(?!^)[aeiouy]/g,'').replace(/(.)\1+/g,'$1');
+function devSkel(s){return skel(String(s).split(/\s+/).map(translit).join(' '));}
+function matchApp(apps,name){const plain=x=>String(x).toLowerCase().replace(/[^a-z0-9\u0900-\u097f]/g,'');
+  const want=plain(name),k=devSkel(name),list=apps||[];
+  const pick=f=>{const h=list.filter(a=>f(plain(a.label),devSkel(a.label))).sort((a,b)=>a.label.length-b.label.length);return h[0]||null;};
+  return pick(l=>l===want)||pick((l,s)=>s===k&&k.length>1)||pick(l=>want.length>2&&l.startsWith(want))||pick((l,s)=>k.length>2&&s.startsWith(k));}
+/* Any installed app named inside a longer command: "PhonePe me balance dekho", "Ola kholo aur cab search karo". */
+const AFTER=/^(app|एप|ऐप|एप्प|ऐप्प|me|mein|main|par|pe|में|पर|kholo|kholkar|khol|open|खोलो|खोलकर|खोल|ओपन)$/i;
+function appIn(apps,text){const w=clean(spell(unname(text))).replace(/[,.!?।]/g,' ').split(/\s+/).filter(Boolean);
+  for(const n of [3,2,1])for(let i=0;i+n<=w.length;i++){
+    if(!(AFTER.test(w[i+n]||'')||OPENV.test(w[i-1]||'')))continue;
+    const name=w.slice(i,i+n).join(' ');if(NOISE.has(name.toLowerCase()))continue;
+    const a=matchApp(apps,name),k=devSkel(name);
+    if(a&&k.length>1&&devSkel(a.label)===k&&!/^(trading ?os)$/i.test(a.label))return a;}
+  return null;}
+/* "like par 10 baar tap karo" -> {times, label, center} */
+const NUMW={do:2,teen:3,char:4,paanch:5,panch:5,das:10,bees:20,two:2,three:3,five:5,ten:10,twenty:20,'दो':2,'तीन':3,'चार':4,'पांच':5,'पाँच':5,'दस':10,'बीस':20};
+function tapSpec(text){const t=spell(unname(text));
+  if(!/(\btap\b|\btep\b|\btype?\s?kar|\bclick\b|\bpress\b|\bdaba|टैप|टेप|क्लिक|दबा)/i.test(t))return null;
+  const m=t.match(/(\d{1,3}|[a-z]+|[\u0900-\u097F]+)\s*(?:baar|bar|times|बार|दफा)(?=\s|$|[.!?।,])/i);if(!m)return null;
+  const times=/^\d+$/.test(m[1])?+m[1]:NUMW[m[1].toLowerCase()];if(!times)return null;
+  const drop=new Set(('tap tep click press karo kar do daba dabao dabaye on par pe per this is us it isko ise iss yah ye yeh wahan yahan lagatar lagataar continuously me mein ko button baar '
+   +'टैप टेप क्लिक करो कर दो दबाओ दबा दबाएं पर पे इस उस इसे इसको यह ये वहां यहां लगातार में को बटन').split(/\s+/));
+  const rest=clean(t.replace(m[0],' ')).replace(/[,.!?।]/g,' ').split(/\s+/).filter(w=>w&&!drop.has(w.toLowerCase()));
+  const label=rest.join(' '),center=/^(beech|bich|center|centre|middle|screen|बीच|सेंटर|स्क्रीन)(\s+(screen|स्क्रीन))?$/i.test(label);
+  return{times,label:center?'':label,center};}
 
 /* ---- command -> structured action (rule based, deterministic, testable) ---- */
 function parse(text){
@@ -153,7 +190,7 @@ function parse(text){
 const N=window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform();
 
 const P=N&&Capacitor.Plugins&&Capacitor.Plugins.MagicPhone;
-window.__rxPhone={spell,route,exec,reminder,unname,HUSH,parse,plan,translit,nameVariants,native:!!P,engine:'magicphone'};
+window.__rxPhone={appIn,openTarget,matchApp,tapSpec,spell,route,exec,reminder,unname,HUSH,parse,plan,translit,nameVariants,native:!!P,engine:'magicphone'};
 if(!P)return;
 
 const SUPA='https://cstjossqfapqituscmcz.supabase.co';
@@ -168,7 +205,10 @@ const ERR={provider_required:'AI model not connected yet. Sign in, then try agai
 const errText=c=>ERR[c]||(/invalid/.test(String(c))?'Free AI model ye kaam samajh nahi paya. Chhota, seedha command bolein.':'Engine error: '+c);
 let ov,logEl,histEl,permEl,inp,conf,st={},last={},busyTask=false,gen=0,shownApproval='',modelChecked=false,pausedBtn,statEl,rec=null;
 
-let outcome='';
+let appList=[];
+async function loadApps(){if(!P.apps)return appList;try{appList=(await P.apps()).apps||appList;}catch(e){}return appList;}
+let outcome='',waiting=false,lastApp='',lastAt=0;
+const used=a=>{lastApp=a;lastAt=Date.now();},recent=()=>lastApp&&Date.now()-lastAt<3e5?lastApp:'';
 function log(msg,cls){if(cls)outcome=msg;if(!logEl)return;const d=document.createElement('div');d.className='l '+(cls||'');d.textContent=msg;logEl.appendChild(d);while(logEl.children.length>60)logEl.firstChild.remove();logEl.scrollTop=logEl.scrollHeight;}
 function say(t){try{const V=window.__rxVoice;if(V&&V.speakAny)V.speakAny(t);}catch(e){}}
 const tasks=()=>{try{return JSON.parse(LS('tosPhoneTasks')||'[]');}catch(e){return[];}};
@@ -275,7 +315,7 @@ function report(label,o){const ok=o.state==='COMPLETED';
 const RULES=' Work only in the named app. Never send, pay, buy, delete, post, transfer money or place a trade unless the task text explicitly says to. If something is ambiguous or a screen looks unexpected, stop and ask. At the end, state exactly what you saw on screen.';
 const LABEL2={whatsapp:'WhatsApp',telegram:'Telegram',instagram:'Instagram',chrome:'Chrome',gmail:'Gmail',maps:'Google Maps',youtube:'YouTube',dialer:'the Phone app',settings:'Android Settings'};
 
-const AGENT_RULES=' Do not ask the user about things you can decide yourself. Complete the WHOLE goal: opening an app or a page is never completion. After each action check the new screen; if it did not work, try one other safe way. Reading, scrolling, searching and opening links need no confirmation. Never send, pay, buy, delete, post, transfer money or trade unless the goal explicitly asks. Never enter passwords or OTPs. Do not invent anything. Finish only when the asked result is visible, then answer in the language of the goal: what you did, what you found (name the websites you actually read), and anything left undone.';
+const AGENT_RULES=' Do not ask the user about things you can decide yourself. Complete the WHOLE goal: opening an app or a page is never completion. After each action check the new screen; if it did not work, try one other safe way. Reading, scrolling, searching and opening links need no confirmation. Never send, pay, buy, delete, post, transfer money or trade unless the goal explicitly asks. For an order: search, pick, add to cart and open checkout on your own, then ASK the user, telling the item, quantity, total amount and address, and press the final Place order or Pay button only after the user says yes. If several items match, ASK which one. Never enter passwords or OTPs. Do not invent anything. Finish only when the asked result is visible, then answer in the language of the goal: what you did, what you found (name the websites you actually read), and anything left undone.';
 const SENSITIVE=/(send|bhej|भेज|message|मैसेज|\bpay\b|buy|kharid|delete|remove|hata|\bpost\b|transfer|order|trade|\bcall\b|submit|download|डाउनलोड|fill|bharo)/i;
 const RETRYABLE=/invalid|inference|stream|network|not_started/i;
 const BROWSE=/(google|गूगल|browser|ब्राउज़र|web\s?site|वेबसाइट|https?:\/\/|\b[a-z0-9-]+\.(?:com|org|net|io|ai|in)\b)/i;
@@ -284,14 +324,19 @@ const ASKS=/(open|kholo|khol|खोल|search|सर्च|research|रिसर
 /* Agent loop: the engine observes the screen, GPT-6 Luna picks the next action, the engine runs it, repeat. */
 async function runAgent(goal,r){
   log('⏳ Running: '+goal);
+  /* find the named app on the phone and open it first, then work inside it */
+  let inApp='';
+  if(!r.url&&P.openApp){const a=appIn(await loadApps(),goal);if(a){try{if((await P.openApp({pkg:a.pkg})).ok){inApp=' The app "'+a.label+'" (package '+a.pkg+') has just been opened; do the goal inside it, using its search if needed.';used(a.label);log(a.label+' khol diya, ab kaam kar rahi hoon…');}}catch(e){}}}
   if(r.url){window.location.href=r.url;await new Promise(z=>setTimeout(z,2500));}
-  const task=(r.news?'Read the top 5 headlines on this news results page and tell each one in a short sentence with its source. ':'')+'Goal from the user: "'+goal+'".'+(r.url?' The browser was just asked to open '+r.url+(r.query?' (Google results for "'+r.query+'"). Read the results, open the most relevant pages, and summarise with their names.':'. Wait for the page, read it and do what the goal asks.'):'')+AGENT_RULES;
+  const task=(r.news?'Read the top 5 headlines on this news results page and tell each one in a short sentence with its source. ':'')+'Goal from the user: "'+goal+'".'+(r.url?' The browser was just asked to open '+r.url+(r.query?' (Google results for "'+r.query+'"). Read the results, open the most relevant pages, and summarise with their names.':'. Wait for the page, read it and do what the goal asks.'):'')+inApp+AGENT_RULES;
   const g=gen;let o=await runEngine(task,goal);
   const bad=x=>x.state!=='STOPPED'&&(x.state!=='COMPLETED'||!x.msg);
   if(bad(o)&&g===gen&&!SENSITIVE.test(goal)&&RETRYABLE.test(o.error||'')){log('Pehli koshish fail hui ('+o.error+'). Ek baar aur…','warn');
     o=await runEngine(task+' An earlier attempt failed part way; check the current screen first.',goal);}
   if(g!==gen)return false;
-  try{await P.front();}catch(e){}
+  /* Stay inside the app the user asked for; come forward only for a question or a research answer. */
+  if(o.state==='WAITING_USER'||r.news||r.url){try{await P.front();}catch(e){}}
+  waiting=o.state==='WAITING_USER';
   if(o.state==='WAITING_USER'){const q=o.msg||'Agent ko aapka jawab chahiye.';log('❓ '+q,'warn');addTask(goal,'needs your answer');renderHist();return false;}
   if(o.state==='STOPPED'){log('Stopped: '+goal,'warn');addTask(goal,'stopped');renderHist();return false;}
   if(!bad(o)){log('✅ '+o.msg,'ok');addTask(goal,'completed (engine report)');renderHist();return true;}
@@ -365,23 +410,45 @@ async function doStep(a,original){
   const hint=/[\u0900-\u097F]/.test(original)?' (Devanagari transliterated: "'+original.split(/\s+/).map(translit).join(' ')+'")':'';
   return report(original,await runEngine('The user said (Hindi/Hinglish/English): "'+original+'"'+hint+'. Do this on the phone.'+RULES,original));}
 
+const TAPWHY={not_found:'Screen par wo button nahi mila.',risky:'Pay, order, send ya delete wale button par lagataar tap nahi karungi.',protected:'Is screen par tap nahi kar sakti. Jis app me tap karna hai wo khol lein.',app_changed:'App badal gayi, isliye ruk gayi.',stopped:'Rok diya.',device_locked:'Phone lock hai.',busy:'Pehle wale tap abhi chal rahe hain.',bad_input:'Ek se pachaas baar tak bol sakte hain.',accessibility_missing:ERR.accessibility_missing};
+async function repeatTap(s){
+  if(!P.tapRepeat)return'Iske liye nayi APK (1.6.0) install karni hogi.';
+  if(!s.label&&!s.center)return'Kis par tap karun? Button ka naam boliye, jaise "Like par 10 baar tap karo", ya bolein "beech me 10 baar tap karo".';
+  const r=await P.tapRepeat({label:s.label,center:s.center,times:s.times});
+  return r.ok?r.count+' baar tap kar diya.':(TAPWHY[r.code]||'Tap nahi ho paya.')+(r.count?' ('+r.count+' baar hua.)':'');}
+/* Instant open without the AI. Returns '' when the app is not found, so the agent loop can try. */
+async function quickOpen(name){if(!P.apps||!P.openApp)return'';
+  try{const a=matchApp(await loadApps(),name);if(!a)return'';const r=await P.openApp({pkg:a.pkg});if(!r.ok)return'';used(a.label);return a.label+' khol diya.';}catch(e){return'';}}
+function quick(t,msg,ok){log(msg,ok?'ok':'warn');addTask(t,ok?'done':'not done');renderHist();tell(msg);return msg;}
+
 async function exec(text){
-  const t=unname(text).trim();if(!t)return;
+  let t=unname(text).trim();if(!t)return;
   const rm=reminder(t);
   if(rm){showPanel();log('› '+t);try{await P.front();}catch(e){}
     let ok=false;try{ok=(await P.remind(rm)).ok;}catch(e){}
     const when=new Date(rm.at).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
     log(!ok?'Reminder set nahi hua (latest APK aur clock/calendar app chahiye).':rm.alarm?'Alarm set kiya: '+when:'Calendar khola hai ('+when+'), Save aap dabaiye.',ok?'ok':'err');
     if(ok){addTask('Reminder '+when,rm.alarm?'alarm set':'calendar opened');renderHist();}tell(outcome);return outcome;}
+  const tap=tapSpec(t),name=openTarget(t);
+  if(tap||name){log('› '+t);
+    if(waiting||busyTask){stopAll();}
+    if(tap){let m='';try{m=await repeatTap(tap);}catch(e){m='Tap nahi ho paya.';}return quick(t,m,/kar diya/.test(m));}
+    const m=await quickOpen(name);if(m)return quick(t,m,true);}
+  const reply=waiting&&ANSWER.test(t);waiting=false;
+  if(!reply&&recent()&&FOLLOW.test(t)&&!APPWORD.test(t))t=recent()+' app me: '+t;
+  const m=t.match(APPWORD);if(m)used(m[0]);
   const old=busyTask,g=++gen;busyTask=true;outcome='';showPanel();log('› '+t);
   if(old){log('Pichla kaam rok kar naya shuru kar rahi hoon.');if(conf&&conf._abort)conf._abort();}
-  if(old||(last&&last.state==='WAITING_USER')){try{await P.stop();}catch(e){}
+  if(!reply&&(old||(last&&last.state==='WAITING_USER'))){try{await P.stop();}catch(e){}
     for(let i=0;i<10;i++){await new Promise(z=>setTimeout(z,300));await refresh();if(!last.busy)break;}if(g!==gen)return;}
   try{const s=await refresh();
     if(!s.accessibility){log(errText('accessibility_missing'),'err');await renderPerms();return;}
     if(!s.allowAllApps&&!(s.allowedApps||[]).length){const go=await confirmBox('Allow Ruoxi to control apps?',[['Apps','WhatsApp, Telegram, Instagram, Chrome, Gmail, Maps, YouTube, Phone, Contacts, Settings'],['Safety','Sending, calls and sensitive screens still need your approval. You can press Stop any time.']],'Allow');
       if(!go){log('App control not allowed.','warn');return;}await P.setApps({packages:Object.values(PKG),allowed:true});}
-    const r=route(t);
+    /* a yes / a choice continues the waiting task instead of starting a new one */
+    const r=reply?{mode:'agent'}:route(t);
+    if(reply){const o=await runEngine(t,t);if(g!==gen)return;waiting=o.state==='WAITING_USER';if(waiting)try{await P.front();}catch(e){}
+      log((waiting?'❓ ':o.state==='COMPLETED'?'✅ ':'❌ ')+(o.msg||errText(o.error||o.state)),waiting?'warn':o.state==='COMPLETED'?'ok':'err');return;}
     if(r.mode==='agent'){await runAgent(t,r);return;}
     const list=r.steps;
     for(const a of list){if(g!==gen)break;const ok=await doStep(a.action==='unknown'||a.action==='free'?{app:'',action:'free',target:a.target||t,params:{}}:a,a.target&&a.action==='unknown'?a.target:t);if(!ok){if(list.length>1)log('Remaining steps skipped.','warn');break;}}
@@ -389,14 +456,18 @@ async function exec(text){
   finally{if(g===gen){busyTask=false;st.task='';render();tell(outcome);}return g===gen?outcome:'';}}
 /* Put the real result into the Ruoxi chat, after her first short reply. */
 function tell(msg){if(!msg)return;setTimeout(()=>{try{window.__rxAPI&&window.__rxAPI.tell&&window.__rxAPI.tell(msg);}catch(e){}},1500);}
-function stopAll(){gen++;busyTask=false;try{P.stop();}catch(e){}if(conf&&conf._abort)conf._abort();log('Stopped. Nothing is running.','warn');st.task='';render();}
+function stopAll(){waiting=false;gen++;busyTask=false;try{P.stop();}catch(e){}if(conf&&conf._abort)conf._abort();log('Stopped. Nothing is running.','warn');st.task='';render();}
 function showPanel(){try{const A=window.__rxAPI;if(A&&A.open&&!(A.isOpen&&A.isOpen()))A.open(true);}catch(e){}if(ov)ov.hidden=false;renderPerms();renderHist();}
 async function renderHist(){if(!histEl)return;let eng=[];try{const r=await P.history();eng=(r&&r.items)||[];}catch(e){}
   const h=tasks();histEl.innerHTML='<h4 class="h2">TASKS</h4>'+(h.length?h.slice(0,8).map(x=>`<div class="hh">${esc(x.text)}<span>${esc(x.status)} · ${new Date(x.ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span></div>`).join(''):'<div class="hh">No tasks yet.</div>')
    +'<h4 class="h2">ENGINE ACTION LOG</h4>'+(eng.length?eng.slice(-8).reverse().map(x=>`<div class="hh">${esc(x.op)} · ${esc(x.app)||'—'}<span>${esc(x.status)}</span></div>`).join(''):'<div class="hh">Empty.</div>');}
 
 /* ---------- route Ruoxi chat / voice commands to the engine (Android app only) ---------- */
-const isPhone=t=>PHONEISH.test(t)||(BROWSE.test(t)&&ASKS.test(t))||!!reminder(t);
+const APPWORD=/(zomato|ज़?ोमैटो|जोमेटो|swiggy|स्विगी|blinkit|ब्लिंकिट|zepto|ज़ेप्टो|जेप्टो|amazon|अमेज़?न|flipkart|फ्लिपकार्ट|meesho|मीशो)/i;
+const ORDERISH=/(order|ऑर्डर|आर्डर|\bcart\b|कार्ट)/i,TRADEISH=/(trade|trading|position|chart|market|lot\b|stop\s?loss|buy order|sell)/i;
+const FOLLOW=/(search|sarch|सर्च|order|ऑर्डर|आर्डर|cart|कार्ट|add\s|tap|टैप|click|क्लिक|scroll|स्क्रॉल|select|चुनो)/i;
+const ANSWER=/^\s*(haan?|ha|yes|ok|okay|confirm|theek|thik|sahi|kar\s?do|order\s?kar\s?do|nahi|nhi|no|mat|cancel|pehla|pahla|doosra|dusra|teesra|first|second|third|\d+|हां|हाँ|जी|ठीक|सही|कर दो|नहीं|मत|पहला|दूसरा|तीसरा)(?=\s|[.!?।,]|$)/i;
+const isPhone=t=>(!TRADEISH.test(t)&&!!appIn(appList,t))||!!tapSpec(t)||!!openTarget(t)||APPWORD.test(t)||(ORDERISH.test(t)&&!TRADEISH.test(t))||(!!recent()&&FOLLOW.test(t)&&!TRADEISH.test(t))||(waiting&&ANSWER.test(t))||PHONEISH.test(t)||(BROWSE.test(t)&&ASKS.test(t))||!!reminder(t);
 const PHONEISH=/(whats\s?app|व्हाट्सएप|वॉट्सऐप|telegram|टेलीग्राम|instagram|इंस्टाग्राम|chrome|क्रोम|gmail|dialer|youtube|यूट्यूब)|(को|ko)\s+(message|मैसेज|msg|संदेश|call|कॉल)|^(call|dial)\s|स्क्रीन.*(समझा|बता)|screen.*(samjha|bata|padh)|^(scroll|go back)\b/i;
 (function hook(){const S=window.__rxSite;if(!S||!S.run||S.__phoneHooked)return;const orig=S.run;S.__phoneHooked=true;
   S.run=async function(text,opts){try{const t=spell(unname(text));
@@ -408,7 +479,7 @@ const PHONEISH=/(whats\s?app|व्हाट्सएप|वॉट्सऐप|t
     try{const t=spell(unname(text));if(!(R&&R.handled)&&openAny(t)&&ov&&logEl&&conf){if(opts&&opts.before){try{await opts.before();}catch(e){}}return job(t);}}catch(e){}
     return R;};})();
 const NOMORE=/^\s*(nahi|nahin|nhi|no|nope|kuch nahi|kuch nhi|no thanks|नहीं|कुछ नहीं)\s*[.!।]*\s*$/i;
-const openAny=t=>t.split(/\s+/).length<=5&&/(^|\s)(open|kholo|khol do|chalu karo|खोलो|खोल दो)(?=\s|[.!।]|$)/i.test(t)&&!/(trade|position|chart|market|news|setting of|account)/i.test(t);
+const openAny=t=>t.split(/\s+/).length<=7&&OPENV.test(t)&&!/(trade|position|chart|market|news|setting of|account)/i.test(t);
 let asked=false;
 /* A voice caller sets R.claimed and speaks R.done itself; otherwise the result is spoken here. */
 function job(t){const R={handled:true,say:'Kar rahi hoon…',claimed:false};
@@ -459,6 +530,6 @@ function mount(){const panel=document.getElementById('rxp');if(!panel||panel.que
   const b=document.createElement('button');b.type='button';b.className='rxmic';b.id='rxPhoneBtn';b.title='AI Phone Control';b.setAttribute('aria-label','AI Phone Control');b.textContent='📱';
   b.onclick=()=>showPanel();
   const h=panel.querySelector('.rxh'),f=panel.querySelector('#rxFull');if(h&&f)h.insertBefore(b,f);else if(h)h.appendChild(b);
-  log('Engine: MagicPhone (real accessibility engine). Say or type a command. Messages are only sent after you press Send.');refresh().then(firstRun);autoConnect();}
+  log('Engine: MagicPhone (real accessibility engine). Say or type a command. Messages are only sent after you press Send.');refresh().then(firstRun);autoConnect();loadApps();document.addEventListener&&document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadApps();});}
 const t=setInterval(()=>{if(document.getElementById('rxp')){clearInterval(t);mount();}},400);setTimeout(()=>clearInterval(t),30000);
 })();
