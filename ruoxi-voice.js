@@ -113,6 +113,7 @@ function startRec(){if(!SR||state==='off'||(muted&&mode==='listen'))return;const
     if(state==='listening'&&!muted)setTimeout(()=>{if(state==='listening'&&mode==='listen'&&!rec)startRec();},120);};
   try{r.start();}catch(e){setTimeout(()=>{if(rec===r)rec=null;},0);}}
 function listen(){if(state==='off')return;mode='listen';spoken='';acc=cur='';setState('listening');show('');if(muted)return;if(!SR){show('Voice input needs Chrome or Edge. You can still type.');return;}setTimeout(startRec,150);}
+const ASKMORE='Aur koi kaam hai?';let job=0;
 async function handle(text){stopRec();setState('thinking');show('“'+text+'”');
   const A=window.__rxAPI;let out=null,bar=false;
   if(!A){fatal('Ruoxi is not ready yet.');return;}
@@ -120,7 +121,11 @@ async function handle(text){stopRec();setState('thinking');show('“'+text+'”'
   if(A.fix)text=A.fix(text)||text;
   const before=panel.querySelectorAll('.rxbar').length;
   if(window.__rxSite&&!(A.pending&&A.pending())){let R=null;try{R=await window.__rxSite.run(text,{before:async()=>{minimize();await new Promise(r=>setTimeout(r,350));}});}catch(e){R=null;}
-    if(R&&R.handled){if(state==='off')return;try{A.note&&await A.note(text,R.say);}catch(e){}
+    if(R&&R.handled){if(state==='off')return;
+      if(R.done){R.claimed=true;const n=++job;
+        /* keep listening while the task runs, so a new command can replace it */
+        R.done.then(m=>{if(!m||n!==job||state==='off')return;stopRec();say(sentences(plain(m)).slice(0,10).concat(ASKMORE),listen);});}
+      try{A.note&&await A.note(text,R.say);}catch(e){}
       {const lg=/^\u200b\u200b/.test(String(R.say));say(sentences(plain(String(R.say).replace(/\u200b/g,''))).slice(0,lg?16:6),listen);}return;}}
   try{out=await A.ask(text);}catch(e){out=null;}
   if(state==='off')return;

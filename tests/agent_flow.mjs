@@ -18,7 +18,7 @@ const P={addListener:(n,f)=>{if(n==='state')listener=f;},front:async()=>({}),
   run:async({task})=>{runs.push(task);const o=script.shift()||{state:'COMPLETED',msg:'Opened the API docs on openrouter.ai.'};
     setTimeout(()=>listener({busy:true,state:'ACTING',messages:[]}),50);
     setTimeout(()=>listener({busy:false,state:o.state,error:o.error,messages:o.msg?[{role:'assistant',text:o.msg}]:[]}),900);return{ok:true};}};
-const told=[];const window={__rxAPI:{tell:(t)=>told.push(t),open(){},isOpen:()=>true},Capacitor:{isNativePlatform:()=>true,Plugins:{MagicPhone:P}},location:{set href(v){opened.push(v);},get href(){return'https://x/';}},
+const told=[];const site={run:async()=>({handled:false})};const window={__rxSite:site,__rxAPI:{tell:(t)=>told.push(t),open(){},isOpen:()=>true},Capacitor:{isNativePlatform:()=>true,Plugins:{MagicPhone:P}},location:{set href(v){opened.push(v);},get href(){return'https://x/';}},
   __cloud:{sb:()=>({auth:{getSession:async()=>({data:{session:{access_token:'t'}}})}})},__rxVoice:{speakAny:(t)=>said.push(t)}};
 const ls={getItem:(k)=>store[k]??null,setItem:(k,v)=>{store[k]=String(v);}};
 new Function('window','localStorage','document','Capacitor',src)(window,ls,document,window.Capacitor);
@@ -32,7 +32,7 @@ for(const t of ['WhatsApp kholo','Chrome kholo','YouTube kholo aur phir lofi sea
 for(const t of ['Zarvic, search Google for the latest AI models','Open Chrome and search for OpenRouter API documentation','Open Chrome and search for today\'s XAUUSD news, then explain the important findings','open openrouter.ai and summarize it','WhatsApp kholo aur Rahul ke last message ka summary batao'])assert.equal(mode(t),'agent',t);
 
 reset();await exec('Zarvic, open Chrome and search for OpenRouter API documentation');
-assert.match(opened[0],/google\.com\/search\?q=.*OpenRouter/i);assert.equal(runs.length,1);assert.match(runs[0],/never completion/);assert.ok(said.some(s=>s.includes('openrouter.ai')));
+assert.match(opened[0],/google\.com\/search\?q=.*OpenRouter/i);assert.equal(runs.length,1);assert.match(runs[0],/never completion/);
 
 reset();await exec('Open Chrome and search for XAUUSD news, then explain the important findings');
 assert.equal(runs.length,1);assert.match(runs[0],/explain the important findings/);
@@ -72,4 +72,17 @@ assert.equal(stops,1);assert.deepEqual(sent,[{app:'com.whatsapp',number:'9198111
 reset();stops=0;P.run=async({task})=>{runs.push(task);setTimeout(()=>listener({busy:true,state:'ACTING',messages:[]}),50);return{ok:true};};
 const first=exec('open openrouter.ai and summarize it');await new Promise(z=>setTimeout(z,3500));
 await exec(cmd);await first;assert.equal(stops,1);assert.equal(sent.length,1);
+/* news read aloud, any app by name, result handed to the voice layer */
+const n=route('crome par gold ki new sarch karke padh ke sunao');assert.equal(n.mode,'agent');assert.ok(n.news);assert.match(n.url,/search\?q=gold.*news&tbm=nws$/);
+P.run=async({task})=>{runs.push(task);setTimeout(()=>listener({busy:true,state:'ACTING',messages:[]}),50);
+  setTimeout(()=>listener({busy:false,state:'COMPLETED',messages:[{role:'assistant',text:'Gold headlines: one, two.'}]}),600);return{ok:true};};
+await new Promise(z=>setTimeout(z,100));
+/* a voice caller gets the final result once and speaks it itself */
+reset();let R=await site.run('Zarvic, crome par gold ki new sarch karke padh ke sunao');assert.ok(R.handled);R.claimed=true;assert.match(await R.done,/Gold headlines/);assert.equal(said.length,0);
+/* a typed caller is spoken to once */
+reset();R=await site.run('open openrouter.ai and summarize it');await R.done;assert.equal(said.length,1);
+assert.equal((await site.run('nahi')).say.startsWith('Theek hai'),true);
+/* any installed app by name goes to the phone; site commands stay with the site */
+reset();R=await site.run('Spotify kholo');assert.ok(R.handled);R.claimed=true;await R.done;assert.equal(runs.length,1);
+assert.equal((await site.run('open my trades')).handled,false);
 console.log('AGENT FLOW ALL PASSED');process.exit(0);

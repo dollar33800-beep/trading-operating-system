@@ -17,7 +17,7 @@ const mk=(app,action,target,params,risk,confirm)=>({app,action,target:target||''
 const STOP=new Set(('mera meri mere main mujhe mujhko apna apne please plz zara jara ab abhi phir fir aur and then the a an to ko par pe pr on in me mein se ke ka ki '
  +'open kholo khol karo kar do dena bhejo bhej likho send message msg text whatsapp whats app kholdo chalu '
  +'मेरा मेरी मेरे मुझे अब अभी फिर और को पर में से के का की खोलो खोल करो कर दो भेजो लिखो मैसेज संदेश व्हाट्सएप वॉट्सऐप').split(/\s+/));
-const SEARCHW=/(search|सर्च|खोजो|खोज|dhundo|dhoondo|khojo)/i;
+const SEARCHW=/(search|sarch|serch|सर्च|खोजो|खोज|dhundo|dhoondo|khojo)/i;
 const OPENW=/\b(open|launch|start|kholo|khol\s?do|khol|chalu)\b|खोलो|खोल|चालू/i;
 function cleanName(raw){const toks=clean(raw).split(/\s+/).map(x=>x.replace(/[,.;:!?]/g,'')).filter(x=>x&&!STOP.has(x.toLowerCase()));return toks.slice(-2).join(' ');}
 const DEV={'अ':'a','आ':'a','इ':'i','ई':'i','उ':'u','ऊ':'u','ए':'e','ऐ':'ai','ओ':'o','औ':'au','ऋ':'ri','ा':'a','ि':'i','ी':'i','ु':'u','ू':'u','े':'e','ै':'ai','ो':'o','ौ':'au','ं':'n','ँ':'n','ः':'h','्':'',
@@ -82,7 +82,8 @@ function reminder(text,now){const t=unname(text);if(!/(remind|reminder|alarm|yaa
 
 /* split a spoken request into ordered steps ("X aur phir Y") */
 function split(t){return String(t).split(/\s*(?:,?\s*(?:and then|aur phir|और फिर|phir|फिर|then|uske baad|उसके बाद)\s+)/i).map(clean).filter(Boolean);}
-function plan(text){const parts=split(unname(text));const out=[];
+const spell=t=>String(t||'').replace(/\bcrome\b/gi,'chrome').replace(/\b(sarch|serch)\b/gi,'search');
+function plan(text){const parts=split(spell(unname(text)));const out=[];
   for(const p of parts){const a=parse(p);if(a)out.push(a);else if(parts.length>1){/* unknown step: keep the plan honest */ out.push(mk('unknown','unknown',p,{},'low',false));}}
   /* "Chrome kholo aur phir X search karo" is one search in Chrome */
   for(let i=out.length-2;i>=0;i--){const x=out[i],y=out[i+1];
@@ -98,7 +99,11 @@ const FILLER=/(^|\s)(the|app|ko|karo|kar|do|please|plz|zara|mera|meri|my|phone|m
 const DIRECT=new Set(['send_message','draft_message','search_contact','call','read_screen','scroll','back','tap','cancel']);
 function bareOpen(text,app){return !clean(unname(text).replace(APPS[app],' ').replace(new RegExp(OPENW.source,'gi'),' ').replace(FILLER,' ').replace(/[,.!?।]/g,' '));}
 function route(text){
-  const t=unname(text),steps=plan(t),known=steps.length&&steps.every(x=>x.action!=='unknown');
+  const t=spell(unname(text)),news=/(news|\bnew\b|khabar|खबर|न्यूज|समाचार)/i.test(t)&&/(padh|पढ़|suna|सुना|batao|bata\s?do|बताओ|read|tell)/i.test(t)&&/(chrome|क्रोम|google|गूगल|search|सर्च)/i.test(t);
+  if(news){const q=clean(t.replace(APPS.chrome,' ').replace(/\bgoogle\b|गूगल/gi,' ').replace(/(^|\s)(search|सर्च|karke|karo|kar|do|par|pe|ki|ka|की|का|पर|करके|करो|padh\w*|पढ़\S*|suna\w*|सुना\S*|batao|bata|बताओ|ke|के|aur|और|and|read|tell|me|mujhe|मुझे|ye|yeh|ये|new|it|out|loud)(?=\s|$|[,.])/gi,' ').replace(/[,.!?।]/g,' ').replace(/\s+/g,' ').replace(/^(news|khabar)$/i,'today'))||'today';
+    const topic=/(news|khabar|खबर|न्यूज|समाचार)/i.test(q)?q:q+' news';
+    return{mode:'agent',url:FIND.chrome+encodeURIComponent(topic)+'&tbm=nws',query:topic,news:true};}
+  const steps=plan(t),known=steps.length&&steps.every(x=>x.action!=='unknown');
   if(steps.length===1&&known){const a=steps[0];
     if(DIRECT.has(a.action))return{mode:'steps',steps};
     if(a.action==='open_app'&&bareOpen(t,a.app))return{mode:'steps',steps};
@@ -148,7 +153,7 @@ function parse(text){
 const N=window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform();
 
 const P=N&&Capacitor.Plugins&&Capacitor.Plugins.MagicPhone;
-window.__rxPhone={route,exec,reminder,unname,HUSH,parse,plan,translit,nameVariants,native:!!P,engine:'magicphone'};
+window.__rxPhone={spell,route,exec,reminder,unname,HUSH,parse,plan,translit,nameVariants,native:!!P,engine:'magicphone'};
 if(!P)return;
 
 const SUPA='https://cstjossqfapqituscmcz.supabase.co';
@@ -280,18 +285,18 @@ const ASKS=/(open|kholo|khol|खोल|search|सर्च|research|रिसर
 async function runAgent(goal,r){
   log('⏳ Running: '+goal);
   if(r.url){window.location.href=r.url;await new Promise(z=>setTimeout(z,2500));}
-  const task='Goal from the user: "'+goal+'".'+(r.url?' The browser was just asked to open '+r.url+(r.query?' (Google results for "'+r.query+'"). Read the results, open the most relevant pages, and summarise with their names.':'. Wait for the page, read it and do what the goal asks.'):'')+AGENT_RULES;
+  const task=(r.news?'Read the top 5 headlines on this news results page and tell each one in a short sentence with its source. ':'')+'Goal from the user: "'+goal+'".'+(r.url?' The browser was just asked to open '+r.url+(r.query?' (Google results for "'+r.query+'"). Read the results, open the most relevant pages, and summarise with their names.':'. Wait for the page, read it and do what the goal asks.'):'')+AGENT_RULES;
   const g=gen;let o=await runEngine(task,goal);
   const bad=x=>x.state!=='STOPPED'&&(x.state!=='COMPLETED'||!x.msg);
   if(bad(o)&&g===gen&&!SENSITIVE.test(goal)&&RETRYABLE.test(o.error||'')){log('Pehli koshish fail hui ('+o.error+'). Ek baar aur…','warn');
     o=await runEngine(task+' An earlier attempt failed part way; check the current screen first.',goal);}
   if(g!==gen)return false;
   try{await P.front();}catch(e){}
-  if(o.state==='WAITING_USER'){const q=o.msg||'Agent ko aapka jawab chahiye.';log('❓ '+q,'warn');say(q.slice(0,600));addTask(goal,'needs your answer');renderHist();return false;}
+  if(o.state==='WAITING_USER'){const q=o.msg||'Agent ko aapka jawab chahiye.';log('❓ '+q,'warn');addTask(goal,'needs your answer');renderHist();return false;}
   if(o.state==='STOPPED'){log('Stopped: '+goal,'warn');addTask(goal,'stopped');renderHist();return false;}
-  if(!bad(o)){log('✅ '+o.msg,'ok');say(o.msg.slice(0,900));addTask(goal,'completed (engine report)');renderHist();return true;}
+  if(!bad(o)){log('✅ '+o.msg,'ok');addTask(goal,'completed (engine report)');renderHist();return true;}
   const why=o.error?errText(o.error):'koi result nahi mila ('+(o.state||'unknown')+')';
-  log('❌ Poora nahi hua: '+why+(o.msg?' — '+o.msg:''),'err');say('Kaam poora nahi hua. '+(o.msg||why).slice(0,300));addTask(goal,'failed: '+(o.error||o.state));renderHist();return false;}
+  log('❌ Poora nahi hua: '+why+(o.msg?' — '+o.msg:''),'err');addTask(goal,'failed: '+(o.error||o.state));renderHist();return false;}
 
 /* match the START of a word in the contact name, never letters in the middle ("or" must not match "Doctor") */
 function nameHit(contact,q){const want=translit(q).toLowerCase().split(/\s+/);const have=String(contact).toLowerCase().split(/[\s._()-]+/).map(translit);
@@ -326,9 +331,9 @@ async function autoSend(c,msg){let apps;try{apps=(await P.whatsappApps()).apps||
   let d=String(c.number||'').replace(/\D/g,'').replace(/^0+/,'');if(d.length===10)d='91'+d;
   const r=await P.sendWhatsApp({app,number:d,message:msg});
   const who=c.name;
-  if(r.ok){log('Ho gaya. '+who+' ko message bhej diya.','ok');say('Ho gaya, '+who+' ko message bhej diya.');addTask('WhatsApp: '+who,'sent');renderHist();return true;}
+  if(r.ok){log('Ho gaya, '+who+' ko message bhej diya.','ok');addTask('WhatsApp: '+who,'sent');renderHist();return true;}
   const why={unverified:'Send dabaya, par pakka nahi ki gaya. WhatsApp me dekh lein.',device_locked:'Phone lock hai, message nahi bheja.',accessibility_missing:ERR.accessibility_missing}[r.code]||'Message nahi bheja gaya: chat ya Send button nahi mila.';
-  log(why,'err');say(why);addTask('WhatsApp: '+who,r.code);renderHist();return false;}
+  log(why,'err');addTask('WhatsApp: '+who,r.code);renderHist();return false;}
 async function doStep(a,original){
   const app=LABEL2[a.app]||a.app;
   if(a.action==='cancel'){stopAll();return true;}
@@ -367,7 +372,7 @@ async function exec(text){
     let ok=false;try{ok=(await P.remind(rm)).ok;}catch(e){}
     const when=new Date(rm.at).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
     log(!ok?'Reminder set nahi hua (latest APK aur clock/calendar app chahiye).':rm.alarm?'Alarm set kiya: '+when:'Calendar khola hai ('+when+'), Save aap dabaiye.',ok?'ok':'err');
-    if(ok){addTask('Reminder '+when,rm.alarm?'alarm set':'calendar opened');renderHist();}return;}
+    if(ok){addTask('Reminder '+when,rm.alarm?'alarm set':'calendar opened');renderHist();}tell(outcome);return outcome;}
   const old=busyTask,g=++gen;busyTask=true;outcome='';showPanel();log('› '+t);
   if(old){log('Pichla kaam rok kar naya shuru kar rahi hoon.');if(conf&&conf._abort)conf._abort();}
   if(old||(last&&last.state==='WAITING_USER')){try{await P.stop();}catch(e){}
@@ -381,7 +386,7 @@ async function exec(text){
     const list=r.steps;
     for(const a of list){if(g!==gen)break;const ok=await doStep(a.action==='unknown'||a.action==='free'?{app:'',action:'free',target:a.target||t,params:{}}:a,a.target&&a.action==='unknown'?a.target:t);if(!ok){if(list.length>1)log('Remaining steps skipped.','warn');break;}}
   }catch(e){if(e&&e.message!=='provider'&&!e.code)log('Failed: '+(e.message||e),'err');}
-  finally{if(g===gen){busyTask=false;st.task='';render();tell(outcome);}}}
+  finally{if(g===gen){busyTask=false;st.task='';render();tell(outcome);}return g===gen?outcome:'';}}
 /* Put the real result into the Ruoxi chat, after her first short reply. */
 function tell(msg){if(!msg)return;setTimeout(()=>{try{window.__rxAPI&&window.__rxAPI.tell&&window.__rxAPI.tell(msg);}catch(e){}},1500);}
 function stopAll(){gen++;busyTask=false;try{P.stop();}catch(e){}if(conf&&conf._abort)conf._abort();log('Stopped. Nothing is running.','warn');st.task='';render();}
@@ -394,11 +399,20 @@ async function renderHist(){if(!histEl)return;let eng=[];try{const r=await P.his
 const isPhone=t=>PHONEISH.test(t)||(BROWSE.test(t)&&ASKS.test(t))||!!reminder(t);
 const PHONEISH=/(whats\s?app|व्हाट्सएप|वॉट्सऐप|telegram|टेलीग्राम|instagram|इंस्टाग्राम|chrome|क्रोम|gmail|dialer|youtube|यूट्यूब)|(को|ko)\s+(message|मैसेज|msg|संदेश|call|कॉल)|^(call|dial)\s|स्क्रीन.*(समझा|बता)|screen.*(samjha|bata|padh)|^(scroll|go back)\b/i;
 (function hook(){const S=window.__rxSite;if(!S||!S.run||S.__phoneHooked)return;const orig=S.run;S.__phoneHooked=true;
-  S.run=async function(text,opts){try{const t=unname(text);
+  S.run=async function(text,opts){try{const t=spell(unname(text));
       if(HUSH.test(t)){try{window.__rxVoice&&window.__rxVoice.stopSpeakAny();}catch(e){}stopAll();return{handled:true,say:''};}
       if(isPhone(t)&&ov&&logEl&&conf){if(opts&&opts.before){try{await opts.before();}catch(e){}}
-        exec(t);return{handled:true,say:'Kar rahi hoon…'};}}catch(e){}
-    return orig.apply(this,arguments);};})();
+        return job(t);}
+      if(asked&&NOMORE.test(t)){asked=false;return{handled:true,say:'Theek hai. Zarurat ho to bulana.'};}}catch(e){}
+    const R=await orig.apply(this,arguments);
+    try{const t=spell(unname(text));if(!(R&&R.handled)&&openAny(t)&&ov&&logEl&&conf){if(opts&&opts.before){try{await opts.before();}catch(e){}}return job(t);}}catch(e){}
+    return R;};})();
+const NOMORE=/^\s*(nahi|nahin|nhi|no|nope|kuch nahi|kuch nhi|no thanks|नहीं|कुछ नहीं)\s*[.!।]*\s*$/i;
+const openAny=t=>t.split(/\s+/).length<=5&&/(^|\s)(open|kholo|khol do|chalu karo|खोलो|खोल दो)(?=\s|[.!।]|$)/i.test(t)&&!/(trade|position|chart|market|news|setting of|account)/i.test(t);
+let asked=false;
+/* A voice caller sets R.claimed and speaks R.done itself; otherwise the result is spoken here. */
+function job(t){const R={handled:true,say:'Kar rahi hoon…',claimed:false};
+  R.done=exec(t).then(m=>{asked=!!m;if(m&&!R.claimed)say(m.slice(0,900));return m||'';});return R;}
 
 /* ---------- UI ---------- */
 const CSS=`#rxp .rxph{position:absolute;inset:0;z-index:62!important;display:flex;flex-direction:column;background:#fff8fd;color:#3a2a5c;border-radius:inherit;overflow:hidden;font-size:13px}
@@ -429,7 +443,7 @@ function mic(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition
   const r=new SR();rec=r;r.lang=LS('tosPhoneLang')||'en-IN';r.interimResults=true;let fin='';
   r.onresult=e=>{let it='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal)fin+=x[0].transcript+' ';else it+=x[0].transcript;}inp.value=(fin+it).trim();};
   r.onerror=e=>{if(e&&e.error==='not-allowed')log('Microphone permission is off.','err');};
-  r.onend=()=>{rec=null;ov.querySelector('.mb').textContent='🎙';if(fin.trim()){inp.value='';exec(fin.trim());}};
+  r.onend=()=>{rec=null;ov.querySelector('.mb').textContent='🎙';if(fin.trim()){inp.value='';job(fin.trim());}};
   ov.querySelector('.mb').textContent='⏺';log('Listening…');try{r.start();}catch(e){rec=null;}}
 function mount(){const panel=document.getElementById('rxp');if(!panel||panel.querySelector('.rxph'))return;
   const sty=document.createElement('style');sty.textContent=CSS;document.head.appendChild(sty);
@@ -441,7 +455,7 @@ function mount(){const panel=document.getElementById('rxp');if(!panel||panel.que
   panel.appendChild(ov);logEl=ov.querySelector('.log');statEl=ov.querySelector('.rxst');histEl=ov.querySelector('.hist');permEl=ov.querySelector('.perm');inp=ov.querySelector('input');conf=ov.querySelector('.cf');pausedBtn=ov.querySelector('.pz');
   ov.querySelector('.cl').onclick=()=>{ov.hidden=true;};ov.querySelector('.stop').onclick=stopAll;ov.querySelector('.mb').onclick=mic;
   pausedBtn.onclick=async()=>{if(last.state==='PAUSED')await P.resume();else await P.pause();};
-  const go=()=>{const v=inp.value.trim();if(v){inp.value='';exec(v);}};ov.querySelector('.rn').onclick=go;inp.onkeydown=e=>{if(e.key==='Enter')go();};
+  const go=()=>{const v=inp.value.trim();if(v){inp.value='';job(v);}};ov.querySelector('.rn').onclick=go;inp.onkeydown=e=>{if(e.key==='Enter')go();};
   const b=document.createElement('button');b.type='button';b.className='rxmic';b.id='rxPhoneBtn';b.title='AI Phone Control';b.setAttribute('aria-label','AI Phone Control');b.textContent='📱';
   b.onclick=()=>showPanel();
   const h=panel.querySelector('.rxh'),f=panel.querySelector('#rxFull');if(h&&f)h.insertBefore(b,f);else if(h)h.appendChild(b);

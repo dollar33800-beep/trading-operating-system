@@ -9,7 +9,9 @@ let btn,sel,note,turn=0;
 const stopVoice=()=>{try{window.__rxVoice&&window.__rxVoice.stopSpeakAny();}catch(e){}};
 async function handle(text){const my=++turn;let out='';
   try{let R=null;if(window.__rxSite)R=await window.__rxSite.run(text,{});
-    if(R&&R.handled)out=String(R.say||'').replace(/\u200b/g,'');
+    if(R&&R.handled&&R.done){R.claimed=true;window.__rxVoice&&window.__rxVoice.speakAny(R.say);
+      const m=await R.done;if(my!==turn)return;out=m?m.slice(0,900)+' Aur koi kaam hai?':'';}
+    else if(R&&R.handled)out=String(R.say||'').replace(/\u200b/g,'');
     else if(window.__rxAPI)out=await window.__rxAPI.ask(text)||'';
     if(my!==turn)return;
     if(out&&window.__rxVoice)window.__rxVoice.speakAny(out);
