@@ -147,6 +147,9 @@ interface DevicePort {
     suspend fun inspect(app: String): Screen
 
     suspend fun execute(action: Action, screen: Screen): ToolResult
+
+    /** The same action aimed at the same control on a newer screen, or the action unchanged. */
+    fun retarget(action: Action, screen: Screen): Action = action
 }
 
 interface ApprovalPort {
@@ -222,7 +225,8 @@ class Gateway(
         else runLocked(action, run)
     }
 
-    private suspend fun runLocked(action: Action, run: Long): ToolResult {
+    private suspend fun runLocked(proposed: Action, run: Long): ToolResult {
+        var action = proposed
         fun live() {
             if (stopped || run != generation) throw CancellationException("stopped")
         }
@@ -242,6 +246,8 @@ class Gateway(
         var screen =
             if (action.isDevice) device.inspect(action.app)
             else Screen(locked = false, mixed = false)
+        // Approval binds to an exact screen, so this only applies after the user's all-apps opt-in.
+        if (conf.allowAllApps && action.isDevice) action = device.retarget(action, screen)
         var decision = policy.decide(action, screen, conf, now())
         if (decision is Decision.Deny) throw SafeFailure(decision.reason)
         if (decision == Decision.Approval) {

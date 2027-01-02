@@ -107,6 +107,8 @@ class AppRuntime(val app: Application) {
                     phone?.inspectReady(app) ?: throw SafeFailure("accessibility_missing")
                 }
 
+            override fun retarget(action: Action, screen: Screen): Action = phone?.retargeted(action, screen) ?: action
+
             override suspend fun execute(action: Action, screen: Screen): ToolResult =
                 withContext(Dispatchers.Main.immediate) {
                     when (action.op) {

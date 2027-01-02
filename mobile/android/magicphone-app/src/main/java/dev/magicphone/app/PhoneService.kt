@@ -397,14 +397,23 @@ class PhoneService : AccessibilityService() {
                     visibleRegions = visibleRegions,
                     windowLayout = windowLayout,
                 )
-                .also { lastScreen = it }
+                .also { lastScreen = it; seen[it.id] = it; while (seen.size > 40) seen.remove(seen.keys.first()) }
         } finally {
             candidates.forEach { it.recycle() }
             roots.forEach { it.second.recycle() }
         }
     }
 
-    suspend fun perform(action: Action, screen: Screen): ToolResult {
+    private val seen = LinkedHashMap<String, Screen>()
+
+    fun retargeted(action: Action, screen: Screen): Action {
+        if (action.snapshot.isBlank() || action.snapshot == screen.id) return action
+        val old = seen[action.snapshot] ?: return action
+        return retarget(action, old, screen) ?: action
+    }
+
+    suspend fun perform(requested: Action, screen: Screen): ToolResult {
+        var action = requested
         if (action.op == Op.OBSERVE)
             return ToolResult(
                 "observed",
@@ -443,7 +452,11 @@ class PhoneService : AccessibilityService() {
             return ToolResult("failed", "Condition not observed before timeout.")
         }
         val latest = if (action.op == Op.SCREENSHOT) inspectReady(action.app) else inspect(action.app)
-        if (action.op != Op.SCREENSHOT && latest.binding != screen.binding) throw SafeFailure("stale_target")
+        if (action.op != Op.SCREENSHOT && latest.binding != screen.binding) {
+            // The screen moved again between the check and the tap: follow the same control or give up.
+            if (!runtime.settings.value.policy.allowAllApps) throw SafeFailure("stale_target")
+            action = retarget(action, screen, latest) ?: throw SafeFailure("stale_target")
+        }
         val checked =
             Policy(packageName)
                 .decide(action, latest, runtime.settings.value.policy, System.currentTimeMillis())
@@ -461,8 +474,16 @@ class PhoneService : AccessibilityService() {
                         val x = bounds?.let { (it.left + it.right) / 2 } ?: action.x
                         val y = bounds?.let { (it.top + it.bottom) / 2 } ?: action.y
                         gesture(x, y, x, y, 80)
-                    } else if (node != null) node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-                    else gesture(action.x, action.y, action.x, action.y, 80)
+                    } else if (node != null) {
+                        // Many apps (food and shopping) label a plain text that ignores ACTION_CLICK:
+                        // then tap its middle, exactly like a finger would.
+                        node.performAction(AccessibilityNodeInfo.ACTION_CLICK) ||
+                            latest.nodes.find { it.ref == action.node }?.bounds?.let {
+                                val x = (it.left + it.right) / 2
+                                val y = (it.top + it.bottom) / 2
+                                gesture(x, y, x, y, 80)
+                            } == true
+                    } else gesture(action.x, action.y, action.x, action.y, 80)
                 Op.LONG_PRESS ->
                     if (node != null) node.performAction(AccessibilityNodeInfo.ACTION_LONG_CLICK)
                     else gesture(action.x, action.y, action.x, action.y, 650)
